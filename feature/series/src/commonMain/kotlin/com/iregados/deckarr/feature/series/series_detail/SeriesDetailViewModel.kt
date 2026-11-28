@@ -59,7 +59,12 @@ class SeriesDetailViewModel(
             }
 
             val seriesDetailResult = seriesDetailDeferred.await()
-            val episodesResult = seriesDetailResult.getOrNull()?.id?.let { sonarrId ->
+            val resolvedSeries = seriesDetailResult.getOrNull()
+            val resolvedTmdbId = resolvedSeries?.tmdbId?.takeIf { it != 0L } ?: seriesKey.tmdbId
+            if (resolvedTmdbId != 0L) {
+                loadSimilarSeries(resolvedTmdbId)
+            }
+            val episodesResult = resolvedSeries?.id?.let { sonarrId ->
                 sonarrRepository.getEpisodesBySonarrId(sonarrId)
             }
             val qualityProfilesResult = qualityProfilesDeferred.await()
@@ -94,6 +99,22 @@ class SeriesDetailViewModel(
 
             if (error != null) {
                 _notificationFlow.emitError("Error loading series details: ${error.message}")
+            }
+        }
+    }
+
+    private fun loadSimilarSeries(tmdbId: Long) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingSimilar = true) }
+            val result = sonarrRepository.getSimilarSeries(tmdbId)
+            _uiState.update {
+                it.copy(
+                    isLoadingSimilar = false,
+                    similarSeries = result.getOrNull(),
+                )
+            }
+            if (result is ApiResult.Error) {
+                _notificationFlow.emitError("Error loading similar series: ${result.message}")
             }
         }
     }

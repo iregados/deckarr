@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -45,15 +44,14 @@ fun HomeCategoryHeader(
                 imageVector = icon,
                 contentDescription = title,
                 modifier = Modifier
-                    .padding(8.dp)
-                    .size(18.dp),
+                    .padding(6.dp)
+                    .size(16.dp),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface
         )
         HorizontalDivider(

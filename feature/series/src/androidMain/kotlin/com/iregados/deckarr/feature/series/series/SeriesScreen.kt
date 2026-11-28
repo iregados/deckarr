@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
+import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.SeriesCard
-import com.iregados.deckarr.core.components.SeriesListHeader
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import org.koin.compose.viewmodel.koinViewModel
@@ -90,7 +90,7 @@ fun SeriesScreen(
 
         val missingFileSeries = uiState.missingFileSeries.orEmpty()
         if (missingFileSeries.isNotEmpty()) {
-            SeriesListHeader(
+            MediaListHeader(
                 title = "Missing file",
                 onClick = { title ->
                     navigateMainTo(
@@ -131,7 +131,7 @@ fun SeriesScreen(
         }
 
         val recentlyAddedSeries = uiState.recentlyAddedSeries.orEmpty()
-        SeriesListHeader(
+        MediaListHeader(
             title = "Recently added",
             enabled = recentlyAddedSeries.isNotEmpty(),
             onClick = { title ->
@@ -182,7 +182,7 @@ fun SeriesScreen(
         }
 
         val recommendedSeries = uiState.recommendedSeries.orEmpty()
-        SeriesListHeader(
+        MediaListHeader(
             title = "Recommended",
             enabled = recommendedSeries.isNotEmpty(),
             onClick = { title ->

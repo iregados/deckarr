@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun MovieListHeader(
+fun MediaListHeader(
     title: String,
     enabled: Boolean = true,
     onClick: (title: String) -> Unit
@@ -37,12 +37,14 @@ fun MovieListHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (enabled) {
             Icon(
                 imageVector = Icons.Default.MoreHoriz,
-                contentDescription = null
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

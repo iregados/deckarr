@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
+import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.SeriesCard
-import com.iregados.deckarr.core.components.SeriesListHeader
 
 @Composable
 fun HomeSeriesSection(
@@ -24,7 +24,7 @@ fun HomeSeriesSection(
     onSeriesClick: (Series) -> Unit,
     onSeriesListClick: (series: List<Series>, title: String) -> Unit,
 ) {
-    SeriesListHeader(
+    MediaListHeader(
         title = title,
         enabled = series.isNotEmpty(),
         onClick = { headerTitle ->

@@ -36,6 +36,8 @@ interface RadarrRepository {
 
     suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie>
 
+    suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>>
+
     suspend fun removeMovieById(
         movieId: Long,
         deleteFiles: Boolean,

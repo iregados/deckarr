@@ -47,6 +47,8 @@ interface SonarrRepository {
         title: String = "",
     ): ApiResult<Series>
 
+    suspend fun getSimilarSeries(tmdbId: Long): ApiResult<List<Series>>
+
     suspend fun getEpisodesBySonarrId(seriesId: Long): ApiResult<List<Episode>>
 
     suspend fun getReleases(episodeId: Long): ApiResult<List<SonarrRelease>>

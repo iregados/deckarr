@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.iregados.deckarr.core.components.SeriesCard
+import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
@@ -33,6 +39,7 @@ import com.iregados.deckarr.feature.series.series_detail.components.RemoveSeries
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailActionsRow
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailHeader
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
+import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -209,6 +216,41 @@ fun SeriesDetailScreen(
                             )
                         }
                     }
+
+                    val similarSeries = uiState.similarSeries.orEmpty()
+                    SimilarMediaSection(
+                        title = "Similar Series",
+                        items = similarSeries,
+                        isLoading = uiState.isLoadingSimilar,
+                        emptyMessage = "No similar series available",
+                        emptyIcon = Icons.Outlined.Tv,
+                        key = { item -> item.tvdbId.takeIf { it != 0L } ?: -item.tmdbId },
+                        onHeaderClick = { title ->
+                            navigateMainTo(
+                                SeriesListKey(
+                                    series = similarSeries,
+                                    title = title,
+                                )
+                            )
+                        },
+                        itemContent = { similarItem ->
+                            SeriesCard(
+                                modifier = Modifier
+                                    .height(120.dp)
+                                    .width(200.dp),
+                                series = similarItem,
+                                onClick = {
+                                    navigateMainTo(
+                                        SeriesDetailKey(
+                                            tvdbId = similarItem.tvdbId,
+                                            tmdbId = similarItem.tmdbId,
+                                            title = similarItem.title,
+                                        )
+                                    )
+                                },
+                            )
+                        },
+                    )
                 }
             }
         }

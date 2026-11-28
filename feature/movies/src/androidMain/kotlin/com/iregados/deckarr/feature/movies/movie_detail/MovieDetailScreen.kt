@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,14 +27,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.iregados.deckarr.core.components.MovieCard
+import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
+import com.iregados.deckarr.feature.movies.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.components.AddMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailActionsRow
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailHeader
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieFileCard
 import com.iregados.deckarr.feature.movies.movie_detail.components.RemoveMovieDialog
+import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -190,6 +198,35 @@ fun MovieDetailScreen(
                     Text(
                         movie.overview,
                         style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    val similarMovies = uiState.similarMovies.orEmpty()
+                    SimilarMediaSection(
+                        title = "Similar Movies",
+                        items = similarMovies,
+                        isLoading = uiState.isLoadingSimilar,
+                        emptyMessage = "No similar movies available",
+                        emptyIcon = Icons.Outlined.Movie,
+                        key = { it.tmdbId },
+                        onHeaderClick = { title ->
+                            navigateMainTo(
+                                MoviesListKey(
+                                    movies = similarMovies,
+                                    title = title,
+                                )
+                            )
+                        },
+                        itemContent = { similarMovie ->
+                            MovieCard(
+                                modifier = Modifier
+                                    .height(120.dp)
+                                    .width(200.dp),
+                                movie = similarMovie,
+                                onClick = {
+                                    navigateMainTo(MovieDetailKey(similarMovie.tmdbId))
+                                },
+                            )
+                        },
                     )
                 }
             }

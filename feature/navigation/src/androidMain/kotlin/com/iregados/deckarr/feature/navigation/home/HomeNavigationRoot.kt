@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -54,7 +55,12 @@ fun HomeNavigationRoot(
         },
         topBar = {
             TopAppBar(
-                title = { Text(activeTab.label) },
+                title = {
+                    Text(
+                        text = activeTab.label,
+                        style = MaterialTheme.typography.headlineSmallEmphasized
+                    )
+                },
                 actions = {
                     if (activeTab != BottomNavTab.DOWNLOADS) {
                         IconButton(onClick = { onNavigate(SearchKey) }) {

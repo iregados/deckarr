@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
+import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.MovieCard
-import com.iregados.deckarr.core.components.MovieListHeader
 import com.iregados.deckarr.feature.movies.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import org.koin.compose.viewmodel.koinViewModel
@@ -89,7 +89,7 @@ fun MoviesScreen(
 
         val missingFileMovies = uiState.missingFileMovies.orEmpty()
         if (missingFileMovies.isNotEmpty()) {
-            MovieListHeader(
+            MediaListHeader(
                 title = "Missing file",
                 onClick = { title ->
                     navigateMainTo(
@@ -127,7 +127,7 @@ fun MoviesScreen(
         }
 
         val recentlyAddedMovies = uiState.recentlyAddedMovies.orEmpty()
-        MovieListHeader(
+        MediaListHeader(
             title = "Recently added",
             enabled = recentlyAddedMovies.isNotEmpty(),
             onClick = { title ->
@@ -175,7 +175,7 @@ fun MoviesScreen(
             }
         }
         val recommendedMovies = uiState.recommendedMovies.orEmpty()
-        MovieListHeader(
+        MediaListHeader(
             title = "Recommended",
             enabled = recommendedMovies.isNotEmpty(),
             onClick = { title ->

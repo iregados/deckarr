@@ -35,7 +35,8 @@ val apiModule = module {
             protocol = URLProtocol.HTTP,
             host = "",
             apiKey = "",
-            basePath = ""
+            basePath = "",
+            waitForConfiguration = true,
         )
 
         apiFlow
@@ -64,7 +65,8 @@ val apiModule = module {
             protocol = URLProtocol.HTTP,
             host = "",
             apiKey = "",
-            basePath = ""
+            basePath = "",
+            waitForConfiguration = true,
         )
 
         apiFlow

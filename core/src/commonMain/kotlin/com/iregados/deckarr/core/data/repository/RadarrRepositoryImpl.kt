@@ -19,11 +19,14 @@ import com.iregados.deckarr.api.radarr.methods.getRootFolders
 import com.iregados.deckarr.api.radarr.methods.lookupMovies
 import com.iregados.deckarr.api.radarr.methods.removeMovieById
 import com.iregados.deckarr.api.radarr.methods.systemStatus
+import com.iregados.deckarr.api.tmdb.TmdbApi
+import com.iregados.deckarr.api.tmdb.methods.getMovieRecommendations
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.dto.ImportListMoviesResponse
 import com.iregados.deckarr.core.domain.dto.RadarrLibraryState
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
+import com.iregados.deckarr.core.util.extension.toRadarrMovie
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -37,6 +40,7 @@ import kotlinx.coroutines.launch
 
 class RadarrRepositoryImpl(
     private val radarrApi: RadarrApi,
+    private val tmdbApi: TmdbApi,
     private val scope: CoroutineScope
 ) : RadarrRepository {
     private val _libraryState = MutableStateFlow(RadarrLibraryState())
@@ -175,6 +179,17 @@ class RadarrRepositoryImpl(
             added
         } else {
             radarrApi.findMovieByTmdbId(tmdbId)
+        }
+    }
+
+    override suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>> {
+        val libraryByTmdbId = _libraryState.value.movies
+            .orEmpty()
+            .associateBy { it.tmdbId }
+        return tmdbApi.getMovieRecommendations(tmdbId).map { response ->
+            response.results.map { tmdbMovie ->
+                libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie()
+            }
         }
     }
 

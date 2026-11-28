@@ -38,6 +38,7 @@ class MovieDetailViewModel(
 
     init {
         loadData()
+        loadSimilarMovies()
     }
 
     fun loadData() {
@@ -83,6 +84,22 @@ class MovieDetailViewModel(
 
             if (error != null) {
                 _notificationFlow.emitError("Error loading movie details: ${error.message}")
+            }
+        }
+    }
+
+    private fun loadSimilarMovies() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingSimilar = true) }
+            val result = radarrRepository.getSimilarMovies(tmdbId)
+            _uiState.update {
+                it.copy(
+                    isLoadingSimilar = false,
+                    similarMovies = result.getOrNull(),
+                )
+            }
+            if (result is ApiResult.Error) {
+                _notificationFlow.emitError("Error loading similar movies: ${result.message}")
             }
         }
     }

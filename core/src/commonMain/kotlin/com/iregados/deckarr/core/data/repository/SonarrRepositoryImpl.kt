@@ -14,8 +14,6 @@ import com.iregados.deckarr.api.sonarr.methods.getQualityProfiles
 import com.iregados.deckarr.api.sonarr.methods.getReleases
 import com.iregados.deckarr.api.sonarr.methods.getRootFolders
 import com.iregados.deckarr.api.sonarr.methods.getSeries
-import com.iregados.deckarr.api.sonarr.methods.getSeriesBySonarrId
-import com.iregados.deckarr.api.sonarr.methods.getSeriesByTvdbId
 import com.iregados.deckarr.api.sonarr.methods.lookupSeries
 import com.iregados.deckarr.api.sonarr.methods.removeSeriesById
 import com.iregados.deckarr.api.sonarr.methods.systemStatus
@@ -28,6 +26,7 @@ import com.iregados.deckarr.core.domain.dto.SonarrLibraryState
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.mergeSeriesRecommendations
+import com.iregados.deckarr.core.util.extension.resolveSeriesDetail
 import com.iregados.deckarr.core.util.extension.toSonarrSeries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -250,31 +249,22 @@ class SonarrRepositoryImpl(
         tvdbId: Long,
         tmdbId: Long,
         title: String
-    ): ApiResult<Series> {
-        if (tvdbId != 0L) {
-            val existing = sonarrApi.getSeries(tvdbId)
-            if (existing is ApiResult.Error) return existing
-            val added = (existing as ApiResult.Success).data.firstOrNull()
-            return if (added != null) ApiResult.Success(added) else sonarrApi.getSeriesByTvdbId(
-                tvdbId
-            )
-        }
+    ): ApiResult<Series> = sonarrApi.resolveSeriesDetail(
+        tvdbId = tvdbId,
+        tmdbId = tmdbId,
+        title = title,
+        librarySeries = _libraryState.value.series,
+    )
 
-        val cachedId = _libraryState.value.series
-            ?.firstOrNull { tmdbId != 0L && it.tmdbId == tmdbId }?.id
-        if (cachedId != null) return sonarrApi.getSeriesBySonarrId(cachedId)
-
-        return when (val lookup = sonarrApi.lookupSeries(title)) {
-            is ApiResult.Success -> {
-                val matched = lookup.data.firstOrNull { it.tmdbId == tmdbId }
-                    ?: lookup.data.firstOrNull()
-                    ?: return ApiResult.Error("Series not found")
-                val added = matched.tvdbId.takeIf { it != 0L }
-                    ?.let { sonarrApi.getSeries(it).getOrNull()?.firstOrNull() }
-                ApiResult.Success(added ?: matched)
+    override suspend fun getSimilarSeries(tmdbId: Long): ApiResult<List<Series>> {
+        val libraryByTmdbId = _libraryState.value.series
+            .orEmpty()
+            .filter { it.tmdbId != 0L }
+            .associateBy { it.tmdbId }
+        return tmdbApi.getSeriesRecommendations(tmdbId).map { response ->
+            response.results.map { tmdbSeries ->
+                libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries()
             }
-
-            is ApiResult.Error -> lookup
         }
     }
 
