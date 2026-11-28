@@ -9,7 +9,10 @@ val secrets = Properties().apply {
     val file = rootProject.file("secrets.properties")
     if (file.exists()) file.inputStream().use(::load)
 }
-val tmdbAccessToken = secrets.getProperty("tmdb.accessToken", "").trim()
+val tmdbAccessToken = secrets.getProperty("tmdb.accessToken")
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: providers.environmentVariable("TMDB_ACCESS_TOKEN").orNull.orEmpty().trim()
 
 android {
     namespace = "com.iregados.deckarr"
@@ -37,7 +40,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
-//            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("debug")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

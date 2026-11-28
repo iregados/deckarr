@@ -17,18 +17,13 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
 
 class SonarrApi(
-    private var protocol: URLProtocol,
-    private var host: String,
-    private var apiKey: String,
-    private var basePath: String,
-    waitForConfiguration: Boolean = false,
+    protocol: URLProtocol,
+    host: String,
+    apiKey: String,
+    private val basePath: String,
 ) : AutoCloseable {
     private val log = Logger(
         config = loggerConfigInit(
@@ -36,37 +31,11 @@ class SonarrApi(
         ),
         tag = "com.iregados.deckarr.api.common.SonarrApi"
     )
-    private var client = createClient(protocol, host, apiKey)
-    private val _configFlow = MutableStateFlow(
-        if (waitForConfiguration) null else SonarrApiConfig(protocol, host, apiKey)
-    )
-    val configFlow: Flow<SonarrApiConfig> =
-        _configFlow.filterNotNull()
+    val config = SonarrApiConfig(protocol, host, apiKey)
+    private val client = createClient(protocol, host, apiKey)
 
     override fun close() {
         client.close()
-    }
-
-    fun configure(
-        protocol: URLProtocol,
-        host: String,
-        apiKey: String,
-        basePath: String
-    ) {
-        this.protocol = protocol
-        this.host = host
-        this.apiKey = apiKey
-        this.basePath = basePath
-
-        val oldClient = client
-        client = createClient(protocol, host, apiKey)
-        oldClient.close()
-
-        _configFlow.value = SonarrApiConfig(
-            protocol,
-            host,
-            apiKey
-        )
     }
 
     private fun createClient(
@@ -92,7 +61,6 @@ class SonarrApi(
 
     internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> {
         try {
-            configFlow.first()
             val response = client.get("$basePath$path")
             return ApiResult.Success(response.body())
         } catch (e: CancellationException) {
@@ -105,7 +73,6 @@ class SonarrApi(
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> {
         try {
-            configFlow.first()
             client.delete("$basePath$path")
             return ApiResult.Success(true)
         } catch (e: CancellationException) {
@@ -121,7 +88,6 @@ class SonarrApi(
         body: Req
     ): ApiResult<Res> {
         try {
-            configFlow.first()
             val response = client.post("$basePath$path") {
                 header("Content-Type", "application/json")
                 setBody(body)

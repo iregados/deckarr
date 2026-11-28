@@ -32,11 +32,13 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew --console=plain clean androidApp:assembleDebug --warning-mode summary
+      - name: Build Release APK
+        env:
+          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
+        run: ./gradlew --console=plain clean androidApp:assembleRelease --warning-mode summary
 
-      - name: Upload Debug APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v6
         with:
-          name: androidApp-debug.apk
-          path: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          name: androidApp-release.apk
+          path: androidApp/build/outputs/apk/release/androidApp-release.apk

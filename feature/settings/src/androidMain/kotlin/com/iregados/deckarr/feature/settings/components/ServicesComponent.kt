@@ -11,80 +11,82 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.iregados.deckarr.feature.settings.SettingsEvent
 import com.iregados.deckarr.feature.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+
+private enum class ServiceSheet {
+    Radarr,
+    Sonarr,
+    Downloads,
+}
 
 @Composable
 fun ServicesComponent(
     modifier: Modifier = Modifier,
     settingsViewModel: SettingsViewModel = koinViewModel()
 ) {
-    val radarrBottomSheetState = rememberStandardBottomSheetState(
+    val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
-        skipHiddenState = false
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    val sonarrBottomSheetState = rememberStandardBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        skipHiddenState = false
-    )
-    val downloadsBottomSheetState = rememberStandardBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        skipHiddenState = false
-    )
+    var activeSheet by rememberSaveable { mutableStateOf<ServiceSheet?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
-    if (radarrBottomSheetState.isVisible) {
-        ModalBottomSheet(
-            sheetState = radarrBottomSheetState,
-            onDismissRequest = {
-                coroutineScope.launch { radarrBottomSheetState.hide() }
+    fun resetSheetStatus(sheet: ServiceSheet) {
+        val event = when (sheet) {
+            ServiceSheet.Radarr -> SettingsEvent.ResetRadarrStatus
+            ServiceSheet.Sonarr -> SettingsEvent.ResetSonarrStatus
+            ServiceSheet.Downloads -> SettingsEvent.ResetDownloadsStatus
+        }
+        settingsViewModel.onEvent(event)
+    }
+
+    fun dismissSheet() {
+        coroutineScope.launch {
+            sheetState.hide()
+        }.invokeOnCompletion {
+            if (!sheetState.isVisible) {
+                activeSheet = null
             }
-        ) {
-            RadarrConfigurationComponent(
-                onDismiss = {
-                    coroutineScope.launch { radarrBottomSheetState.hide() }
-                },
-                settingsViewModel = settingsViewModel
-            )
         }
     }
 
-    if (sonarrBottomSheetState.isVisible) {
+    activeSheet?.let { sheet ->
         ModalBottomSheet(
-            sheetState = sonarrBottomSheetState,
+            sheetState = sheetState,
             onDismissRequest = {
-                coroutineScope.launch { sonarrBottomSheetState.hide() }
+                resetSheetStatus(sheet)
+                activeSheet = null
             }
         ) {
-            SonarrConfigurationComponent(
-                onDismiss = {
-                    coroutineScope.launch { sonarrBottomSheetState.hide() }
-                },
-                settingsViewModel = settingsViewModel
-            )
-        }
-    }
+            when (sheet) {
+                ServiceSheet.Radarr -> RadarrConfigurationComponent(
+                    onDismiss = ::dismissSheet,
+                    settingsViewModel = settingsViewModel
+                )
 
-    if (downloadsBottomSheetState.isVisible) {
-        ModalBottomSheet(
-            sheetState = downloadsBottomSheetState,
-            onDismissRequest = {
-                coroutineScope.launch { downloadsBottomSheetState.hide() }
+                ServiceSheet.Sonarr -> SonarrConfigurationComponent(
+                    onDismiss = ::dismissSheet,
+                    settingsViewModel = settingsViewModel
+                )
+
+                ServiceSheet.Downloads -> DownloadsConfigurationComponent(
+                    onDismiss = ::dismissSheet,
+                    settingsViewModel = settingsViewModel
+                )
             }
-        ) {
-            DownloadsConfigurationComponent(
-                onDismiss = {
-                    coroutineScope.launch { downloadsBottomSheetState.hide() }
-                },
-                settingsViewModel = settingsViewModel
-            )
         }
     }
 
@@ -102,60 +104,39 @@ fun ServicesComponent(
         modifier = modifier
             .padding(horizontal = 16.dp)
     ) {
-        Column(
-            modifier = Modifier
-        ) {
-            Row(
-                modifier = Modifier
-                    .height(56.dp)
-                    .fillMaxWidth()
-                    .clickable {
-                        coroutineScope.launch {
-                            radarrBottomSheetState.show()
-                        }
-                    }
-                    .padding(start = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Radarr",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .height(56.dp)
-                    .fillMaxWidth()
-                    .clickable {
-                        coroutineScope.launch {
-                            sonarrBottomSheetState.show()
-                        }
-                    }
-                    .padding(start = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Sonarr",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .height(56.dp)
-                    .fillMaxWidth()
-                    .clickable {
-                        coroutineScope.launch {
-                            downloadsBottomSheetState.show()
-                        }
-                    }
-                    .padding(start = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Downloads",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
+        Column {
+            ServiceRow(
+                label = "Radarr",
+                onClick = { activeSheet = ServiceSheet.Radarr }
+            )
+            ServiceRow(
+                label = "Sonarr",
+                onClick = { activeSheet = ServiceSheet.Sonarr }
+            )
+            ServiceRow(
+                label = "Downloads",
+                onClick = { activeSheet = ServiceSheet.Downloads }
+            )
         }
+    }
+}
+
+@Composable
+private fun ServiceRow(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .height(56.dp)
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }

@@ -19,20 +19,15 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlin.coroutines.cancellation.CancellationException
 
 class RadarrApi(
-    private var protocol: URLProtocol,
-    private var host: String,
-    private var apiKey: String,
-    private var basePath: String,
-    waitForConfiguration: Boolean = false,
+    protocol: URLProtocol,
+    host: String,
+    apiKey: String,
+    private val basePath: String,
 ) : AutoCloseable {
     private val log = Logger(
         config = loggerConfigInit(
@@ -40,32 +35,11 @@ class RadarrApi(
         ),
         tag = "com.iregados.deckarr.api.radarr.RadarrApi"
     )
-    private var client = createClient(protocol, host, apiKey)
-    private val _configFlow = MutableStateFlow(
-        if (waitForConfiguration) null else RadarrApiConfig(protocol, host, apiKey)
-    )
-    val configFlow: Flow<RadarrApiConfig> = _configFlow.filterNotNull()
+    val config = RadarrApiConfig(protocol, host, apiKey)
+    private val client = createClient(protocol, host, apiKey)
 
     override fun close() {
         client.close()
-    }
-
-    fun configure(
-        protocol: URLProtocol,
-        host: String,
-        apiKey: String,
-        basePath: String
-    ) {
-        this.protocol = protocol
-        this.host = host
-        this.apiKey = apiKey
-        this.basePath = basePath
-
-        val oldClient = client
-        client = createClient(protocol, host, apiKey)
-        oldClient.close()
-
-        _configFlow.value = RadarrApiConfig(protocol, host, apiKey)
     }
 
     private fun createClient(
@@ -99,7 +73,6 @@ class RadarrApi(
 
     internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> {
         try {
-            configFlow.first()
             val response = client.get("$basePath$path")
             return ApiResult.Success(response.body())
         } catch (e: CancellationException) {
@@ -112,7 +85,6 @@ class RadarrApi(
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> {
         try {
-            configFlow.first()
             client.delete("$basePath$path")
             return ApiResult.Success(true)
         } catch (e: CancellationException) {
@@ -128,7 +100,6 @@ class RadarrApi(
         body: Req
     ): ApiResult<Res> {
         try {
-            configFlow.first()
             val response = client.post("$basePath$path") {
                 header("Content-Type", "application/json")
                 setBody(body)

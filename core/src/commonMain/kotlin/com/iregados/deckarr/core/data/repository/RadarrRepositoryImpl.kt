@@ -1,7 +1,6 @@
 package com.iregados.deckarr.core.data.repository
 
 import com.iregados.deckarr.api.common.ApiResult
-import com.iregados.deckarr.api.common.util.ConnectionAddress
 import com.iregados.deckarr.api.common.util.map
 import com.iregados.deckarr.api.radarr.RadarrApi
 import com.iregados.deckarr.api.radarr.dto.AddOptions
@@ -21,9 +20,11 @@ import com.iregados.deckarr.api.radarr.methods.removeMovieById
 import com.iregados.deckarr.api.radarr.methods.systemStatus
 import com.iregados.deckarr.api.tmdb.TmdbApi
 import com.iregados.deckarr.api.tmdb.methods.getMovieRecommendations
+import com.iregados.deckarr.core.data.ApiClientProvider
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.dto.ImportListMoviesResponse
 import com.iregados.deckarr.core.domain.dto.RadarrLibraryState
+import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.toRadarrMovie
@@ -35,11 +36,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class RadarrRepositoryImpl(
-    private val radarrApi: RadarrApi,
+    private val radarrApiProvider: ApiClientProvider<RadarrSettings, RadarrApi>,
     private val tmdbApi: TmdbApi,
     private val scope: CoroutineScope
 ) : RadarrRepository {
@@ -54,7 +57,8 @@ class RadarrRepositoryImpl(
 
     init {
         scope.launch {
-            radarrApi.configFlow.collectLatest { apiConfig ->
+            radarrApiProvider.clientFlow.filterNotNull().collectLatest { api ->
+                val apiConfig = api.config
                 if (apiConfig.host.isEmpty() || apiConfig.apiKey.isEmpty()) {
                     _libraryState.update {
                         RadarrLibraryState(
@@ -76,7 +80,8 @@ class RadarrRepositoryImpl(
         }
     }
 
-    override fun getConfigFlow() = radarrApi.configFlow
+    override fun getConfigFlow() =
+        radarrApiProvider.clientFlow.filterNotNull().map { it.config }
 
     override suspend fun refresh(): ApiResult<Boolean> {
         if (_libraryState.value.needsConfiguration) {
@@ -136,26 +141,19 @@ class RadarrRepositoryImpl(
     override suspend fun systemStatus(
         connectionAddress: String,
         apiKey: String
-    ): ApiResult<Boolean> {
-        val address = ConnectionAddress.parse(connectionAddress)
-        return RadarrApi(
-            address.protocol,
-            address.host,
-            apiKey,
-            address.path
-        ).use { tempApi ->
-            tempApi.systemStatus().map { true }
-        }
-    }
+    ): ApiResult<Boolean> = radarrApiProvider
+        .createTransient(RadarrSettings(connectionAddress, apiKey))
+        .use { tempApi -> tempApi.systemStatus().map { true } }
 
     override suspend fun getMovies(): ApiResult<List<Movie>> =
-        radarrApi.getMovies().map { movies -> movies.sortedByDescending { it.added } }
+        radarrApiProvider.current().getMovies()
+            .map { movies -> movies.sortedByDescending { it.added } }
 
     override suspend fun getImportListMovies(
         includeRecommendations: Boolean,
         includeTrending: Boolean,
         includePopular: Boolean
-    ) = radarrApi.getImportListMovies(
+    ) = radarrApiProvider.current().getImportListMovies(
         includeRecommendations,
         includeTrending,
         includePopular
@@ -174,11 +172,12 @@ class RadarrRepositoryImpl(
     }
 
     override suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie> {
-        val added = radarrApi.getAddedMovieByTmdbId(tmdbId)
+        val api = radarrApiProvider.current()
+        val added = api.getAddedMovieByTmdbId(tmdbId)
         return if (added is ApiResult.Success) {
             added
         } else {
-            radarrApi.findMovieByTmdbId(tmdbId)
+            api.findMovieByTmdbId(tmdbId)
         }
     }
 
@@ -198,7 +197,11 @@ class RadarrRepositoryImpl(
         deleteFiles: Boolean,
         addImportExclusion: Boolean
     ): ApiResult<Boolean> {
-        val result = radarrApi.removeMovieById(movieId, deleteFiles, addImportExclusion)
+        val result = radarrApiProvider.current().removeMovieById(
+            movieId,
+            deleteFiles,
+            addImportExclusion
+        )
         if (result is ApiResult.Success && result.data) {
             _libraryState.update { state ->
                 state.copy(
@@ -215,7 +218,7 @@ class RadarrRepositoryImpl(
         rootFolderPath: String,
         shouldMonitor: Boolean
     ): ApiResult<Movie> {
-        val result = radarrApi.addMovie(
+        val result = radarrApiProvider.current().addMovie(
             movie.copy(
                 qualityProfileId = qualityProfileId,
                 rootFolderPath = rootFolderPath,
@@ -238,15 +241,17 @@ class RadarrRepositoryImpl(
         return result
     }
 
-    override suspend fun getQualityProfiles() = radarrApi.getQualityProfiles()
+    override suspend fun getQualityProfiles() = radarrApiProvider.current().getQualityProfiles()
 
-    override suspend fun getRootFolders() = radarrApi.getRootFolders()
+    override suspend fun getRootFolders() = radarrApiProvider.current().getRootFolders()
 
-    override suspend fun getReleases(movieId: Long) = radarrApi.getReleasesByRadarrId(movieId)
+    override suspend fun getReleases(movieId: Long) =
+        radarrApiProvider.current().getReleasesByRadarrId(movieId)
 
     override suspend fun addRelease(
         radarrRelease: RadarrRelease
-    ) = radarrApi.addRelease(radarrRelease)
+    ) = radarrApiProvider.current().addRelease(radarrRelease)
 
-    override suspend fun lookupMovies(query: String) = radarrApi.lookupMovies(query)
+    override suspend fun lookupMovies(query: String) =
+        radarrApiProvider.current().lookupMovies(query)
 }

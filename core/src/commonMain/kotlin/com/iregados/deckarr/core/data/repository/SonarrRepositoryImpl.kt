@@ -1,7 +1,6 @@
 package com.iregados.deckarr.core.data.repository
 
 import com.iregados.deckarr.api.common.ApiResult
-import com.iregados.deckarr.api.common.util.ConnectionAddress
 import com.iregados.deckarr.api.common.util.map
 import com.iregados.deckarr.api.sonarr.SonarrApi
 import com.iregados.deckarr.api.sonarr.dto.AddOptions
@@ -21,8 +20,10 @@ import com.iregados.deckarr.api.tmdb.TmdbApi
 import com.iregados.deckarr.api.tmdb.methods.getPopularSeries
 import com.iregados.deckarr.api.tmdb.methods.getSeriesRecommendations
 import com.iregados.deckarr.api.tmdb.methods.getTrendingSeries
+import com.iregados.deckarr.core.data.ApiClientProvider
 import com.iregados.deckarr.core.domain.SonarrRepository
 import com.iregados.deckarr.core.domain.dto.SonarrLibraryState
+import com.iregados.deckarr.core.domain.dto.SonarrSettings
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.mergeSeriesRecommendations
@@ -37,11 +38,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SonarrRepositoryImpl(
-    private val sonarrApi: SonarrApi,
+    private val sonarrApiProvider: ApiClientProvider<SonarrSettings, SonarrApi>,
     private val tmdbApi: TmdbApi,
     private val scope: CoroutineScope
 ) : SonarrRepository {
@@ -56,7 +59,8 @@ class SonarrRepositoryImpl(
 
     init {
         scope.launch {
-            sonarrApi.configFlow.collectLatest { apiConfig ->
+            sonarrApiProvider.clientFlow.filterNotNull().collectLatest { api ->
+                val apiConfig = api.config
                 if (apiConfig.host.isEmpty() || apiConfig.apiKey.isEmpty()) {
                     _libraryState.update {
                         SonarrLibraryState(
@@ -78,7 +82,8 @@ class SonarrRepositoryImpl(
         }
     }
 
-    override fun getConfigFlow() = sonarrApi.configFlow
+    override fun getConfigFlow() =
+        sonarrApiProvider.clientFlow.filterNotNull().map { it.config }
 
     override suspend fun refresh(): ApiResult<Boolean> {
         if (_libraryState.value.needsConfiguration) {
@@ -184,17 +189,9 @@ class SonarrRepositoryImpl(
     override suspend fun testConnection(
         connectionAddress: String,
         apiKey: String
-    ): ApiResult<Boolean> {
-        val address = ConnectionAddress.parse(connectionAddress)
-        return SonarrApi(
-            address.protocol,
-            address.host,
-            apiKey,
-            address.path
-        ).use { tempApi ->
-            tempApi.systemStatus().map { true }
-        }
-    }
+    ): ApiResult<Boolean> = sonarrApiProvider
+        .createTransient(SonarrSettings(connectionAddress, apiKey))
+        .use { tempApi -> tempApi.systemStatus().map { true } }
 
     override suspend fun addSeries(
         series: Series,
@@ -202,7 +199,7 @@ class SonarrRepositoryImpl(
         rootFolderPath: String,
         shouldMonitor: Boolean
     ): ApiResult<Series> {
-        val result = sonarrApi.addSeries(
+        val result = sonarrApiProvider.current().addSeries(
             series.copy(
                 qualityProfileId = qualityProfileId,
                 rootFolderPath = rootFolderPath,
@@ -227,14 +224,16 @@ class SonarrRepositoryImpl(
     }
 
     override suspend fun getSeries() =
-        sonarrApi.getSeries().map { series -> series.sortedByDescending { it.added } }
+        sonarrApiProvider.current().getSeries()
+            .map { series -> series.sortedByDescending { it.added } }
 
     override suspend fun removeSeriesById(
         seriesId: Long,
         deleteFiles: Boolean,
         addImportExclusion: Boolean
     ): ApiResult<Boolean> {
-        val result = sonarrApi.removeSeriesById(seriesId, deleteFiles, addImportExclusion)
+        val result =
+            sonarrApiProvider.current().removeSeriesById(seriesId, deleteFiles, addImportExclusion)
         if (result is ApiResult.Success && result.data) {
             _libraryState.update { state ->
                 state.copy(
@@ -249,7 +248,7 @@ class SonarrRepositoryImpl(
         tvdbId: Long,
         tmdbId: Long,
         title: String
-    ): ApiResult<Series> = sonarrApi.resolveSeriesDetail(
+    ): ApiResult<Series> = sonarrApiProvider.current().resolveSeriesDetail(
         tvdbId = tvdbId,
         tmdbId = tmdbId,
         title = title,
@@ -270,24 +269,25 @@ class SonarrRepositoryImpl(
 
     override suspend fun getEpisodesBySonarrId(
         seriesId: Long
-    ) = sonarrApi.getEpisodesBySonarrId(seriesId)
+    ) = sonarrApiProvider.current().getEpisodesBySonarrId(seriesId)
 
     override suspend fun getReleases(
         episodeId: Long
-    ) = sonarrApi.getReleases(episodeId)
+    ) = sonarrApiProvider.current().getReleases(episodeId)
 
     override suspend fun getReleases(
         seriesId: Long,
         seasonNumber: Long
-    ) = sonarrApi.getReleases(seriesId, seasonNumber)
+    ) = sonarrApiProvider.current().getReleases(seriesId, seasonNumber)
 
     override suspend fun addRelease(
         sonarrRelease: SonarrRelease
-    ) = sonarrApi.addRelease(sonarrRelease)
+    ) = sonarrApiProvider.current().addRelease(sonarrRelease)
 
-    override suspend fun getQualityProfiles() = sonarrApi.getQualityProfiles()
+    override suspend fun getQualityProfiles() = sonarrApiProvider.current().getQualityProfiles()
 
-    override suspend fun getRootFolders() = sonarrApi.getRootFolders()
+    override suspend fun getRootFolders() = sonarrApiProvider.current().getRootFolders()
 
-    override suspend fun lookupSeries(query: String) = sonarrApi.lookupSeries(query)
+    override suspend fun lookupSeries(query: String) =
+        sonarrApiProvider.current().lookupSeries(query)
 }
