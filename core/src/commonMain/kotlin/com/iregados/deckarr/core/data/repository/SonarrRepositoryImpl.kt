@@ -246,9 +246,37 @@ class SonarrRepositoryImpl(
         return result
     }
 
-    override suspend fun getSeriesBySonarrId(id: Long) = sonarrApi.getSeriesBySonarrId(id)
+    override suspend fun getSeriesDetail(
+        tvdbId: Long,
+        tmdbId: Long,
+        title: String
+    ): ApiResult<Series> {
+        if (tvdbId != 0L) {
+            val existing = sonarrApi.getSeries(tvdbId)
+            if (existing is ApiResult.Error) return existing
+            val added = (existing as ApiResult.Success).data.firstOrNull()
+            return if (added != null) ApiResult.Success(added) else sonarrApi.getSeriesByTvdbId(
+                tvdbId
+            )
+        }
 
-    override suspend fun getSeriesByTvdbId(id: Long) = sonarrApi.getSeriesByTvdbId(id)
+        val cachedId = _libraryState.value.series
+            ?.firstOrNull { tmdbId != 0L && it.tmdbId == tmdbId }?.id
+        if (cachedId != null) return sonarrApi.getSeriesBySonarrId(cachedId)
+
+        return when (val lookup = sonarrApi.lookupSeries(title)) {
+            is ApiResult.Success -> {
+                val matched = lookup.data.firstOrNull { it.tmdbId == tmdbId }
+                    ?: lookup.data.firstOrNull()
+                    ?: return ApiResult.Error("Series not found")
+                val added = matched.tvdbId.takeIf { it != 0L }
+                    ?.let { sonarrApi.getSeries(it).getOrNull()?.firstOrNull() }
+                ApiResult.Success(added ?: matched)
+            }
+
+            is ApiResult.Error -> lookup
+        }
+    }
 
     override suspend fun getEpisodesBySonarrId(
         seriesId: Long

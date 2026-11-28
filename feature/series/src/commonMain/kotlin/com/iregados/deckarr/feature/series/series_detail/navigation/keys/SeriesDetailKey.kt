@@ -5,5 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SeriesDetailKey(
-    val series: com.iregados.deckarr.api.sonarr.dto.Series
+    val tvdbId: Long,
+    val tmdbId: Long = 0L,
+    val title: String = "",
 ) : NavKey

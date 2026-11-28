@@ -11,7 +11,7 @@ fun EntryProviderScope<NavKey>.movieDetailEntry(
 ) {
     entry<MovieDetailKey> { key ->
         MovieDetailScreen(
-            passedMovie = key.movie,
+            tmdbId = key.tmdbId,
             popMainBackStack = popMainBackStack,
             navigateMainTo = navigateMainTo
         )

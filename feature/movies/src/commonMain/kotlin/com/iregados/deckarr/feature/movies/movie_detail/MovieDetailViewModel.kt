@@ -3,7 +3,6 @@ package com.iregados.deckarr.feature.movies.movie_detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
-import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.util.dto.Notification
@@ -21,7 +20,7 @@ import kotlinx.coroutines.launch
 class MovieDetailViewModel(
     private val radarrRepository: RadarrRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val passedMovie: Movie
+    private val tmdbId: Long
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<MovieDetailState> =
         MutableStateFlow(
@@ -51,14 +50,7 @@ class MovieDetailViewModel(
 
             val qualityProfilesDeferred = async { radarrRepository.getQualityProfiles() }
             val rootFoldersDeferred = async { radarrRepository.getRootFolders() }
-            val movieDetailDeferred = async {
-                val added = radarrRepository.getAddedMovieByTmdbId(passedMovie.tmdbId)
-                if (added is ApiResult.Success) {
-                    added
-                } else {
-                    radarrRepository.findMovieByTmdbId(passedMovie.tmdbId)
-                }
-            }
+            val movieDetailDeferred = async { radarrRepository.getMovieDetail(tmdbId) }
 
             val qualityProfilesResult = qualityProfilesDeferred.await()
             val rootFoldersResult = rootFoldersDeferred.await()
@@ -190,7 +182,7 @@ class MovieDetailViewModel(
                 return@launch
             }
 
-            when (val movieDetail = radarrRepository.findMovieByTmdbId(passedMovie.tmdbId)) {
+            when (val movieDetail = radarrRepository.getMovieDetail(tmdbId)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
                         isRemoving = false,

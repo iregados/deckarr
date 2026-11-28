@@ -46,11 +46,19 @@ fun MainNavigationRoot(
     val entryProvider = remember(navigator) {
         entryProvider {
             homeEntry(
-                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie)) },
+                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie.tmdbId)) },
                 onMoviesListClick = { movies, title ->
                     navigator.navigate(MoviesListKey(movies = movies, title = title))
                 },
-                onSeriesClick = { series -> navigator.navigate(SeriesDetailKey(series)) },
+                onSeriesClick = { series ->
+                    navigator.navigate(
+                        SeriesDetailKey(
+                            tvdbId = series.tvdbId,
+                            tmdbId = series.tmdbId,
+                            title = series.title,
+                        )
+                    )
+                },
                 onSeriesListClick = { series, title ->
                     navigator.navigate(SeriesListKey(series = series, title = title))
                 },
@@ -72,8 +80,16 @@ fun MainNavigationRoot(
 
             searchEntry(
                 popMainBackStack = { navigator.goBack() },
-                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie)) },
-                onSeriesClick = { series -> navigator.navigate(SeriesDetailKey(series)) },
+                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie.tmdbId)) },
+                onSeriesClick = { series ->
+                    navigator.navigate(
+                        SeriesDetailKey(
+                            tvdbId = series.tvdbId,
+                            tmdbId = series.tmdbId,
+                            title = series.title,
+                        )
+                    )
+                },
             )
 
             seriesDetailEntry(

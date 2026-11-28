@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
-import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
@@ -33,14 +32,15 @@ import com.iregados.deckarr.feature.series.series_detail.components.EpisodeBySea
 import com.iregados.deckarr.feature.series.series_detail.components.RemoveSeriesDialog
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailActionsRow
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailHeader
+import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
 fun SeriesDetailScreen(
-    passedSeries: Series,
+    seriesKey: SeriesDetailKey,
     seriesDetailViewModel: SeriesDetailViewModel = koinViewModel(
-        parameters = { parametersOf(passedSeries) }
+        parameters = { parametersOf(seriesKey) }
     ),
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,

@@ -3,11 +3,11 @@ package com.iregados.deckarr.feature.series.series_detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
-import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
+import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SeriesDetailViewModel(
     private val sonarrRepository: SonarrRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val passedSeries: Series
+    private val seriesKey: SeriesDetailKey
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<SeriesDetailState> =
         MutableStateFlow(SeriesDetailState())
@@ -51,43 +51,19 @@ class SeriesDetailViewModel(
             val qualityProfilesDeferred = async { sonarrRepository.getQualityProfiles() }
             val rootFoldersDeferred = async { sonarrRepository.getRootFolders() }
             val seriesDetailDeferred = async {
-                val sonarrId = passedSeries.id
-                when {
-                    sonarrId != null -> sonarrRepository.getSeriesBySonarrId(sonarrId)
-                    passedSeries.tvdbId != 0L -> {
-                        when (val lookup =
-                            sonarrRepository.getSeriesByTvdbId(passedSeries.tvdbId)) {
-                            is ApiResult.Success -> lookup.data.firstOrNull()?.let {
-                                ApiResult.Success(it)
-                            } ?: ApiResult.Error("Series not found")
-
-                            is ApiResult.Error -> lookup
-                        }
-                    }
-
-                    else -> {
-                        when (val lookup = sonarrRepository.lookupSeries(passedSeries.title)) {
-                            is ApiResult.Success -> {
-                                val matched = lookup.data.firstOrNull {
-                                    it.tmdbId == passedSeries.tmdbId
-                                } ?: lookup.data.firstOrNull()
-                                matched?.let { ApiResult.Success(it) }
-                                    ?: ApiResult.Error("Series not found")
-                            }
-
-                            is ApiResult.Error -> lookup
-                        }
-                    }
-                }
-            }
-            val episodesDeferred = passedSeries.id?.let { sonarrId ->
-                async { sonarrRepository.getEpisodesBySonarrId(sonarrId) }
+                sonarrRepository.getSeriesDetail(
+                    tvdbId = seriesKey.tvdbId,
+                    tmdbId = seriesKey.tmdbId,
+                    title = seriesKey.title,
+                )
             }
 
-            val qualityProfilesResult = qualityProfilesDeferred.await()
             val seriesDetailResult = seriesDetailDeferred.await()
+            val episodesResult = seriesDetailResult.getOrNull()?.id?.let { sonarrId ->
+                sonarrRepository.getEpisodesBySonarrId(sonarrId)
+            }
+            val qualityProfilesResult = qualityProfilesDeferred.await()
             val rootFoldersResult = rootFoldersDeferred.await()
-            val episodesResult = episodesDeferred?.await()
 
             val qualityProfiles = qualityProfilesResult.getOrNull()
             val rootFolders = rootFoldersResult.getOrNull()
@@ -247,26 +223,16 @@ class SeriesDetailViewModel(
                 }
             }
 
-            when (val seriesDetailResult =
-                sonarrRepository.getSeriesByTvdbId(currentSeries.tvdbId)) {
+            when (
+                val seriesDetailResult =
+                    sonarrRepository.getSeriesDetail(tvdbId = currentSeries.tvdbId)
+            ) {
                 is ApiResult.Success -> {
-                    val seriesDetail = seriesDetailResult.data.firstOrNull()
-                    if (seriesDetail != null) {
-                        _uiState.update {
-                            it.copy(
-                                isRemoving = false,
-                                series = seriesDetail,
-                                episodes = null
-                            )
-                        }
-                    } else {
-                        _uiState.update {
-                            it.copy(
-                                isRemoving = false,
-                            )
-                        }
-                        _notificationFlow.emitError(
-                            "Error getting new detail for series, but series was removed"
+                    _uiState.update {
+                        it.copy(
+                            isRemoving = false,
+                            series = seriesDetailResult.data,
+                            episodes = null,
                         )
                     }
                 }

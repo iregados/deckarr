@@ -69,7 +69,7 @@ fun MoviesList(
                     onClick = {
                         navigateMainTo(
                             MovieDetailKey(
-                                passedMovies[index]
+                                passedMovies[index].tmdbId
                             )
                         )
                     }

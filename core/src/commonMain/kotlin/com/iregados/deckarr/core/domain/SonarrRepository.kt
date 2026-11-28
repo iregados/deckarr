@@ -1,6 +1,12 @@
 package com.iregados.deckarr.core.domain
 
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.sonarr.dto.Episode
+import com.iregados.deckarr.api.sonarr.dto.Series
+import com.iregados.deckarr.api.sonarr.dto.SonarrApiConfig
+import com.iregados.deckarr.api.sonarr.dto.SonarrQualityProfile
+import com.iregados.deckarr.api.sonarr.dto.SonarrRelease
+import com.iregados.deckarr.api.sonarr.dto.SonarrRootFolder
 import com.iregados.deckarr.core.domain.dto.SonarrLibraryState
 import com.iregados.deckarr.core.util.dto.Notification
 import kotlinx.coroutines.flow.Flow
@@ -11,7 +17,7 @@ interface SonarrRepository {
     val libraryState: StateFlow<SonarrLibraryState>
     val notificationFlow: SharedFlow<Notification>
 
-    fun getConfigFlow(): Flow<com.iregados.deckarr.api.sonarr.dto.SonarrApiConfig>
+    fun getConfigFlow(): Flow<SonarrApiConfig>
 
     suspend fun refresh(): ApiResult<Boolean>
 
@@ -20,14 +26,14 @@ interface SonarrRepository {
         apiKey: String
     ): ApiResult<Boolean>
 
-    suspend fun getSeries(): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.Series>>
+    suspend fun getSeries(): ApiResult<List<Series>>
 
     suspend fun addSeries(
-        series: com.iregados.deckarr.api.sonarr.dto.Series,
+        series: Series,
         qualityProfileId: Long,
         rootFolderPath: String,
         shouldMonitor: Boolean
-    ): ApiResult<com.iregados.deckarr.api.sonarr.dto.Series>
+    ): ApiResult<Series>
 
     suspend fun removeSeriesById(
         seriesId: Long,
@@ -35,24 +41,26 @@ interface SonarrRepository {
         addImportExclusion: Boolean
     ): ApiResult<Boolean>
 
-    suspend fun getSeriesBySonarrId(id: Long): ApiResult<com.iregados.deckarr.api.sonarr.dto.Series>
+    suspend fun getSeriesDetail(
+        tvdbId: Long,
+        tmdbId: Long = 0L,
+        title: String = "",
+    ): ApiResult<Series>
 
-    suspend fun getSeriesByTvdbId(id: Long): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.Series>>
+    suspend fun getEpisodesBySonarrId(seriesId: Long): ApiResult<List<Episode>>
 
-    suspend fun getEpisodesBySonarrId(seriesId: Long): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.Episode>>
-
-    suspend fun getReleases(episodeId: Long): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.SonarrRelease>>
+    suspend fun getReleases(episodeId: Long): ApiResult<List<SonarrRelease>>
 
     suspend fun getReleases(
         seriesId: Long,
         seasonNumber: Long
-    ): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.SonarrRelease>>
+    ): ApiResult<List<SonarrRelease>>
 
-    suspend fun addRelease(sonarrRelease: com.iregados.deckarr.api.sonarr.dto.SonarrRelease): ApiResult<com.iregados.deckarr.api.sonarr.dto.SonarrRelease>
+    suspend fun addRelease(sonarrRelease: SonarrRelease): ApiResult<SonarrRelease>
 
-    suspend fun getQualityProfiles(): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.SonarrQualityProfile>>
+    suspend fun getQualityProfiles(): ApiResult<List<SonarrQualityProfile>>
 
-    suspend fun getRootFolders(): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.SonarrRootFolder>>
+    suspend fun getRootFolders(): ApiResult<List<SonarrRootFolder>>
 
-    suspend fun lookupSeries(query: String): ApiResult<List<com.iregados.deckarr.api.sonarr.dto.Series>>
+    suspend fun lookupSeries(query: String): ApiResult<List<Series>>
 }

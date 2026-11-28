@@ -34,11 +34,7 @@ interface RadarrRepository {
         includePopular: Boolean
     ): ApiResult<ImportListMoviesResponse>
 
-    suspend fun getMovieByRadarrId(id: Long): ApiResult<Movie>
-
-    suspend fun findMovieByTmdbId(id: Long): ApiResult<Movie>
-
-    suspend fun getAddedMovieByTmdbId(id: Long): ApiResult<Movie>
+    suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie>
 
     suspend fun removeMovieById(
         movieId: Long,

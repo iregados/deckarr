@@ -116,9 +116,12 @@ fun SeriesScreen(
                             .width(200.dp),
                         series = missingFileSeries[index],
                         onClick = {
+                            val item = missingFileSeries[index]
                             navigateMainTo(
                                 SeriesDetailKey(
-                                    missingFileSeries[index]
+                                    tvdbId = item.tvdbId,
+                                    tmdbId = item.tmdbId,
+                                    title = item.title,
                                 )
                             )
                         }
@@ -163,9 +166,12 @@ fun SeriesScreen(
                                 .width(200.dp),
                             series = recentlyAddedSeries[index],
                             onClick = {
+                                val item = recentlyAddedSeries[index]
                                 navigateMainTo(
                                     SeriesDetailKey(
-                                        recentlyAddedSeries[index]
+                                        tvdbId = item.tvdbId,
+                                        tmdbId = item.tmdbId,
+                                        title = item.title,
                                     )
                                 )
                             }
@@ -214,9 +220,12 @@ fun SeriesScreen(
                                 .width(200.dp),
                             series = recommendedSeries[index],
                             onClick = {
+                                val item = recommendedSeries[index]
                                 navigateMainTo(
                                     SeriesDetailKey(
-                                        recommendedSeries[index]
+                                        tvdbId = item.tvdbId,
+                                        tmdbId = item.tmdbId,
+                                        title = item.title,
                                     )
                                 )
                             }

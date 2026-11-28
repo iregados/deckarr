@@ -72,9 +72,12 @@ fun SeriesList(
                         .fillMaxWidth(),
                     series = passedSeries[index],
                     onClick = {
+                        val item = passedSeries[index]
                         navigateMainTo(
                             SeriesDetailKey(
-                                passedSeries[index]
+                                tvdbId = item.tvdbId,
+                                tmdbId = item.tmdbId,
+                                title = item.title,
                             )
                         )
                     }

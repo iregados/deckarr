@@ -11,7 +11,7 @@ fun EntryProviderScope<NavKey>.seriesDetailEntry(
 ) {
     entry<SeriesDetailKey> { key ->
         SeriesDetailScreen(
-            passedSeries = key.series,
+            seriesKey = key,
             popMainBackStack = popMainBackStack,
             navigateMainTo = navigateMainTo
         )

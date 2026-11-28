@@ -12,7 +12,6 @@ import com.iregados.deckarr.api.radarr.methods.addRelease
 import com.iregados.deckarr.api.radarr.methods.findMovieByTmdbId
 import com.iregados.deckarr.api.radarr.methods.getAddedMovieByTmdbId
 import com.iregados.deckarr.api.radarr.methods.getImportListMovies
-import com.iregados.deckarr.api.radarr.methods.getMovieByRadarrId
 import com.iregados.deckarr.api.radarr.methods.getMovies
 import com.iregados.deckarr.api.radarr.methods.getQualityProfiles
 import com.iregados.deckarr.api.radarr.methods.getReleasesByRadarrId
@@ -170,11 +169,14 @@ class RadarrRepositoryImpl(
         )
     }
 
-    override suspend fun getMovieByRadarrId(id: Long) = radarrApi.getMovieByRadarrId(id)
-
-    override suspend fun findMovieByTmdbId(id: Long) = radarrApi.findMovieByTmdbId(id)
-
-    override suspend fun getAddedMovieByTmdbId(id: Long) = radarrApi.getAddedMovieByTmdbId(id)
+    override suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie> {
+        val added = radarrApi.getAddedMovieByTmdbId(tmdbId)
+        return if (added is ApiResult.Success) {
+            added
+        } else {
+            radarrApi.findMovieByTmdbId(tmdbId)
+        }
+    }
 
     override suspend fun removeMovieById(
         movieId: Long,

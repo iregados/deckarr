@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
-import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
@@ -38,9 +37,9 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun MovieDetailScreen(
-    passedMovie: Movie,
+    tmdbId: Long,
     movieDetailViewModel: MovieDetailViewModel = koinViewModel(
-        parameters = { parametersOf(passedMovie) }
+        parameters = { parametersOf(tmdbId) }
     ),
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit

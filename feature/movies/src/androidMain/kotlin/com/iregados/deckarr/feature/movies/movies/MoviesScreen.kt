@@ -117,7 +117,7 @@ fun MoviesScreen(
                         onClick = {
                             navigateMainTo(
                                 MovieDetailKey(
-                                    missingFileMovies[index]
+                                    missingFileMovies[index].tmdbId
                                 )
                             )
                         }
@@ -165,7 +165,7 @@ fun MoviesScreen(
                             onClick = {
                                 navigateMainTo(
                                     MovieDetailKey(
-                                        recentlyAddedMovies[index]
+                                        recentlyAddedMovies[index].tmdbId
                                     )
                                 )
                             }
@@ -190,7 +190,7 @@ fun MoviesScreen(
 
         when {
             uiState.isLoading && recommendedMovies.isEmpty() -> MediaListSkeleton()
-            
+
             recommendedMovies.isEmpty() -> EmptyListPlaceholder(
                 message = "No recommended movies available",
                 icon = Icons.Outlined.Movie
@@ -213,7 +213,7 @@ fun MoviesScreen(
                             onClick = {
                                 navigateMainTo(
                                     MovieDetailKey(
-                                        recommendedMovies[index]
+                                        recommendedMovies[index].tmdbId
                                     )
                                 )
                             }
