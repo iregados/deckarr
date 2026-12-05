@@ -12,6 +12,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core)
             implementation(projects.api.sonarr)
+            implementation(projects.api.tmdb)
             implementation(projects.api.common)
         }
     }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.RadarrRepository
+import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import kotlinx.coroutines.async
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 
 class MovieDetailViewModel(
     private val radarrRepository: RadarrRepository,
+    private val tmdbRepository: TmdbRepository,
     private val preferencesRepository: PreferencesRepository,
     private val tmdbId: Long
 ) : ViewModel() {
@@ -39,6 +41,7 @@ class MovieDetailViewModel(
     init {
         loadData()
         loadSimilarMovies()
+        loadCast()
     }
 
     fun loadData() {
@@ -91,7 +94,7 @@ class MovieDetailViewModel(
     private fun loadSimilarMovies() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingSimilar = true) }
-            val result = radarrRepository.getSimilarMovies(tmdbId)
+            val result = tmdbRepository.getSimilarMovies(tmdbId)
             _uiState.update {
                 it.copy(
                     isLoadingSimilar = false,
@@ -100,6 +103,22 @@ class MovieDetailViewModel(
             }
             if (result is ApiResult.Error) {
                 _notificationFlow.emitError("Error loading similar movies: ${result.message}")
+            }
+        }
+    }
+
+    private fun loadCast() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCast = true) }
+            val result = tmdbRepository.getMovieCast(tmdbId)
+            _uiState.update {
+                it.copy(
+                    isLoadingCast = false,
+                    cast = result.getOrNull(),
+                )
+            }
+            if (result is ApiResult.Error) {
+                _notificationFlow.emitError("Error loading cast: ${result.message}")
             }
         }
     }

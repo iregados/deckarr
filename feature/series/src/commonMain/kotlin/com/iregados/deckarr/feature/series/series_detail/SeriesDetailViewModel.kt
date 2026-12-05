@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
+import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
@@ -22,6 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class SeriesDetailViewModel(
     private val sonarrRepository: SonarrRepository,
+    private val tmdbRepository: TmdbRepository,
     private val preferencesRepository: PreferencesRepository,
     private val seriesKey: SeriesDetailKey
 ) : ViewModel() {
@@ -63,6 +65,7 @@ class SeriesDetailViewModel(
             val resolvedTmdbId = resolvedSeries?.tmdbId?.takeIf { it != 0L } ?: seriesKey.tmdbId
             if (resolvedTmdbId != 0L) {
                 loadSimilarSeries(resolvedTmdbId)
+                loadCast(resolvedTmdbId)
             }
             val episodesResult = resolvedSeries?.id?.let { sonarrId ->
                 sonarrRepository.getEpisodesBySonarrId(sonarrId)
@@ -106,7 +109,7 @@ class SeriesDetailViewModel(
     private fun loadSimilarSeries(tmdbId: Long) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingSimilar = true) }
-            val result = sonarrRepository.getSimilarSeries(tmdbId)
+            val result = tmdbRepository.getSimilarSeries(tmdbId)
             _uiState.update {
                 it.copy(
                     isLoadingSimilar = false,
@@ -115,6 +118,22 @@ class SeriesDetailViewModel(
             }
             if (result is ApiResult.Error) {
                 _notificationFlow.emitError("Error loading similar series: ${result.message}")
+            }
+        }
+    }
+
+    private fun loadCast(tmdbId: Long) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCast = true) }
+            val result = tmdbRepository.getSeriesCast(tmdbId)
+            _uiState.update {
+                it.copy(
+                    isLoadingCast = false,
+                    cast = result.getOrNull(),
+                )
+            }
+            if (result is ApiResult.Error) {
+                _notificationFlow.emitError("Error loading cast: ${result.message}")
             }
         }
     }

@@ -12,6 +12,7 @@ data class TmdbSeries(
     @SerialName("first_air_date") val firstAirDate: String? = null,
     @SerialName("vote_average") val voteAverage: Double = 0.0,
     @SerialName("vote_count") val voteCount: Long = 0L,
+    val popularity: Double = 0.0,
 ) {
     val posterUrl: String
         get() = posterPath?.let { "$IMAGE_BASE_URL$it" } ?: ""

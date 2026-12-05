@@ -12,6 +12,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core)
             implementation(projects.api.radarr)
+            implementation(projects.api.tmdb)
             implementation(projects.api.common)
         }
     }

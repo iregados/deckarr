@@ -26,6 +26,8 @@ import com.iregados.deckarr.feature.navigation.home.topLevelChrome
 import com.iregados.deckarr.feature.navigation.rememberNavigationState
 import com.iregados.deckarr.feature.navigation.rememberNavigator
 import com.iregados.deckarr.feature.navigation.toEntries
+import com.iregados.deckarr.feature.person.navigation.keys.PersonDetailKey
+import com.iregados.deckarr.feature.person.navigation.personDetailEntry
 import com.iregados.deckarr.feature.search.navigation.searchEntry
 import com.iregados.deckarr.feature.series.search_series_release.navigation.searchSeriesReleaseEntry
 import com.iregados.deckarr.feature.series.series.navigation.seriesEntry
@@ -95,11 +97,33 @@ fun MainNavigationRoot(
             seriesDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
+                onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
             )
 
             movieDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
+                onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
+            )
+
+            personDetailEntry(
+                popMainBackStack = { navigator.goBack() },
+                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie.tmdbId)) },
+                onMoviesListClick = { movies, title ->
+                    navigator.navigate(MoviesListKey(movies = movies, title = title))
+                },
+                onSeriesClick = { series ->
+                    navigator.navigate(
+                        SeriesDetailKey(
+                            tvdbId = series.tvdbId,
+                            tmdbId = series.tmdbId,
+                            title = series.title,
+                        )
+                    )
+                },
+                onSeriesListClick = { series, title ->
+                    navigator.navigate(SeriesListKey(series = series, title = title))
+                },
             )
 
             searchMovieReleaseEntry(popMainBackStack = { navigator.goBack() })

@@ -79,7 +79,7 @@ fun MoviesScreen(
             .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        if (uiState.isLoading) {
+        if (uiState.isLoading || uiState.isLoadingRecommended) {
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -189,7 +189,8 @@ fun MoviesScreen(
         )
 
         when {
-            uiState.isLoading && recommendedMovies.isEmpty() -> MediaListSkeleton()
+            (uiState.isLoading || uiState.isLoadingRecommended) && recommendedMovies.isEmpty() ->
+                MediaListSkeleton()
 
             recommendedMovies.isEmpty() -> EmptyListPlaceholder(
                 message = "No recommended movies available",

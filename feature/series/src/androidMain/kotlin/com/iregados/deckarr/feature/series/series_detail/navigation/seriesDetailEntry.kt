@@ -7,13 +7,15 @@ import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesD
 
 fun EntryProviderScope<NavKey>.seriesDetailEntry(
     popMainBackStack: () -> Unit,
-    navigateMainTo: (NavKey) -> Unit
+    navigateMainTo: (NavKey) -> Unit,
+    onPersonClick: (Long) -> Unit,
 ) {
     entry<SeriesDetailKey> { key ->
         SeriesDetailScreen(
             seriesKey = key,
             popMainBackStack = popMainBackStack,
-            navigateMainTo = navigateMainTo
+            navigateMainTo = navigateMainTo,
+            onPersonClick = onPersonClick,
         )
     }
 }

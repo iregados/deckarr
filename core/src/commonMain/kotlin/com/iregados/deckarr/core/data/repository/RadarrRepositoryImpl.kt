@@ -10,7 +10,6 @@ import com.iregados.deckarr.api.radarr.methods.addMovie
 import com.iregados.deckarr.api.radarr.methods.addRelease
 import com.iregados.deckarr.api.radarr.methods.findMovieByTmdbId
 import com.iregados.deckarr.api.radarr.methods.getAddedMovieByTmdbId
-import com.iregados.deckarr.api.radarr.methods.getImportListMovies
 import com.iregados.deckarr.api.radarr.methods.getMovies
 import com.iregados.deckarr.api.radarr.methods.getQualityProfiles
 import com.iregados.deckarr.api.radarr.methods.getReleasesByRadarrId
@@ -18,16 +17,12 @@ import com.iregados.deckarr.api.radarr.methods.getRootFolders
 import com.iregados.deckarr.api.radarr.methods.lookupMovies
 import com.iregados.deckarr.api.radarr.methods.removeMovieById
 import com.iregados.deckarr.api.radarr.methods.systemStatus
-import com.iregados.deckarr.api.tmdb.TmdbApi
-import com.iregados.deckarr.api.tmdb.methods.getMovieRecommendations
 import com.iregados.deckarr.core.data.ApiClientProvider
 import com.iregados.deckarr.core.domain.RadarrRepository
-import com.iregados.deckarr.core.domain.dto.ImportListMoviesResponse
 import com.iregados.deckarr.core.domain.dto.RadarrLibraryState
 import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
-import com.iregados.deckarr.core.util.extension.toRadarrMovie
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -43,7 +38,6 @@ import kotlinx.coroutines.launch
 
 class RadarrRepositoryImpl(
     private val radarrApiProvider: ApiClientProvider<RadarrSettings, RadarrApi>,
-    private val tmdbApi: TmdbApi,
     private val scope: CoroutineScope
 ) : RadarrRepository {
     private val _libraryState = MutableStateFlow(RadarrLibraryState())
@@ -70,6 +64,7 @@ class RadarrRepositoryImpl(
                 } else {
                     _libraryState.update {
                         it.copy(
+                            isLoading = true,
                             isConfigLoaded = true,
                             needsConfiguration = false,
                         )
@@ -92,27 +87,14 @@ class RadarrRepositoryImpl(
 
         return coroutineScope {
             val moviesDeferred = async { getMovies() }
-            val importListDeferred = async {
-                getImportListMovies(
-                    includeRecommendations = true,
-                    includeTrending = true,
-                    includePopular = true
-                )
-            }
             val rootFoldersDeferred = async { getRootFolders() }
 
             val moviesResult = moviesDeferred.await()
-            val importListResult = importListDeferred.await()
             val rootFoldersResult = rootFoldersDeferred.await()
-
-            val importList = importListResult.getOrNull()
 
             _libraryState.update { state ->
                 state.copy(
                     movies = moviesResult.getOrNull() ?: state.movies,
-                    recommendedMovies = importList?.recommendations ?: state.recommendedMovies,
-                    trendingMovies = importList?.trending ?: state.trendingMovies,
-                    popularMovies = importList?.popular ?: state.popularMovies,
                     rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
                     isLoading = false,
                     error = (moviesResult as? ApiResult.Error)?.message
@@ -124,10 +106,10 @@ class RadarrRepositoryImpl(
                 _notificationFlow.emitError("Error loading movies: ${moviesError.message}")
             }
 
-            val importListError = importListResult as? ApiResult.Error
-            if (importListError != null) {
+            val rootFoldersError = rootFoldersResult as? ApiResult.Error
+            if (rootFoldersError != null) {
                 _notificationFlow.emitError(
-                    "Error loading recommendations: ${importListError.message}"
+                    "Error loading root folders: ${rootFoldersError.message}"
                 )
             }
 
@@ -149,28 +131,6 @@ class RadarrRepositoryImpl(
         radarrApiProvider.current().getMovies()
             .map { movies -> movies.sortedByDescending { it.added } }
 
-    override suspend fun getImportListMovies(
-        includeRecommendations: Boolean,
-        includeTrending: Boolean,
-        includePopular: Boolean
-    ) = radarrApiProvider.current().getImportListMovies(
-        includeRecommendations,
-        includeTrending,
-        includePopular
-    ).map { movies ->
-        ImportListMoviesResponse(
-            recommendations = movies
-                .filter { it.isRecommendation ?: false }
-                .sortedByDescending { it.ratings?.imdb?.value },
-            popular = movies
-                .filter { it.isPopular ?: false }
-                .sortedByDescending { it.ratings?.imdb?.value },
-            trending = movies
-                .filter { it.isTrending ?: false }
-                .sortedByDescending { it.ratings?.imdb?.value },
-        )
-    }
-
     override suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie> {
         val api = radarrApiProvider.current()
         val added = api.getAddedMovieByTmdbId(tmdbId)
@@ -178,17 +138,6 @@ class RadarrRepositoryImpl(
             added
         } else {
             api.findMovieByTmdbId(tmdbId)
-        }
-    }
-
-    override suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>> {
-        val libraryByTmdbId = _libraryState.value.movies
-            .orEmpty()
-            .associateBy { it.tmdbId }
-        return tmdbApi.getMovieRecommendations(tmdbId).map { response ->
-            response.results.map { tmdbMovie ->
-                libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie()
-            }
         }
     }
 

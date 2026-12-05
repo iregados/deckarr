@@ -80,7 +80,7 @@ fun SeriesScreen(
             .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp),
     ) {
-        if (uiState.isLoading) {
+        if (uiState.isLoading || uiState.isLoadingRecommended) {
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -196,7 +196,8 @@ fun SeriesScreen(
         )
 
         when {
-            uiState.isLoading && recommendedSeries.isEmpty() -> MediaListSkeleton()
+            (uiState.isLoading || uiState.isLoadingRecommended) && recommendedSeries.isEmpty() ->
+                MediaListSkeleton()
             recommendedSeries.isEmpty() -> EmptyListPlaceholder(
                 message = "No recommended series available",
                 icon = Icons.Outlined.Tv

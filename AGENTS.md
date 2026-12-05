@@ -33,8 +33,7 @@ Multi-module Gradle layout (shared convention plugins in `build-logic/`):
 ## Rule 1 — Never write a file larger than 300 lines
 
 - 300 lines is a hard ceiling: imports, blank lines and comments all count.
-- Estimate the size **before** writing. If a file would exceed 300 lines, split it and show the
-  split in the plan.
+- Estimate the size **before** writing. If a file would exceed 300 lines, split it cleanly.
 - How to split, in order of preference:
     - Extract composables into the feature's `components/` package (one per file).
     - Move data classes / DTOs into their own files.
@@ -43,49 +42,39 @@ Multi-module Gradle layout (shared convention plugins in `build-logic/`):
 - Never squeeze under the limit by deleting blank lines, comments or error handling — restructure
   instead.
 
-## Rule 2 — Never write multiple files at once
-
-Mandatory workflow for every task:
-
-1. **Plan first.** Before writing any code, post a numbered plan listing every file that will be
-   created or modified: what it contains, estimated line count, and the order of writing. Flag any
-   file at risk of exceeding 300 lines and explain the split.
-2. **Wait.** Do not write anything until the user approves the plan.
-3. **One file per turn.** Write exactly one file, then stop. Briefly state what was written, then
-   wait for the user to ask for the next file.
-4. Never batch edits, never touch "related" files you weren't asked to touch. If a change turns out
-   to require modifying another file, stop, update the plan, and wait for approval.
-5. Keep the plan visible: after each file, mark it done and show what remains.
-
-## Rule 3 — Stay in pattern (code AND UI)
+## Rule 2 — Stay in pattern (code AND UI)
 
 Match the existing codebase. Do not introduce new libraries, architectures, naming styles or UI
 idioms. When unsure how something is done, ask or study the closest existing example and mirror it.
 
-## Rule 4 — Never write or modify files; provide code only
+## Rule 3 — Work like a pro developer
 
-- The agent must NOT create, edit or delete any file directly, even when asked to "fix" something.
-- Instead, the agent outputs the proposed code in fenced blocks and states the exact file path and
-  the location (function/line/anchor) where it should be pasted.
-- The user reviews the code and decides whether and where to apply it.
-- If a change seems to require touching another file, the agent lists that file and the needed
-  change as a separate snippet instead of editing it.
+- **Understand before editing:** inspect relevant files, usages, and callers across modules to
+  understand the full impact before making changes.
+- **Solve root causes, not symptoms:** avoid hacks, Band-Aids, workarounds, dead code, and magic
+  values.
+- **Make focused changes:** touch only the files and code needed for the task; avoid unnecessary
+  rewrites of untouched code.
+- **Handle edge cases:** account for nulls, loading/empty/error states, cancellation, lifecycle
+  events, and light/dark themes. Never swallow exceptions silently.
+- **Verify your work:** check imports, types, and affected call sites, and run relevant builds or
+  tests to make sure nothing breaks.
 
-## Rule 5 — Targeted diffs over full-file rewrites
+## Rule 4 — Always follow best practices (and keep it simple)
 
-- Do NOT output an entire modified file unless **more than 50%** of the file has to change (or it is
-  a brand-new file).
-- When 50% or less of an existing file changes, point to the exact file path and anchor (imports,
-  function, class, or line context) and show only what to add, replace, or remove.
-
-## Rule 6 — Keep it simple and follow good practices
-
-- Always choose the simplest implementation that cleanly solves the current requirement.
-- Do not over-engineer, introduce speculative abstractions, or build workarounds for hypothetical
-  future problems (YAGNI).
-- Simplicity never means cutting corners: follow idiomatic Kotlin, Compose, and Android good
-  practices (proper state ownership, lifecycle awareness, null safety, clean error handling, and
-  framework-native APIs over hacks).
+- Always choose the simplest, cleanest implementation that solves the current requirement. Do not
+  over-engineer, introduce speculative abstractions, or build for hypothetical future problems
+  (YAGNI).
+- Simplicity never means cutting corners — follow idiomatic Kotlin, Compose Multiplatform,
+  Material 3, Coroutines, and Android best practices:
+    - **Architecture & state:** unidirectional data flow, immutable UI state, single source of
+      truth, clear separation of concerns, and proper state ownership/hoisting.
+    - **Compose:** stable parameters, stable `LazyColumn` keys, side effects only in proper effect
+      handlers, and no heavy work or manual dependency creation during composition.
+    - **Concurrency & lifecycle:** structured concurrency, lifecycle-aware flow collection,
+      preserving `CancellationException`, and releasing `AutoCloseable`/I/O resources cleanly.
+    - **Null safety & error handling:** use Kotlin's type system properly, avoid `!!`, and surface
+      errors cleanly through `ApiResult` and `emitError(...)`.
 
 ### Code patterns
 
@@ -137,29 +126,41 @@ idioms. When unsure how something is done, ask or study the closest existing exa
 - **Theming** — everything must work in both light and dark; theme selection via `ThemeOption` /
   `ThemeSelectionComponent`.
 
+## Rule 5 — Do not read generated files, search the web, or run commands without permission
+
+- **Never read generated files:** do not read, search, or inspect build outputs or generated
+  directories/files (e.g., `build/`, `.gradle/`, `.idea/`, generated Compose/KSP/Gradle sources,
+  compiled artifacts) unless the user explicitly asks you to.
+- **Never search the web without permission:** do not perform web searches, fetch external URLs, or
+  look up online resources without first asking the user and receiving explicit approval.
+- **Never run commands without permission:** do not execute shell, terminal, CLI, or Gradle
+  commands (including builds, tests, or scripts) without first asking the user and receiving
+  explicit approval.
+
 ---
 
 ## Style guardrails
 
 - Kotlin official coding style, 4-space indentation, as in existing files.
 - Do not refactor, reformat or "fix" anything outside the task scope — even code that looks wrong.
-  Note observations in the plan and let the user decide.
+  Note observations for the user and let them decide.
 - User-facing strings are plain hard-coded `Text("...")` strings in English — follow suit; do not
   introduce a strings-resource system.
 - Keep the existing import style; no wildcard imports.
 - No explanatory comments for obvious code; the project uses comments sparingly.
-- New dependencies in `build.gradle.kts` require explicit user approval before the plan is executed.
+- New dependencies in `build.gradle.kts` require explicit user approval before being added.
 
 ---
 
 ## Definition of done
 
-Before presenting a written file, verify:
+Before finishing a task, verify:
 
-- [ ] Exactly one file was written in this turn.
-- [ ] The file is ≤ 300 lines.
-- [ ] File name matches the primary declaration; package matches the folder path.
+- [ ] Every created or modified file is ≤ 300 lines.
+- [ ] File names match their primary declarations; packages match folder paths.
 - [ ] Naming, State/Event/ViewModel, DI and UI conventions match the patterns above.
+- [ ] Changes follow Kotlin, Compose, Coroutines, and Android best practices (no hacks, proper
+  edge-case and error handling).
 - [ ] Only theme colors/typography are used; the UI works in light and dark.
 - [ ] No unrelated files were touched; no new dependencies were added silently.
-- [ ] The plan was updated: file marked done, remaining files listed.
+- [ ] Changes compile and pass relevant checks/tests with no unintended side effects.

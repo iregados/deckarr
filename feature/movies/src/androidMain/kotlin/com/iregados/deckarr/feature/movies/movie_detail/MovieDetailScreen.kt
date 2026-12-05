@@ -17,6 +17,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.iregados.deckarr.core.components.CastSection
+import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.MovieCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
@@ -50,186 +53,197 @@ fun MovieDetailScreen(
         parameters = { parametersOf(tmdbId) }
     ),
     popMainBackStack: () -> Unit,
-    navigateMainTo: (NavKey) -> Unit
+    navigateMainTo: (NavKey) -> Unit,
+    onPersonClick: (Long) -> Unit,
 ) {
     val uiState by movieDetailViewModel.uiState.collectAsStateWithLifecycle()
 
     var showAddNewMovieDialog by remember { mutableStateOf(false) }
     var showRemoveMovieDialog by remember { mutableStateOf(false) }
+    val scrollState = rememberScrollState()
 
     Scaffold(
         modifier = Modifier
             .fillMaxSize(),
         snackbarHost = { SmartSnackBar(movieDetailViewModel.notificationFlow) }
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.TopStart
-            ) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                )
-            }
-            return@Scaffold
-        }
+        val movie = uiState.movie
 
-        if (uiState.movie == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Error while loading movie",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            return@Scaffold
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-
-
-            uiState.movie?.let { movie ->
-                MovieDetailHeader(
-                    modifier = Modifier,
-                    movie = movie,
-                    onBackClick = { popMainBackStack() },
-                    paddingValues = paddingValues
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                uiState.isLoading -> {
+                    LinearProgressIndicator(
                         modifier = Modifier
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            movie.year.toString(),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            movie.genres.take(2).joinToString(", "),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            movie.runtime.toHourAndMinute(),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-
-                    MovieDetailActionsRow(
-                        movie = movie,
-                        isAdding = uiState.isAdding,
-                        isRemoving = uiState.isRemoving,
-                        onSearchReleaseClick = {
-                            navigateMainTo(SearchMovieReleaseKey(movie))
-                        },
-                        onAddClick = { showAddNewMovieDialog = true },
-                        onRemoveClick = { showRemoveMovieDialog = true },
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                "Cinema release",
-                                style = MaterialTheme.typography.titleMedium
+                            .fillMaxWidth()
+                            .padding(
+                                top = paddingValues.calculateTopPadding() +
+                                    TopAppBarDefaults.TopAppBarExpandedHeight,
+                                start = 16.dp,
+                                end = 16.dp,
                             )
-                            Text(
-                                movie.inCinemas.toFormattedDate(),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                "Digital release",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                movie.digitalRelease.toFormattedDate(),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                "IMDB",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                "${movie.ratings?.imdb?.value ?: "Unknown"}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-
-                    MovieFileCard(movie = movie)
-
-                    Text(
-                        movie.overview,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    val similarMovies = uiState.similarMovies.orEmpty()
-                    SimilarMediaSection(
-                        title = "Similar Movies",
-                        items = similarMovies,
-                        isLoading = uiState.isLoadingSimilar,
-                        emptyMessage = "No similar movies available",
-                        emptyIcon = Icons.Outlined.Movie,
-                        key = { it.tmdbId },
-                        onHeaderClick = { title ->
-                            navigateMainTo(
-                                MoviesListKey(
-                                    movies = similarMovies,
-                                    title = title,
-                                )
-                            )
-                        },
-                        itemContent = { similarMovie ->
-                            MovieCard(
-                                modifier = Modifier
-                                    .height(120.dp)
-                                    .width(200.dp),
-                                movie = similarMovie,
-                                onClick = {
-                                    navigateMainTo(MovieDetailKey(similarMovie.tmdbId))
-                                },
-                            )
-                        },
                     )
                 }
+
+                movie == null -> {
+                    Text(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(paddingValues),
+                        text = "Error while loading movie",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        MovieDetailHeader(
+                            modifier = Modifier,
+                            movie = movie,
+                            paddingValues = paddingValues
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Text(
+                                    movie.year.toString(),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    movie.genres.take(2).joinToString(", "),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    movie.runtime.toHourAndMinute(),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
+
+                            MovieDetailActionsRow(
+                                movie = movie,
+                                isAdding = uiState.isAdding,
+                                isRemoving = uiState.isRemoving,
+                                onSearchReleaseClick = {
+                                    navigateMainTo(SearchMovieReleaseKey(movie))
+                                },
+                                onAddClick = { showAddNewMovieDialog = true },
+                                onRemoveClick = { showRemoveMovieDialog = true },
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        "Cinema release",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        movie.inCinemas.toFormattedDate(),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        "Digital release",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        movie.digitalRelease.toFormattedDate(),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        "IMDB",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        "${movie.ratings?.imdb?.value ?: "Unknown"}",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+
+                            MovieFileCard(movie = movie)
+
+                            Text(
+                                movie.overview,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+
+                            CastSection(
+                                cast = uiState.cast.orEmpty(),
+                                isLoading = uiState.isLoadingCast,
+                                onPersonClick = onPersonClick,
+                            )
+
+                            val similarMovies = uiState.similarMovies.orEmpty()
+                            SimilarMediaSection(
+                                title = "Similar Movies",
+                                items = similarMovies,
+                                isLoading = uiState.isLoadingSimilar,
+                                emptyMessage = "No similar movies available",
+                                emptyIcon = Icons.Outlined.Movie,
+                                key = { it.tmdbId },
+                                onHeaderClick = { title ->
+                                    navigateMainTo(
+                                        MoviesListKey(
+                                            movies = similarMovies,
+                                            title = title,
+                                        )
+                                    )
+                                },
+                                itemContent = { similarMovie ->
+                                    MovieCard(
+                                        modifier = Modifier
+                                            .height(120.dp)
+                                            .width(200.dp),
+                                        movie = similarMovie,
+                                        onClick = {
+                                            navigateMainTo(MovieDetailKey(similarMovie.tmdbId))
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
             }
+
+            DetailTopAppBar(
+                title = movie?.title.orEmpty(),
+                scrollState = if (!uiState.isLoading && movie != null) scrollState else null,
+                onBackClick = popMainBackStack,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 

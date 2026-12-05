@@ -6,7 +6,6 @@ import com.iregados.deckarr.api.radarr.dto.RadarrApiConfig
 import com.iregados.deckarr.api.radarr.dto.RadarrQualityProfile
 import com.iregados.deckarr.api.radarr.dto.RadarrRelease
 import com.iregados.deckarr.api.radarr.dto.RadarrRootFolder
-import com.iregados.deckarr.core.domain.dto.ImportListMoviesResponse
 import com.iregados.deckarr.core.domain.dto.RadarrLibraryState
 import com.iregados.deckarr.core.util.dto.Notification
 import kotlinx.coroutines.flow.Flow
@@ -28,15 +27,7 @@ interface RadarrRepository {
 
     suspend fun getMovies(): ApiResult<List<Movie>>
 
-    suspend fun getImportListMovies(
-        includeRecommendations: Boolean,
-        includeTrending: Boolean,
-        includePopular: Boolean
-    ): ApiResult<ImportListMoviesResponse>
-
     suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie>
-
-    suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>>
 
     suspend fun removeMovieById(
         movieId: Long,

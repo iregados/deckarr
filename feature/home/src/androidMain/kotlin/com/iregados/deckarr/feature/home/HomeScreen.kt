@@ -40,8 +40,11 @@ fun HomeScreen(
     val radarr = uiState.radarr
     val sonarr = uiState.sonarr
     val downloads = uiState.downloads
+    val tmdbMovies = uiState.tmdbMovies
+    val tmdbSeries = uiState.tmdbSeries
 
-    val isAnyLoading = radarr.isLoading || sonarr.isLoading || downloads.isLoading
+    val isAnyLoading =
+        radarr.isLoading || sonarr.isLoading || downloads.isLoading || tmdbMovies.isLoading || tmdbSeries.isLoading
     val hasAnyData = radarr.movies != null || sonarr.series != null || downloads.torrents != null
 
     if (isAnyLoading && !hasAnyData) {
@@ -167,8 +170,8 @@ fun HomeScreen(
             HomeMoviesSection(
                 title = "Popular movies",
                 emptyMessage = "No popular movies available",
-                movies = radarr.popularMovies.orEmpty(),
-                isLoading = radarr.isLoading,
+                movies = tmdbMovies.popularMovies.orEmpty(),
+                isLoading = radarr.isLoading || tmdbMovies.isLoading,
                 onMovieClick = onMovieClick,
                 onMoviesListClick = onMoviesListClick,
             )
@@ -176,8 +179,8 @@ fun HomeScreen(
             HomeMoviesSection(
                 title = "Trending movies",
                 emptyMessage = "No trending movies available",
-                movies = radarr.trendingMovies.orEmpty(),
-                isLoading = radarr.isLoading,
+                movies = tmdbMovies.trendingMovies.orEmpty(),
+                isLoading = radarr.isLoading || tmdbMovies.isLoading,
                 onMovieClick = onMovieClick,
                 onMoviesListClick = onMoviesListClick,
             )
@@ -192,8 +195,8 @@ fun HomeScreen(
             HomeSeriesSection(
                 title = "Popular series",
                 emptyMessage = "No popular series available",
-                series = sonarr.popularSeries.orEmpty(),
-                isLoading = sonarr.isLoading,
+                series = tmdbSeries.popularSeries.orEmpty(),
+                isLoading = sonarr.isLoading || tmdbSeries.isLoading,
                 onSeriesClick = onSeriesClick,
                 onSeriesListClick = onSeriesListClick,
             )
@@ -201,8 +204,8 @@ fun HomeScreen(
             HomeSeriesSection(
                 title = "Trending series",
                 emptyMessage = "No trending series available",
-                series = sonarr.trendingSeries.orEmpty(),
-                isLoading = sonarr.isLoading,
+                series = tmdbSeries.trendingSeries.orEmpty(),
+                isLoading = sonarr.isLoading || tmdbSeries.isLoading,
                 onSeriesClick = onSeriesClick,
                 onSeriesListClick = onSeriesListClick,
             )

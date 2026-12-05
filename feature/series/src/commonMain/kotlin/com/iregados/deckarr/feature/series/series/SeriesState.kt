@@ -2,6 +2,7 @@ package com.iregados.deckarr.feature.series.series
 
 data class SeriesState(
     val isLoading: Boolean = true,
+    val isLoadingRecommended: Boolean = false,
     val needsConfiguration: Boolean = false,
     val error: String? = null,
     val series: List<com.iregados.deckarr.api.sonarr.dto.Series>? = null,

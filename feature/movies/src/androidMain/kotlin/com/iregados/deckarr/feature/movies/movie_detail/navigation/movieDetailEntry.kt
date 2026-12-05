@@ -7,13 +7,15 @@ import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDet
 
 fun EntryProviderScope<NavKey>.movieDetailEntry(
     popMainBackStack: () -> Unit,
-    navigateMainTo: (NavKey) -> Unit
+    navigateMainTo: (NavKey) -> Unit,
+    onPersonClick: (Long) -> Unit,
 ) {
     entry<MovieDetailKey> { key ->
         MovieDetailScreen(
             tmdbId = key.tmdbId,
             popMainBackStack = popMainBackStack,
-            navigateMainTo = navigateMainTo
+            navigateMainTo = navigateMainTo,
+            onPersonClick = onPersonClick,
         )
     }
 }

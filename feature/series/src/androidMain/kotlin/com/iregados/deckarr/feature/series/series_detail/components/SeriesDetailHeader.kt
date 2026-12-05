@@ -9,14 +9,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -24,18 +19,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.CoverType
+import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.CustomAsyncImage
 
 @Composable
 fun SeriesDetailHeader(
     modifier: Modifier = Modifier,
-    series: com.iregados.deckarr.api.sonarr.dto.Series,
-    onBackClick: () -> Unit,
+    series: Series,
     paddingValues: PaddingValues,
 ) {
-    val height = remember {
-        paddingValues.calculateTopPadding() + 210.dp
-    }
+    val topPadding = paddingValues.calculateTopPadding()
+    val height = topPadding + 210.dp
 
     Box(
         modifier = modifier
@@ -69,7 +63,7 @@ fun SeriesDetailHeader(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(top = topPadding)
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Bottom
@@ -88,19 +82,6 @@ fun SeriesDetailHeader(
                 style = MaterialTheme.typography.headlineMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        IconButton(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(paddingValues)
-                .padding(start = 4.dp),
-            onClick = onBackClick
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = null
             )
         }
     }

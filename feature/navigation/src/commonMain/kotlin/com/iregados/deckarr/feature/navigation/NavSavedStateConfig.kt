@@ -9,6 +9,7 @@ import com.iregados.deckarr.feature.movies.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movies.navigation.keys.MoviesKey
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
+import com.iregados.deckarr.feature.person.navigation.keys.PersonDetailKey
 import com.iregados.deckarr.feature.search.navigation.keys.SearchKey
 import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseKey
 import com.iregados.deckarr.feature.series.series.navigation.keys.SeriesKey
@@ -32,6 +33,7 @@ val navSavedStateConfig = SavedStateConfiguration {
             subclass(SeriesDetailKey::class, SeriesDetailKey.serializer())
             subclass(SeriesListKey::class, SeriesListKey.serializer())
             subclass(SearchSeriesReleaseKey::class, SearchSeriesReleaseKey.serializer())
+            subclass(PersonDetailKey::class, PersonDetailKey.serializer())
             subclass(DownloadsKey::class, DownloadsKey.serializer())
             subclass(SearchKey::class, SearchKey.serializer())
             subclass(SettingsKey::class, SettingsKey.serializer())

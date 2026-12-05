@@ -32,6 +32,7 @@ include(
     ":api:tmdb",
     ":feature:downloads",
     ":feature:movies",
+    ":feature:person",
     ":feature:series",
     ":feature:navigation",
     ":feature:search",

@@ -9,14 +9,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -31,12 +26,10 @@ import com.iregados.deckarr.core.components.CustomAsyncImage
 fun MovieDetailHeader(
     modifier: Modifier = Modifier,
     movie: Movie,
-    onBackClick: () -> Unit,
     paddingValues: PaddingValues,
 ) {
-    val height = remember {
-        paddingValues.calculateTopPadding() + 210.dp
-    }
+    val topPadding = paddingValues.calculateTopPadding()
+    val height = topPadding + 210.dp
 
     Box(
         modifier = modifier
@@ -70,7 +63,7 @@ fun MovieDetailHeader(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(top = topPadding)
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Bottom
@@ -89,19 +82,6 @@ fun MovieDetailHeader(
                 style = MaterialTheme.typography.headlineMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        IconButton(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(paddingValues)
-                .padding(start = 4.dp),
-            onClick = onBackClick
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = null
             )
         }
     }

@@ -26,8 +26,8 @@ android {
         applicationId = "com.iregados.deckarr"
         minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = libs.versions.androidTargetSdk.get().toInt()
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
 
         buildConfigField("String", "TMDB_ACCESS_TOKEN", "\"$tmdbAccessToken\"")
 
@@ -75,6 +75,7 @@ dependencies {
     implementation(projects.feature.home)
     implementation(projects.feature.movies)
     implementation(projects.feature.navigation)
+    implementation(projects.feature.person)
     implementation(projects.feature.search)
     implementation(projects.feature.series)
     implementation(projects.feature.settings)
