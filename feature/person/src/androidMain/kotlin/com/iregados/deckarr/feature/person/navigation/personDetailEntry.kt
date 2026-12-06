@@ -13,6 +13,7 @@ fun EntryProviderScope<NavKey>.personDetailEntry(
     onMoviesListClick: (movies: List<Movie>, title: String) -> Unit,
     onSeriesClick: (Series) -> Unit,
     onSeriesListClick: (series: List<Series>, title: String) -> Unit,
+    onPhotoClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     entry<PersonDetailKey> { key ->
         PersonDetailScreen(
@@ -22,6 +23,7 @@ fun EntryProviderScope<NavKey>.personDetailEntry(
             onMoviesListClick = onMoviesListClick,
             onSeriesClick = onSeriesClick,
             onSeriesListClick = onSeriesListClick,
+            onPhotoClick = onPhotoClick,
         )
     }
 }

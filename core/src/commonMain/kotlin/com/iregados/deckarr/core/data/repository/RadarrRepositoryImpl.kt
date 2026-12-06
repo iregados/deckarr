@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -74,9 +73,6 @@ class RadarrRepositoryImpl(
             }
         }
     }
-
-    override fun getConfigFlow() =
-        radarrApiProvider.clientFlow.filterNotNull().map { it.config }
 
     override suspend fun refresh(): ApiResult<Boolean> {
         if (_libraryState.value.needsConfiguration) {
@@ -128,29 +124,33 @@ class RadarrRepositoryImpl(
         .use { tempApi -> tempApi.systemStatus().map { true } }
 
     override suspend fun getMovies(): ApiResult<List<Movie>> =
-        radarrApiProvider.current().getMovies()
-            .map { movies -> movies.sortedByDescending { it.added } }
-
-    override suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie> {
-        val api = radarrApiProvider.current()
-        val added = api.getAddedMovieByTmdbId(tmdbId)
-        return if (added is ApiResult.Success) {
-            added
-        } else {
-            api.findMovieByTmdbId(tmdbId)
+        radarrApiProvider.withClient { api ->
+            api.getMovies()
+                .map { movies -> movies.sortedByDescending { it.added } }
         }
-    }
+
+    override suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie> =
+        radarrApiProvider.withClient { api ->
+            val added = api.getAddedMovieByTmdbId(tmdbId)
+            if (added is ApiResult.Success) {
+                added
+            } else {
+                api.findMovieByTmdbId(tmdbId)
+            }
+        }
 
     override suspend fun removeMovieById(
         movieId: Long,
         deleteFiles: Boolean,
         addImportExclusion: Boolean
     ): ApiResult<Boolean> {
-        val result = radarrApiProvider.current().removeMovieById(
-            movieId,
-            deleteFiles,
-            addImportExclusion
-        )
+        val result = radarrApiProvider.withClient { api ->
+            api.removeMovieById(
+                movieId,
+                deleteFiles,
+                addImportExclusion
+            )
+        }
         if (result is ApiResult.Success && result.data) {
             _libraryState.update { state ->
                 state.copy(
@@ -167,18 +167,20 @@ class RadarrRepositoryImpl(
         rootFolderPath: String,
         shouldMonitor: Boolean
     ): ApiResult<Movie> {
-        val result = radarrApiProvider.current().addMovie(
-            movie.copy(
-                qualityProfileId = qualityProfileId,
-                rootFolderPath = rootFolderPath,
-                addOptions = AddOptions(
-                    monitor = if (shouldMonitor) "movieOnly" else "none",
-                    searchForMovie = false
+        val result = radarrApiProvider.withClient { api ->
+            api.addMovie(
+                movie.copy(
+                    qualityProfileId = qualityProfileId,
+                    rootFolderPath = rootFolderPath,
+                    addOptions = AddOptions(
+                        monitor = if (shouldMonitor) "movieOnly" else "none",
+                        searchForMovie = false
+                    ),
+                    monitored = shouldMonitor,
+                    minimumAvailability = "released"
                 ),
-                monitored = shouldMonitor,
-                minimumAvailability = "released"
-            ),
-        )
+            )
+        }
         if (result is ApiResult.Success) {
             _libraryState.update { state ->
                 val updatedMovies = ((state.movies ?: emptyList())
@@ -190,17 +192,19 @@ class RadarrRepositoryImpl(
         return result
     }
 
-    override suspend fun getQualityProfiles() = radarrApiProvider.current().getQualityProfiles()
+    override suspend fun getQualityProfiles() =
+        radarrApiProvider.withClient { it.getQualityProfiles() }
 
-    override suspend fun getRootFolders() = radarrApiProvider.current().getRootFolders()
+    override suspend fun getRootFolders() =
+        radarrApiProvider.withClient { it.getRootFolders() }
 
     override suspend fun getReleases(movieId: Long) =
-        radarrApiProvider.current().getReleasesByRadarrId(movieId)
+        radarrApiProvider.withClient { it.getReleasesByRadarrId(movieId) }
 
     override suspend fun addRelease(
         radarrRelease: RadarrRelease
-    ) = radarrApiProvider.current().addRelease(radarrRelease)
+    ) = radarrApiProvider.withClient { it.addRelease(radarrRelease) }
 
     override suspend fun lookupMovies(query: String) =
-        radarrApiProvider.current().lookupMovies(query)
+        radarrApiProvider.withClient { it.lookupMovies(query) }
 }

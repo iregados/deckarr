@@ -3,7 +3,6 @@ package com.iregados.deckarr.core.data.repository
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.common.dto.TorrentInitialDataImpl
 import com.iregados.deckarr.api.common.interfaces.TorrentClientApi
-import com.iregados.deckarr.api.common.interfaces.TorrentClientConfig
 import com.iregados.deckarr.api.common.util.map
 import com.iregados.deckarr.core.data.ApiClientProvider
 import com.iregados.deckarr.core.domain.DownloadsRepository
@@ -14,14 +13,12 @@ import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.mergeTorrents
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -62,9 +59,6 @@ class DownloadsRepositoryImpl(
             }
         }
     }
-
-    override fun getConfigFlow(): Flow<TorrentClientConfig> =
-        clientProvider.clientFlow.filterNotNull().map { it.config }
 
     override suspend fun refresh(showLoading: Boolean): ApiResult<Boolean> {
         if (_dataState.value.needsConfiguration) {
@@ -131,29 +125,30 @@ class DownloadsRepositoryImpl(
         )
         .use { it.ping() }
 
-    override suspend fun getTorrentsAndStats() = clientProvider.current()
-        .getTorrentListAndStats()
-        .map { data ->
-            TorrentInitialDataImpl(
-                data.torrentList?.sortedByDescending { it.addedDate },
-                data.torrentSessionStats
-            )
-        }
+    override suspend fun getTorrentsAndStats() = clientProvider.withClient { api ->
+        api.getTorrentListAndStats()
+            .map { data ->
+                TorrentInitialDataImpl(
+                    data.torrentList?.sortedByDescending { it.addedDate },
+                    data.torrentSessionStats
+                )
+            }
+    }
 
     override suspend fun getTorrentsUpdate() =
-        clientProvider.current().getTorrentListRecentlyActive()
+        clientProvider.withClient { it.getTorrentListRecentlyActive() }
 
     override suspend fun stopTorrent(ids: List<String>) =
-        clientProvider.current().stopTorrent(ids)
+        clientProvider.withClient { it.stopTorrent(ids) }
 
     override suspend fun resumeTorrent(ids: List<String>) =
-        clientProvider.current().resumeTorrent(ids)
+        clientProvider.withClient { it.resumeTorrent(ids) }
 
     override suspend fun removeTorrent(
         ids: List<String>,
         deleteLocalData: Boolean
     ): ApiResult<Boolean> {
-        val result = clientProvider.current().removeTorrent(ids, deleteLocalData)
+        val result = clientProvider.withClient { it.removeTorrent(ids, deleteLocalData) }
         if (result is ApiResult.Success && result.data) {
             _dataState.update { state ->
                 state.copy(

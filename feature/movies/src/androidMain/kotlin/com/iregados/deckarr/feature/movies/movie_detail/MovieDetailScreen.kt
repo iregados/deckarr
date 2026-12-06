@@ -35,7 +35,7 @@ import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
-import com.iregados.deckarr.feature.movies.keys.MoviesListKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.components.AddMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailActionsRow
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailHeader
@@ -55,6 +55,7 @@ fun MovieDetailScreen(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
+    onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by movieDetailViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -105,7 +106,8 @@ fun MovieDetailScreen(
                         MovieDetailHeader(
                             modifier = Modifier,
                             movie = movie,
-                            paddingValues = paddingValues
+                            paddingValues = paddingValues,
+                            onPosterClick = onPosterClick,
                         )
                         Column(
                             modifier = Modifier

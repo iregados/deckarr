@@ -52,6 +52,7 @@ fun SeriesDetailScreen(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
+    onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by seriesDetailViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -86,7 +87,7 @@ fun SeriesDetailScreen(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(paddingValues),
-                        text = uiState.error ?: "Error while loading series",
+                        text = "Error while loading series",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -102,7 +103,8 @@ fun SeriesDetailScreen(
                         SeriesDetailHeader(
                             modifier = Modifier,
                             series = series,
-                            paddingValues = paddingValues
+                            paddingValues = paddingValues,
+                            onPosterClick = onPosterClick,
                         )
                         Column(
                             modifier = Modifier

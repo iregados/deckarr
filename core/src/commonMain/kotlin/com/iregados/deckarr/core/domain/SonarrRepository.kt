@@ -3,21 +3,17 @@ package com.iregados.deckarr.core.domain
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.sonarr.dto.Episode
 import com.iregados.deckarr.api.sonarr.dto.Series
-import com.iregados.deckarr.api.sonarr.dto.SonarrApiConfig
 import com.iregados.deckarr.api.sonarr.dto.SonarrQualityProfile
 import com.iregados.deckarr.api.sonarr.dto.SonarrRelease
 import com.iregados.deckarr.api.sonarr.dto.SonarrRootFolder
 import com.iregados.deckarr.core.domain.dto.SonarrLibraryState
 import com.iregados.deckarr.core.util.dto.Notification
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 interface SonarrRepository {
     val libraryState: StateFlow<SonarrLibraryState>
     val notificationFlow: SharedFlow<Notification>
-
-    fun getConfigFlow(): Flow<SonarrApiConfig>
 
     suspend fun refresh(): ApiResult<Boolean>
 

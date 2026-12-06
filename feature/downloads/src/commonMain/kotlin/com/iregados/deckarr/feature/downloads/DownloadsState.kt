@@ -1,7 +1,6 @@
 package com.iregados.deckarr.feature.downloads
 
 import com.iregados.deckarr.api.common.interfaces.Torrent
-import com.iregados.deckarr.api.common.interfaces.TorrentServerStats
 
 data class DownloadsState(
     val isLoading: Boolean = true,
@@ -13,6 +12,5 @@ data class DownloadsState(
     val selectedTab: DownloadsTabsItems = DownloadsTabsItems.All(items = null),
     val totalDownloadSpeed: Int? = null,
     val totalUploadSpeed: Int? = null,
-    val stats: TorrentServerStats? = null,
 )
 

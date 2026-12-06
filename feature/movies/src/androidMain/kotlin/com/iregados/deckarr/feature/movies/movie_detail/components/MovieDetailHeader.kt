@@ -1,6 +1,7 @@
 package com.iregados.deckarr.feature.movies.movie_detail.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,15 +23,20 @@ import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.CoverType
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.components.CustomAsyncImage
+import com.iregados.deckarr.core.util.extension.sharedImageElement
+
+private const val POSTER_ASPECT_RATIO = 0.667f
 
 @Composable
 fun MovieDetailHeader(
     modifier: Modifier = Modifier,
     movie: Movie,
     paddingValues: PaddingValues,
+    onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val topPadding = paddingValues.calculateTopPadding()
     val height = topPadding + 210.dp
+    val posterUrl = movie.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl.orEmpty()
 
     Box(
         modifier = modifier
@@ -70,10 +77,14 @@ fun MovieDetailHeader(
         ) {
             CustomAsyncImage(
                 modifier = Modifier
+                    .sharedImageElement(posterUrl)
                     .height(150.dp)
-                    .aspectRatio(.667f),
-                model = movie.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
-                    ?: "",
+                    .aspectRatio(POSTER_ASPECT_RATIO)
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(enabled = posterUrl.isNotBlank()) {
+                        onPosterClick(posterUrl, movie.title, POSTER_ASPECT_RATIO)
+                    },
+                model = posterUrl,
                 contentDescription = movie.title
             )
 

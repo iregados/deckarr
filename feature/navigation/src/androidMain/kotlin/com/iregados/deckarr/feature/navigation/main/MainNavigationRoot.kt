@@ -1,19 +1,24 @@
 package com.iregados.deckarr.feature.navigation.main
 
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.iregados.deckarr.core.util.LocalSharedTransitionScope
 import com.iregados.deckarr.feature.downloads.navigation.downloadsEntry
 import com.iregados.deckarr.feature.home.navigation.homeEntry
-import com.iregados.deckarr.feature.movies.keys.MoviesListKey
+import com.iregados.deckarr.feature.image_viewer.navigation.imageViewerEntry
+import com.iregados.deckarr.feature.image_viewer.navigation.keys.ImageViewerKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.movieDetailEntry
 import com.iregados.deckarr.feature.movies.movies.navigation.moviesEntry
@@ -44,6 +49,13 @@ fun MainNavigationRoot(
 ) {
     val navigationState = rememberNavigationState()
     val navigator = rememberNavigator(navigationState)
+
+    val homeSceneDecorator = rememberHomeNavigationSceneDecoratorStrategy(
+        onTabSelect = { navigator.selectTab(it) },
+        onNavigate = { navigator.navigate(it) },
+        notificationFlow = shellViewModel.notificationFlow,
+        onRefresh = { tab -> shellViewModel.refresh(tab) },
+    )
 
     val entryProvider = remember(navigator) {
         entryProvider {
@@ -98,12 +110,34 @@ fun MainNavigationRoot(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
+                onPosterClick = { imageUrl, contentDescription, aspectRatio ->
+                    navigator.navigate(
+                        ImageViewerKey(
+                            imageUrl = imageUrl,
+                            contentDescription = contentDescription,
+                            aspectRatio = aspectRatio,
+                        )
+                    )
+                },
             )
 
             movieDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
+                onPosterClick = { imageUrl, contentDescription, aspectRatio ->
+                    navigator.navigate(
+                        ImageViewerKey(
+                            imageUrl = imageUrl,
+                            contentDescription = contentDescription,
+                            aspectRatio = aspectRatio,
+                        )
+                    )
+                },
+            )
+
+            imageViewerEntry(
+                popMainBackStack = { navigator.goBack() },
             )
 
             personDetailEntry(
@@ -124,6 +158,15 @@ fun MainNavigationRoot(
                 onSeriesListClick = { series, title ->
                     navigator.navigate(SeriesListKey(series = series, title = title))
                 },
+                onPhotoClick = { imageUrl, contentDescription, aspectRatio ->
+                    navigator.navigate(
+                        ImageViewerKey(
+                            imageUrl = imageUrl,
+                            contentDescription = contentDescription,
+                            aspectRatio = aspectRatio,
+                        )
+                    )
+                },
             )
 
             searchMovieReleaseEntry(popMainBackStack = { navigator.goBack() })
@@ -142,20 +185,23 @@ fun MainNavigationRoot(
         }
     }
 
-    val homeSceneDecorator = rememberHomeNavigationSceneDecoratorStrategy(
-        onTabSelect = { navigator.selectTab(it) },
-        onNavigate = { navigator.navigate(it) },
-        notificationFlow = shellViewModel.notificationFlow,
-        onRefresh = { tab -> shellViewModel.refresh(tab) },
-    )
-
-    NavDisplay(
-        modifier = Modifier.fillMaxSize(),
-        entries = navigationState.toEntries(entryProvider),
-        onBack = { navigator.goBack() },
-        transitionSpec = { fadeIn() togetherWith ExitTransition.KeepUntilTransitionsFinished },
-        popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
-        predictivePopTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
-        sceneDecoratorStrategies = listOf(homeSceneDecorator),
-    )
+    SharedTransitionLayout(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            NavDisplay(
+                modifier = Modifier.fillMaxSize(),
+                entries = navigationState.toEntries(entryProvider),
+                onBack = { navigator.goBack() },
+                transitionSpec = { fadeIn() togetherWith ExitTransition.KeepUntilTransitionsFinished },
+                popTransitionSpec = {
+                    fadeIn(animationSpec = tween(), initialAlpha = 0.99f) togetherWith fadeOut()
+                },
+                predictivePopTransitionSpec = {
+                    fadeIn(animationSpec = tween(), initialAlpha = 0.99f) togetherWith fadeOut()
+                },
+                sceneDecoratorStrategies = listOf(homeSceneDecorator),
+            )
+        }
+    }
 }

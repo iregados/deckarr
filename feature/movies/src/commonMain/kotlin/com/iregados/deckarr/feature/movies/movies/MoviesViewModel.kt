@@ -36,6 +36,5 @@ class MoviesViewModel(
         needsConfiguration = needsConfiguration,
         error = error,
         recommendedMovies = tmdb.recommendedMovies,
-        rootFolders = rootFolders,
     ).withMovies(movies)
 }

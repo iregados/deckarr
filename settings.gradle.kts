@@ -38,4 +38,5 @@ include(
     ":feature:search",
     ":feature:settings",
     ":feature:home",
+    ":feature:image_viewer",
 )

@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -74,9 +73,6 @@ class SonarrRepositoryImpl(
             }
         }
     }
-
-    override fun getConfigFlow() =
-        sonarrApiProvider.clientFlow.filterNotNull().map { it.config }
 
     override suspend fun refresh(): ApiResult<Boolean> {
         if (_libraryState.value.needsConfiguration) {
@@ -133,19 +129,21 @@ class SonarrRepositoryImpl(
         rootFolderPath: String,
         shouldMonitor: Boolean
     ): ApiResult<Series> {
-        val result = sonarrApiProvider.current().addSeries(
-            series.copy(
-                qualityProfileId = qualityProfileId,
-                rootFolderPath = rootFolderPath,
-                addOptions = AddOptions(
-                    monitor = if (shouldMonitor) "all" else "none",
-                    searchForMissingEpisodes = false,
-                    searchForCutoffUnmetEpisodes = false
+        val result = sonarrApiProvider.withClient { api ->
+            api.addSeries(
+                series.copy(
+                    qualityProfileId = qualityProfileId,
+                    rootFolderPath = rootFolderPath,
+                    addOptions = AddOptions(
+                        monitor = if (shouldMonitor) "all" else "none",
+                        searchForMissingEpisodes = false,
+                        searchForCutoffUnmetEpisodes = false
+                    ),
+                    monitored = shouldMonitor,
+                    seasons = series.seasons.map { it.copy(monitored = shouldMonitor) }
                 ),
-                monitored = shouldMonitor,
-                seasons = series.seasons.map { it.copy(monitored = shouldMonitor) }
-            ),
-        )
+            )
+        }
         if (result is ApiResult.Success) {
             _libraryState.update { state ->
                 val updatedSeries = ((state.series ?: emptyList())
@@ -158,16 +156,19 @@ class SonarrRepositoryImpl(
     }
 
     override suspend fun getSeries() =
-        sonarrApiProvider.current().getSeries()
-            .map { series -> series.sortedByDescending { it.added } }
+        sonarrApiProvider.withClient { api ->
+            api.getSeries()
+                .map { series -> series.sortedByDescending { it.added } }
+        }
 
     override suspend fun removeSeriesById(
         seriesId: Long,
         deleteFiles: Boolean,
         addImportExclusion: Boolean
     ): ApiResult<Boolean> {
-        val result =
-            sonarrApiProvider.current().removeSeriesById(seriesId, deleteFiles, addImportExclusion)
+        val result = sonarrApiProvider.withClient { api ->
+            api.removeSeriesById(seriesId, deleteFiles, addImportExclusion)
+        }
         if (result is ApiResult.Success && result.data) {
             _libraryState.update { state ->
                 state.copy(
@@ -182,34 +183,38 @@ class SonarrRepositoryImpl(
         tvdbId: Long,
         tmdbId: Long,
         title: String
-    ): ApiResult<Series> = sonarrApiProvider.current().resolveSeriesDetail(
-        tvdbId = tvdbId,
-        tmdbId = tmdbId,
-        title = title,
-        librarySeries = _libraryState.value.series,
-    )
+    ): ApiResult<Series> = sonarrApiProvider.withClient { api ->
+        api.resolveSeriesDetail(
+            tvdbId = tvdbId,
+            tmdbId = tmdbId,
+            title = title,
+            librarySeries = _libraryState.value.series,
+        )
+    }
 
     override suspend fun getEpisodesBySonarrId(
         seriesId: Long
-    ) = sonarrApiProvider.current().getEpisodesBySonarrId(seriesId)
+    ) = sonarrApiProvider.withClient { it.getEpisodesBySonarrId(seriesId) }
 
     override suspend fun getReleases(
         episodeId: Long
-    ) = sonarrApiProvider.current().getReleases(episodeId)
+    ) = sonarrApiProvider.withClient { it.getReleases(episodeId) }
 
     override suspend fun getReleases(
         seriesId: Long,
         seasonNumber: Long
-    ) = sonarrApiProvider.current().getReleases(seriesId, seasonNumber)
+    ) = sonarrApiProvider.withClient { it.getReleases(seriesId, seasonNumber) }
 
     override suspend fun addRelease(
         sonarrRelease: SonarrRelease
-    ) = sonarrApiProvider.current().addRelease(sonarrRelease)
+    ) = sonarrApiProvider.withClient { it.addRelease(sonarrRelease) }
 
-    override suspend fun getQualityProfiles() = sonarrApiProvider.current().getQualityProfiles()
+    override suspend fun getQualityProfiles() =
+        sonarrApiProvider.withClient { it.getQualityProfiles() }
 
-    override suspend fun getRootFolders() = sonarrApiProvider.current().getRootFolders()
+    override suspend fun getRootFolders() =
+        sonarrApiProvider.withClient { it.getRootFolders() }
 
     override suspend fun lookupSeries(query: String) =
-        sonarrApiProvider.current().lookupSeries(query)
+        sonarrApiProvider.withClient { it.lookupSeries(query) }
 }

@@ -15,6 +15,7 @@ kotlin {
             implementation(projects.api.sonarr)
             implementation(projects.feature.downloads)
             implementation(projects.feature.home)
+            implementation(projects.feature.imageViewer)
             implementation(projects.feature.movies)
             implementation(projects.feature.person)
             implementation(projects.feature.search)

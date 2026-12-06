@@ -36,6 +36,5 @@ class SeriesViewModel(
         needsConfiguration = needsConfiguration,
         error = error,
         recommendedSeries = tmdb.recommendedSeries,
-        rootFolders = rootFolders,
     ).withSeries(series)
 }

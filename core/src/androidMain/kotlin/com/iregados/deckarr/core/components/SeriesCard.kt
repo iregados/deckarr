@@ -31,7 +31,8 @@ fun SeriesCard(
     onClick: () -> Unit
 ) {
     Card(
-        onClick = onClick
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
     ) {
         Row(
             modifier = modifier,

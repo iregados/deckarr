@@ -8,7 +8,6 @@ data class SeriesDetailState(
     val isLoadingCast: Boolean = false,
     val isAdding: Boolean = false,
     val isRemoving: Boolean = false,
-    val error: String? = null,
     val series: com.iregados.deckarr.api.sonarr.dto.Series? = null,
     val similarSeries: List<com.iregados.deckarr.api.sonarr.dto.Series>? = null,
     val cast: List<TmdbCastMember>? = null,

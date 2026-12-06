@@ -1,7 +1,6 @@
 package com.iregados.deckarr.feature.movies.movies
 
 import com.iregados.deckarr.api.radarr.dto.Movie
-import com.iregados.deckarr.api.radarr.dto.RadarrRootFolder
 
 data class MoviesState(
     val isLoading: Boolean = true,
@@ -12,7 +11,6 @@ data class MoviesState(
     val recommendedMovies: List<Movie>? = null,
     val missingFileMovies: List<Movie>? = null,
     val recentlyAddedMovies: List<Movie>? = null,
-    val rootFolders: List<RadarrRootFolder>? = null
 )
 
 fun MoviesState.withMovies(movies: List<Movie>?): MoviesState =

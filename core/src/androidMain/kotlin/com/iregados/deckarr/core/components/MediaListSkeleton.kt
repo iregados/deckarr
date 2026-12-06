@@ -78,6 +78,7 @@ private fun MediaCardSkeleton(
     val barShape = RoundedCornerShape(4.dp)
 
     Card(
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )

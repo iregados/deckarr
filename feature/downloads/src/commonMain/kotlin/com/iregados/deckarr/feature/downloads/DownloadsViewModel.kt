@@ -38,7 +38,6 @@ class DownloadsViewModel(
             isUpdatingTorrentId = updatingTorrentId,
             needsConfiguration = data.needsConfiguration,
             selectedTab = selectedTab,
-            stats = data.stats,
         ).withTorrents(data.torrents)
     }.stateIn(
         viewModelScope,
@@ -46,7 +45,6 @@ class DownloadsViewModel(
         DownloadsState(
             isLoading = downloadsRepository.dataState.value.isLoading,
             needsConfiguration = downloadsRepository.dataState.value.needsConfiguration,
-            stats = downloadsRepository.dataState.value.stats,
         ).withTorrents(downloadsRepository.dataState.value.torrents)
     )
 

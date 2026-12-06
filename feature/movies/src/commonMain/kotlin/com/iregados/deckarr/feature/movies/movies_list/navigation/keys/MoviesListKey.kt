@@ -1,4 +1,4 @@
-package com.iregados.deckarr.feature.movies.keys
+package com.iregados.deckarr.feature.movies.movies_list.navigation.keys
 
 import androidx.navigation3.runtime.NavKey
 import com.iregados.deckarr.api.radarr.dto.Movie

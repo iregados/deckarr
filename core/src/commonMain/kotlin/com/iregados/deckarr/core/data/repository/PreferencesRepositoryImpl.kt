@@ -1,5 +1,9 @@
 package com.iregados.deckarr.core.data.repository
 
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.NoTagFormatter
+import co.touchlab.kermit.loggerConfigInit
+import co.touchlab.kermit.platformLogWriter
 import com.iregados.deckarr.core.data.dao.DataStoreDao
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.dto.DownloadsSettings
@@ -21,29 +25,43 @@ import com.iregados.deckarr.core.domain.util.SONARR_ROOT_FOLDER_PATH
 import com.iregados.deckarr.core.domain.util.TorrentClientOption
 import com.iregados.deckarr.core.util.dto.ThemeOption
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
 class PreferencesRepositoryImpl(
     private val dataStoreDao: DataStoreDao
 ) : PreferencesRepository {
+    private val log = Logger(
+        config = loggerConfigInit(
+            platformLogWriter(NoTagFormatter)
+        ),
+        tag = "com.iregados.deckarr.core.data.repository.PreferencesRepositoryImpl"
+    )
     private val json = Json
 
     override suspend fun setRadarrSettings(
         connectionAddress: String,
         apiKey: String
     ) {
-        dataStoreDao.saveString(RADARR_CONNECTION_ADDRESS, connectionAddress)
-        dataStoreDao.saveString(RADARR_API_KEY, apiKey)
+        dataStoreDao.saveStrings(
+            mapOf(
+                RADARR_CONNECTION_ADDRESS to connectionAddress,
+                RADARR_API_KEY to apiKey,
+            )
+        )
     }
 
     override suspend fun setSonarrSettings(
         connectionAddress: String,
         apiKey: String
     ) {
-        dataStoreDao.saveString(SONARR_CONNECTION_ADDRESS, connectionAddress)
-        dataStoreDao.saveString(SONARR_API_KEY, apiKey)
+        dataStoreDao.saveStrings(
+            mapOf(
+                SONARR_CONNECTION_ADDRESS to connectionAddress,
+                SONARR_API_KEY to apiKey,
+            )
+        )
     }
 
     override suspend fun setDownloadsSettings(
@@ -52,10 +70,14 @@ class PreferencesRepositoryImpl(
         username: String,
         password: String
     ) {
-        dataStoreDao.saveString(DOWNLOADS_SELECTED_CLIENT, json.encodeToString(selectedClient))
-        dataStoreDao.saveString(DOWNLOADS_CONNECTION_ADDRESS, connectionAddress)
-        dataStoreDao.saveString(DOWNLOADS_USERNAME, username)
-        dataStoreDao.saveString(DOWNLOADS_PASSWORD, password)
+        dataStoreDao.saveStrings(
+            mapOf(
+                DOWNLOADS_SELECTED_CLIENT to json.encodeToString(selectedClient),
+                DOWNLOADS_CONNECTION_ADDRESS to connectionAddress,
+                DOWNLOADS_USERNAME to username,
+                DOWNLOADS_PASSWORD to password,
+            )
+        )
     }
 
     override suspend fun setRadarrRootFolderPath(
@@ -89,44 +111,52 @@ class PreferencesRepositoryImpl(
     }
 
     override fun getRadarrSettings(): Flow<RadarrSettings> {
-        return combine(
-            dataStoreDao.getString(RADARR_CONNECTION_ADDRESS),
-            dataStoreDao.getString(RADARR_API_KEY)
-        ) { connectionAddress, apiKey ->
+        return dataStoreDao.getStrings(
+            RADARR_CONNECTION_ADDRESS,
+            RADARR_API_KEY,
+        ).map { values ->
             RadarrSettings(
-                connectionAddress = connectionAddress ?: "",
-                apiKey = apiKey ?: ""
+                connectionAddress = values[RADARR_CONNECTION_ADDRESS] ?: "",
+                apiKey = values[RADARR_API_KEY] ?: "",
             )
-        }
+        }.distinctUntilChanged()
     }
 
     override fun getSonarrSettings(): Flow<SonarrSettings> {
-        return combine(
-            dataStoreDao.getString(SONARR_CONNECTION_ADDRESS),
-            dataStoreDao.getString(SONARR_API_KEY)
-        ) { connectionAddress, apiKey ->
+        return dataStoreDao.getStrings(
+            SONARR_CONNECTION_ADDRESS,
+            SONARR_API_KEY,
+        ).map { values ->
             SonarrSettings(
-                connectionAddress = connectionAddress ?: "",
-                apiKey = apiKey ?: ""
+                connectionAddress = values[SONARR_CONNECTION_ADDRESS] ?: "",
+                apiKey = values[SONARR_API_KEY] ?: "",
             )
-        }
+        }.distinctUntilChanged()
     }
 
     override fun getDownloadsSettings(): Flow<DownloadsSettings> {
-        return combine(
-            dataStoreDao.getString(DOWNLOADS_SELECTED_CLIENT),
-            dataStoreDao.getString(DOWNLOADS_CONNECTION_ADDRESS),
-            dataStoreDao.getString(DOWNLOADS_USERNAME),
-            dataStoreDao.getString(DOWNLOADS_PASSWORD)
-        ) { selectedClient, connectionAddress, username, password ->
+        return dataStoreDao.getStrings(
+            DOWNLOADS_SELECTED_CLIENT,
+            DOWNLOADS_CONNECTION_ADDRESS,
+            DOWNLOADS_USERNAME,
+            DOWNLOADS_PASSWORD,
+        ).map { values ->
             DownloadsSettings(
-                selectedClient = if (selectedClient == null)
-                    TorrentClientOption.Transmission else
-                    json.decodeFromString(selectedClient),
-                connectionAddress = connectionAddress ?: "",
-                username = username ?: "",
-                password = password ?: ""
+                selectedClient = decodeTorrentClient(values[DOWNLOADS_SELECTED_CLIENT]),
+                connectionAddress = values[DOWNLOADS_CONNECTION_ADDRESS] ?: "",
+                username = values[DOWNLOADS_USERNAME] ?: "",
+                password = values[DOWNLOADS_PASSWORD] ?: "",
             )
+        }.distinctUntilChanged()
+    }
+
+    private fun decodeTorrentClient(raw: String?): TorrentClientOption {
+        if (raw == null) return TorrentClientOption.Transmission
+        return runCatching {
+            json.decodeFromString<TorrentClientOption>(raw)
+        }.getOrElse { e ->
+            log.e(e) { "Failed to decode saved torrent client, falling back to Transmission" }
+            TorrentClientOption.Transmission
         }
     }
 

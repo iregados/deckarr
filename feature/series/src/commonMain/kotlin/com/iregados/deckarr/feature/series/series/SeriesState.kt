@@ -9,7 +9,6 @@ data class SeriesState(
     val missingFileSeries: List<com.iregados.deckarr.api.sonarr.dto.Series>? = null,
     val recentlyAddedSeries: List<com.iregados.deckarr.api.sonarr.dto.Series>? = null,
     val recommendedSeries: List<com.iregados.deckarr.api.sonarr.dto.Series>? = null,
-    val rootFolders: List<com.iregados.deckarr.api.sonarr.dto.SonarrRootFolder>? = null
 )
 
 fun SeriesState.withSeries(series: List<com.iregados.deckarr.api.sonarr.dto.Series>?): SeriesState =

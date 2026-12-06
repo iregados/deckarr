@@ -28,7 +28,7 @@ import com.iregados.deckarr.core.components.EmptyListPlaceholder
 import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.MovieCard
-import com.iregados.deckarr.feature.movies.keys.MoviesListKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import org.koin.compose.viewmodel.koinViewModel
 

@@ -9,6 +9,7 @@ fun EntryProviderScope<NavKey>.seriesDetailEntry(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
+    onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     entry<SeriesDetailKey> { key ->
         SeriesDetailScreen(
@@ -16,6 +17,7 @@ fun EntryProviderScope<NavKey>.seriesDetailEntry(
             popMainBackStack = popMainBackStack,
             navigateMainTo = navigateMainTo,
             onPersonClick = onPersonClick,
+            onPosterClick = onPosterClick,
         )
     }
 }

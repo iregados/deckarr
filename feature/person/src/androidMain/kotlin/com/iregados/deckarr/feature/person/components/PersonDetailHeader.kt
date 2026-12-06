@@ -1,6 +1,7 @@
 package com.iregados.deckarr.feature.person.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +28,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.tmdb.dto.TmdbPerson
 import com.iregados.deckarr.core.components.CustomAsyncImage
+import com.iregados.deckarr.core.util.extension.sharedImageElement
+
+private const val PHOTO_ASPECT_RATIO = 0.667f
 
 @Composable
 fun PersonDetailHeader(
     person: TmdbPerson,
     paddingValues: PaddingValues,
     modifier: Modifier = Modifier,
+    onPhotoClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val topPadding = paddingValues.calculateTopPadding()
     val height = topPadding + 210.dp
@@ -68,8 +73,8 @@ fun PersonDetailHeader(
                 Surface(
                     modifier = Modifier
                         .height(150.dp)
-                        .aspectRatio(0.667f)
-                        .clip(MaterialTheme.shapes.medium),
+                        .aspectRatio(PHOTO_ASPECT_RATIO)
+                        .clip(MaterialTheme.shapes.large),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -84,9 +89,13 @@ fun PersonDetailHeader(
             } else {
                 CustomAsyncImage(
                     modifier = Modifier
+                        .sharedImageElement(person.profileUrl)
                         .height(150.dp)
-                        .aspectRatio(0.667f)
-                        .clip(MaterialTheme.shapes.medium),
+                        .aspectRatio(PHOTO_ASPECT_RATIO)
+                        .clip(MaterialTheme.shapes.large)
+                        .clickable {
+                            onPhotoClick(person.profileUrl, person.name, PHOTO_ASPECT_RATIO)
+                        },
                     model = person.profileUrl,
                     contentDescription = person.name,
                 )

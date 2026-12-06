@@ -48,6 +48,7 @@ fun PersonDetailScreen(
     onMoviesListClick: (movies: List<Movie>, title: String) -> Unit,
     onSeriesClick: (Series) -> Unit,
     onSeriesListClick: (series: List<Series>, title: String) -> Unit,
+    onPhotoClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by personDetailViewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
@@ -94,6 +95,7 @@ fun PersonDetailScreen(
                         PersonDetailHeader(
                             person = person,
                             paddingValues = paddingValues,
+                            onPhotoClick = onPhotoClick,
                         )
 
                         Column(

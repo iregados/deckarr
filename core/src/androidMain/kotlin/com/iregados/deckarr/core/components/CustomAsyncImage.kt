@@ -2,6 +2,7 @@ package com.iregados.deckarr.core.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -56,7 +57,7 @@ fun CustomAsyncImage(
                 Image(
                     painter = asyncPainter,
                     contentDescription = contentDescription,
-                    modifier = Modifier,
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = contentScale
                 )
             }

@@ -9,6 +9,7 @@ fun EntryProviderScope<NavKey>.movieDetailEntry(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
+    onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     entry<MovieDetailKey> { key ->
         MovieDetailScreen(
@@ -16,6 +17,7 @@ fun EntryProviderScope<NavKey>.movieDetailEntry(
             popMainBackStack = popMainBackStack,
             navigateMainTo = navigateMainTo,
             onPersonClick = onPersonClick,
+            onPosterClick = onPosterClick,
         )
     }
 }

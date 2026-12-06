@@ -3,7 +3,6 @@ package com.iregados.deckarr.core.data.dao
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -22,10 +21,11 @@ class DataStoreDao() {
         }
     }
 
-    suspend fun saveBoolean(key: String, data: Boolean) {
-        val prefKey = booleanPreferencesKey(key)
+    suspend fun saveStrings(values: Map<String, String>) {
         dataStore.edit { preferences ->
-            preferences[prefKey] = data
+            values.forEach { (key, data) ->
+                preferences[stringPreferencesKey(key)] = data
+            }
         }
     }
 
@@ -36,7 +36,6 @@ class DataStoreDao() {
         }
     }
 
-
     fun getString(key: String): Flow<String?> {
         val prefKey = stringPreferencesKey(key)
 
@@ -46,12 +45,11 @@ class DataStoreDao() {
             }
     }
 
-    fun getBoolean(key: String): Flow<Boolean?> {
-        val prefKey = booleanPreferencesKey(key)
-        return dataStore.data
-            .map { preferences ->
-                preferences[prefKey]
-            }
+    fun getStrings(vararg keys: String): Flow<Map<String, String?>> {
+        val prefKeys = keys.associateWith { stringPreferencesKey(it) }
+        return dataStore.data.map { preferences ->
+            prefKeys.mapValues { (_, prefKey) -> preferences[prefKey] }
+        }
     }
 
     fun getLong(key: String): Flow<Long?> {

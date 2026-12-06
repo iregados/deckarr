@@ -6,12 +6,14 @@ import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class SearchViewModel(
     val radarrRepository: RadarrRepository,
@@ -55,19 +57,17 @@ class SearchViewModel(
                     )
                 }
                 if (event.query.isEmpty()) {
+                    searchJob?.cancel()
                     _uiState.update {
                         it.copy(
                             movies = null,
                             series = null,
-                            error = null
+                            error = null,
+                            isLoading = false,
                         )
                     }
                 } else {
-
-                    when (_uiState.value.searchType) {
-                        SearchType.Movies -> searchMovies(event.query)
-                        SearchType.Series -> searchSeries(event.query)
-                    }
+                    searchDebounced(event.query)
                 }
             }
 
@@ -78,69 +78,98 @@ class SearchViewModel(
                     )
                 }
                 if (_uiState.value.query.isEmpty()) {
+                    searchJob?.cancel()
                     _uiState.update {
                         it.copy(
                             movies = null,
                             series = null,
-                            error = null
+                            error = null,
+                            isLoading = false,
                         )
                     }
                 } else {
-                    when (event.searchType) {
-                        SearchType.Movies -> searchMovies(_uiState.value.query)
-                        SearchType.Series -> searchSeries(_uiState.value.query)
+                    searchJob?.cancel()
+                    searchJob = viewModelScope.launch {
+                        performSearch(_uiState.value.query)
                     }
                 }
             }
         }
     }
 
-    fun searchMovies(
-        query: String
-    ) {
+    private fun searchDebounced(query: String) {
         searchJob?.cancel()
-        if (radarrRepository.libraryState.value.needsConfiguration) return
+        if (currentNeedsConfiguration()) {
+            _uiState.update { it.copy(isLoading = false, error = null) }
+            return
+        }
 
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                error = null,
+            )
+        }
         searchJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                    error = null
-                )
+            delay(SEARCH_DEBOUNCE_MILLIS.milliseconds)
+            performSearch(query)
+        }
+    }
+
+    private fun currentNeedsConfiguration(): Boolean = when (_uiState.value.searchType) {
+        SearchType.Movies -> radarrRepository.libraryState.value.needsConfiguration
+        SearchType.Series -> sonarrRepository.libraryState.value.needsConfiguration
+    }
+
+    private suspend fun performSearch(query: String) {
+        when (_uiState.value.searchType) {
+            SearchType.Movies -> {
+                if (radarrRepository.libraryState.value.needsConfiguration) {
+                    _uiState.update { it.copy(isLoading = false) }
+                    return
+                }
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = true,
+                        error = null
+                    )
+                }
+                val result = radarrRepository.lookupMovies(query)
+                _uiState.update {
+                    it.copy(
+                        movies = result.getOrNull(),
+                        isLoading = false,
+                        error = (result as? ApiResult.Error)?.message
+                    )
+                }
             }
-            val result = radarrRepository.lookupMovies(query)
-            _uiState.update {
-                it.copy(
-                    movies = result.getOrNull(),
-                    isLoading = false,
-                    error = (result as? ApiResult.Error)?.message
-                )
+
+            SearchType.Series -> {
+                if (sonarrRepository.libraryState.value.needsConfiguration) {
+                    _uiState.update { it.copy(isLoading = false) }
+                    return
+                }
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = true,
+                        error = null
+                    )
+                }
+                val result = sonarrRepository.lookupSeries(query)
+                _uiState.update {
+                    it.copy(
+                        series = result.getOrNull(),
+                        isLoading = false,
+                        error = (result as? ApiResult.Error)?.message
+                    )
+                }
             }
         }
     }
 
-
-    fun searchSeries(
-        query: String
-    ) {
-        searchJob?.cancel()
-        if (sonarrRepository.libraryState.value.needsConfiguration) return
-
-        searchJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                    error = null
-                )
-            }
-            val result = sonarrRepository.lookupSeries(query)
-            _uiState.update {
-                it.copy(
-                    series = result.getOrNull(),
-                    isLoading = false,
-                    error = (result as? ApiResult.Error)?.message
-                )
-            }
-        }
+    private companion object {
+        private const val SEARCH_DEBOUNCE_MILLIS = 350L
     }
 }

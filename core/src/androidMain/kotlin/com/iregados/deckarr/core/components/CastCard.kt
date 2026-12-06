@@ -31,6 +31,7 @@ fun CastCard(
 ) {
     Card(
         onClick = onClick,
+        shape = MaterialTheme.shapes.large,
     ) {
         Row(
             modifier = modifier,

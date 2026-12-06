@@ -3,11 +3,12 @@ package com.iregados.deckarr.feature.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.iregados.deckarr.api.radarr.dto.RadarrImage
-import com.iregados.deckarr.feature.downloads.keys.DownloadsKey
+import com.iregados.deckarr.feature.downloads.navigation.keys.DownloadsKey
 import com.iregados.deckarr.feature.home.navigation.keys.HomeKey
-import com.iregados.deckarr.feature.movies.keys.MoviesListKey
+import com.iregados.deckarr.feature.image_viewer.navigation.keys.ImageViewerKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movies.navigation.keys.MoviesKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
 import com.iregados.deckarr.feature.person.navigation.keys.PersonDetailKey
 import com.iregados.deckarr.feature.search.navigation.keys.SearchKey
@@ -25,6 +26,7 @@ val navSavedStateConfig = SavedStateConfiguration {
         
         polymorphic(NavKey::class) {
             subclass(HomeKey::class, HomeKey.serializer())
+            subclass(ImageViewerKey::class, ImageViewerKey.serializer())
             subclass(MoviesKey::class, MoviesKey.serializer())
             subclass(MovieDetailKey::class, MovieDetailKey.serializer())
             subclass(MoviesListKey::class, MoviesListKey.serializer())

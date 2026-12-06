@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.CoverType
@@ -92,7 +93,8 @@ fun SeriesListResult(
                 CustomAsyncImage(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .aspectRatio(0.667f),
+                        .aspectRatio(0.667f)
+                        .clip(MaterialTheme.shapes.large),
                     model = series[index].images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
                         ?: "",
                 )
