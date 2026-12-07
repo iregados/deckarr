@@ -4,8 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.TmdbRepository
-import com.iregados.deckarr.core.domain.dto.RadarrLibraryState
-import com.iregados.deckarr.core.domain.dto.TmdbMovieDiscoveryState
+import com.iregados.deckarr.feature.movies.movies.utils.withMovies
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -19,22 +18,12 @@ class MoviesViewModel(
         radarrRepository.libraryState,
         tmdbRepository.movieDiscoveryState,
     ) { radarr, tmdb ->
-        radarr.toMoviesState(tmdb)
+        radarr.withMovies(tmdb)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
-        radarrRepository.libraryState.value.toMoviesState(
+        radarrRepository.libraryState.value.withMovies(
             tmdbRepository.movieDiscoveryState.value
         )
     )
-
-    private fun RadarrLibraryState.toMoviesState(
-        tmdb: TmdbMovieDiscoveryState,
-    ): MoviesState = MoviesState(
-        isLoading = isLoading,
-        isLoadingRecommended = tmdb.isLoading,
-        needsConfiguration = needsConfiguration,
-        error = error,
-        recommendedMovies = tmdb.recommendedMovies,
-    ).withMovies(movies)
 }

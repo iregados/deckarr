@@ -12,14 +12,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,10 +34,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Visibility
+import com.composables.icons.materialsymbols.outlinedfilled.Visibility_off
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.domain.util.TorrentClientOption
 import com.iregados.deckarr.core.util.dto.RadioOption
@@ -45,6 +53,14 @@ fun DownloadsConfigurationComponent(
     settingsViewModel: SettingsViewModel
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.downloadsSettingsState.isSaved) {
+        if (uiState.downloadsSettingsState.isSaved) {
+            settingsViewModel.onEvent(SettingsEvent.ResetDownloadsStatus)
+            onDismiss()
+        }
+    }
+
     val torrentClientOptionList = remember {
         listOf(
             RadioOption(label = "QBitTorrent", value = TorrentClientOption.QBitTorrent),
@@ -88,11 +104,8 @@ fun DownloadsConfigurationComponent(
             uiState.downloadsSettingsState.username
         )
     }
-    var password by rememberSaveable(uiState.downloadsSettingsState.password) {
-        mutableStateOf(
-            uiState.downloadsSettingsState.password
-        )
-    }
+    val passwordState = rememberTextFieldState(uiState.downloadsSettingsState.password)
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -180,19 +193,32 @@ fun DownloadsConfigurationComponent(
                 singleLine = true
             )
 
-            OutlinedTextField(
+            OutlinedSecureTextField(
+                state = passwordState,
                 modifier = Modifier
                     .fillMaxWidth(),
-                value = password,
-                onValueChange = {
-                    password = it
-                    settingsViewModel.onEvent(
-                        SettingsEvent.ResetDownloadsStatus
-                    )
-                },
                 label = { Text("Password") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                textObfuscationMode = if (passwordVisible) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.RevealLastTyped
+                },
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) {
+                                MaterialSymbols.OutlinedFilled.Visibility_off
+                            } else {
+                                MaterialSymbols.OutlinedFilled.Visibility
+                            },
+                            contentDescription = if (passwordVisible) {
+                                "Hide password"
+                            } else {
+                                "Show password"
+                            }
+                        )
+                    }
+                }
             )
 
             Button(
@@ -207,8 +233,7 @@ fun DownloadsConfigurationComponent(
                                 selectedClient = selectedClient,
                                 connectionAddress = connectionAddress,
                                 username = username,
-                                password = password,
-                                onDismiss = onDismiss
+                                password = passwordState.text.toString()
                             )
                         )
                     } else {
@@ -217,7 +242,7 @@ fun DownloadsConfigurationComponent(
                                 selectedClient = selectedClient,
                                 connectionAddress = connectionAddress,
                                 username = username,
-                                password = password
+                                password = passwordState.text.toString()
                             )
                         )
                     }

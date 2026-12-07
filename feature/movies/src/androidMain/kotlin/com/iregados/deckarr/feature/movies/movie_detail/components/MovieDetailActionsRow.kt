@@ -1,15 +1,16 @@
 package com.iregados.deckarr.feature.movies.movie_detail.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Add
+import com.composables.icons.materialsymbols.outlinedfilled.Delete
+import com.composables.icons.materialsymbols.outlinedfilled.Search
+
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +89,7 @@ fun MovieDetailActionsRow(
                 onClick = onSearchReleaseClick
             ) {
                 Icon(
-                    Icons.Default.Search,
+                    MaterialSymbols.OutlinedFilled.Search,
                     null
                 )
             }
@@ -103,7 +104,7 @@ fun MovieDetailActionsRow(
                     CircularProgressIndicator()
                 } else {
                     Icon(
-                        Icons.Default.Delete,
+                        MaterialSymbols.OutlinedFilled.Delete,
                         "Delete movie",
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -120,7 +121,7 @@ fun MovieDetailActionsRow(
                     CircularProgressIndicator()
                 } else {
                     Icon(
-                        Icons.Default.Add,
+                        MaterialSymbols.OutlinedFilled.Add,
                         "Add movie",
                     )
                 }

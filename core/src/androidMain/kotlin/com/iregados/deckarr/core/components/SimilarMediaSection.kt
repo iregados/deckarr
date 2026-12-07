@@ -18,7 +18,7 @@ fun <T> SimilarMediaSection(
     emptyMessage: String,
     emptyIcon: ImageVector,
     key: (T) -> Any,
-    onHeaderClick: (String) -> Unit,
+    onHeaderClick: () -> Unit,
     itemContent: @Composable (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {

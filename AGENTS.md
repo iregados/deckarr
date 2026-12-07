@@ -6,6 +6,12 @@ conflict and agree on an exception **before** writing code.
 
 ---
 
+## Agent skills
+
+Every agent working in this repository reads the matching skill in `skills/` before starting a task.
+Start with `skills/SKILL.md` when adding or changing a feature slice; skills assume this file has
+already been read.
+
 ## Project overview
 
 Deckarr is a Compose Multiplatform app (Android + desktop JVM) for managing media servers and
@@ -163,4 +169,8 @@ Before finishing a task, verify:
   edge-case and error handling).
 - [ ] Only theme colors/typography are used; the UI works in light and dark.
 - [ ] No unrelated files were touched; no new dependencies were added silently.
+- [ ] No new duplicated file pair (grep the feature name in the other feature module before writing).
+- [ ] Every State field is either set from a repository result or read by a screen.
+- [ ] The nav key (and its serializer) used by a list screen carries ids/filters, not a whole DTO
+      collection.
 - [ ] Changes compile and pass relevant checks/tests with no unintended side effects.

@@ -1,24 +1,26 @@
 package com.iregados.deckarr.feature.movies.movies
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,7 @@ import com.iregados.deckarr.core.components.EmptyListPlaceholder
 import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.MovieCard
+import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import org.koin.compose.viewmodel.koinViewModel
@@ -72,85 +75,103 @@ fun MoviesScreen(
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .padding(horizontal = 16.dp)
-            .verticalScroll(rememberScrollState()),
+    val movies = uiState.movies.orEmpty()
+    val missingFileMovies = remember(movies) {
+        movies.filter { it.hasFile != true }.sortedByDescending { it.added }
+    }
+    val recentlyAddedMovies = remember(movies) {
+        movies.filter { it.hasFile == true }.sortedByDescending { it.added }
+    }
+    val recommendedMovies = uiState.recommendedMovies.orEmpty()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            bottom = LocalNavigationBarInset.current + 16.dp,
+        ),
     ) {
         if (uiState.isLoading || uiState.isLoadingRecommended) {
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            )
+            item(key = "loading") {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                )
+            }
         }
 
-        val missingFileMovies = uiState.missingFileMovies.orEmpty()
         if (missingFileMovies.isNotEmpty()) {
+            item(key = "missing_file_header") {
+                MediaListHeader(
+                    title = "Missing file",
+                    onClick = {
+                        navigateMainTo(
+                            MoviesListKey(
+                                movies = missingFileMovies,
+                                title = "Missing file"
+                            )
+                        )
+                    }
+                )
+            }
+
+            item(key = "missing_file_row") {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        missingFileMovies.size,
+                        key = { index -> missingFileMovies[index].tmdbId }
+                    ) { index ->
+                        MovieCard(
+                            modifier = Modifier
+                                .height(120.dp)
+                                .width(200.dp),
+                            movie = missingFileMovies[index],
+                            onClick = {
+                                navigateMainTo(
+                                    MovieDetailKey(
+                                        missingFileMovies[index].tmdbId
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "recently_added_header") {
             MediaListHeader(
-                title = "Missing file",
-                onClick = { title ->
+                title = "Recently added",
+                enabled = recentlyAddedMovies.isNotEmpty(),
+                onClick = {
                     navigateMainTo(
                         MoviesListKey(
-                            movies = missingFileMovies,
-                            title = title
+                            movies = recentlyAddedMovies,
+                            title = "Recently added"
                         )
                     )
                 }
             )
-
-            LazyRow(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(
-                    missingFileMovies.size,
-                    key = { index -> missingFileMovies[index].tmdbId }
-                ) { index ->
-                    MovieCard(
-                        modifier = Modifier
-                            .height(120.dp)
-                            .width(200.dp),
-                        movie = missingFileMovies[index],
-                        onClick = {
-                            navigateMainTo(
-                                MovieDetailKey(
-                                    missingFileMovies[index].tmdbId
-                                )
-                            )
-                        }
-                    )
-                }
-            }
         }
 
-        val recentlyAddedMovies = uiState.recentlyAddedMovies.orEmpty()
-        MediaListHeader(
-            title = "Recently added",
-            enabled = recentlyAddedMovies.isNotEmpty(),
-            onClick = { title ->
-                navigateMainTo(
-                    MoviesListKey(
-                        movies = recentlyAddedMovies,
-                        title = title
-                    )
+        when {
+            uiState.isLoading && recentlyAddedMovies.isEmpty() -> item(key = "recently_added_loading") {
+                MediaListSkeleton()
+            }
+
+            recentlyAddedMovies.isEmpty() -> item(key = "recently_added_empty") {
+                EmptyListPlaceholder(
+                    message = "No recently added movies",
+                    icon = MaterialSymbols.Outlined.Movie
                 )
             }
-        )
 
-        when {
-            uiState.isLoading && recentlyAddedMovies.isEmpty() -> MediaListSkeleton()
-
-            recentlyAddedMovies.isEmpty() -> EmptyListPlaceholder(
-                message = "No recently added movies",
-                icon = Icons.Outlined.Movie
-            )
-
-            else -> {
+            else -> item(key = "recently_added_row") {
                 LazyRow(
-                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(
@@ -174,32 +195,37 @@ fun MoviesScreen(
                 }
             }
         }
-        val recommendedMovies = uiState.recommendedMovies.orEmpty()
-        MediaListHeader(
-            title = "Recommended",
-            enabled = recommendedMovies.isNotEmpty(),
-            onClick = { title ->
-                navigateMainTo(
-                    MoviesListKey(
-                        movies = recommendedMovies,
-                        title = title
+
+        item(key = "recommended_header") {
+            MediaListHeader(
+                title = "Recommended",
+                enabled = recommendedMovies.isNotEmpty(),
+                onClick = {
+                    navigateMainTo(
+                        MoviesListKey(
+                            movies = recommendedMovies,
+                            title = "Recommended"
+                        )
                     )
-                )
-            }
-        )
+                }
+            )
+        }
 
         when {
             (uiState.isLoading || uiState.isLoadingRecommended) && recommendedMovies.isEmpty() ->
-                MediaListSkeleton()
+                item(key = "recommended_loading") {
+                    MediaListSkeleton()
+                }
 
-            recommendedMovies.isEmpty() -> EmptyListPlaceholder(
-                message = "No recommended movies available",
-                icon = Icons.Outlined.Movie
-            )
+            recommendedMovies.isEmpty() -> item(key = "recommended_empty") {
+                EmptyListPlaceholder(
+                    message = "No recommended movies available",
+                    icon = MaterialSymbols.Outlined.Movie
+                )
+            }
 
-            else -> {
+            else -> item(key = "recommended_row") {
                 LazyRow(
-                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(

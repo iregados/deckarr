@@ -1,25 +1,40 @@
 package com.iregados.deckarr.feature.navigation.home
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Search
+import com.composables.icons.materialsymbols.outlinedfilled.Settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.feature.navigation.BottomNavTab
+import com.iregados.deckarr.feature.navigation.home.components.FloatingNavigationBar
 import com.iregados.deckarr.feature.search.navigation.keys.SearchKey
 import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,23 +49,20 @@ fun HomeNavigationRoot(
     onTabSelect: (BottomNavTab) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val floatingBarHeightPx = remember { mutableIntStateOf(0) }
+    val floatingBarHeight = with(LocalDensity.current) {
+        floatingBarHeightPx.intValue.toDp()
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             if (showSnackbar) {
-                SmartSnackBar(notificationFlow)
-            }
-        },
-        bottomBar = {
-            NavigationBar {
-                BottomNavTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                        selected = activeTab == tab,
-                        onClick = { onTabSelect(tab) }
-                    )
-                }
+                SmartSnackBar(
+                    notificationFlow,
+                    modifier = Modifier.padding(bottom = floatingBarHeight),
+                )
             }
         },
         topBar = {
@@ -65,7 +77,7 @@ fun HomeNavigationRoot(
                     if (activeTab != BottomNavTab.DOWNLOADS) {
                         IconButton(onClick = { onNavigate(SearchKey) }) {
                             Icon(
-                                Icons.Default.Search,
+                                MaterialSymbols.OutlinedFilled.Search,
                                 contentDescription = "Search"
                             )
                         }
@@ -73,7 +85,7 @@ fun HomeNavigationRoot(
 
                     IconButton(onClick = { onNavigate(SettingsKey) }) {
                         Icon(
-                            Icons.Default.Settings,
+                            MaterialSymbols.OutlinedFilled.Settings,
                             contentDescription = "Settings"
                         )
                     }
@@ -81,14 +93,45 @@ fun HomeNavigationRoot(
             )
         }
     ) { paddingValues ->
-        PullToRefreshBox(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            isRefreshing = false,
-            onRefresh = onRefresh
         ) {
-            content()
+            CompositionLocalProvider(LocalNavigationBarInset provides floatingBarHeight) {
+                PullToRefreshBox(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    isRefreshing = false,
+                    onRefresh = onRefresh
+                ) {
+                    content()
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(floatingBarHeight + 16.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                                MaterialTheme.colorScheme.surface,
+                            )
+                        )
+                    )
+            )
+
+            FloatingNavigationBar(
+                activeTab = activeTab,
+                onTabSelect = onTabSelect,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { size -> floatingBarHeightPx.intValue = size.height },
+            )
         }
     }
 }

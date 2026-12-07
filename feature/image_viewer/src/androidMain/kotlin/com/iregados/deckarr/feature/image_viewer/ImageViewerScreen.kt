@@ -1,12 +1,13 @@
 package com.iregados.deckarr.feature.image_viewer
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Arrow_back
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,14 +72,14 @@ fun ImageViewerScreen(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
-                .padding(8.dp)
+                .padding(horizontal = 4.dp, vertical = 8.dp)
                 .graphicsLayer {
                     alpha = (1f - (dismissProgress * 2f)).coerceIn(0f, 1f)
                 },
             onClick = dismiss,
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = MaterialSymbols.OutlinedFilled.Arrow_back,
                 contentDescription = "Back",
                 tint = MaterialTheme.colorScheme.onSurface,
             )

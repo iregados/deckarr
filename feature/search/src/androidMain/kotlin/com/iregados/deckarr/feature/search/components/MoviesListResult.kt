@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,15 +78,15 @@ fun MoviesListResult(
             .fillMaxSize()
     ) {
         items(
-            movies.size,
-            key = { index -> movies[index].tmdbId }
-        ) { index ->
+            items = movies,
+            key = { movie -> movie.tmdbId }
+        ) { movie ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
                     .clickable {
-                        onSelect(movies[index])
+                        onSelect(movie)
                     }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.Top,
@@ -96,7 +97,7 @@ fun MoviesListResult(
                         .fillMaxHeight()
                         .aspectRatio(0.667f)
                         .clip(MaterialTheme.shapes.large),
-                    model = movies[index].images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
+                    model = movie.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
                         ?: "",
                 )
                 Column(
@@ -109,20 +110,20 @@ fun MoviesListResult(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = movies[index].title,
+                                text = movie.title,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium
                             )
 
                             Text(
-                                text = movies[index].year.toString(),
+                                text = movie.year.toString(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
-                        if (movies[index].id != null) {
+                        if (movie.id != null) {
                             Image(
                                 modifier = Modifier
                                     .size(20.dp),
@@ -133,7 +134,7 @@ fun MoviesListResult(
                     }
 
                     Text(
-                        text = movies[index].overview,
+                        text = movie.overview,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium
                     )

@@ -7,7 +7,7 @@ interface TorrentClientApi : AutoCloseable {
     suspend fun getTorrentListAndStats(): ApiResult<TorrentInitialData>
     suspend fun getTorrentListRecentlyActive(): ApiResult<TorrentActivityResponse?>
     suspend fun ping(): ApiResult<Boolean>
-    suspend fun stopTorrent(ids: List<String>): ApiResult<Boolean>
-    suspend fun resumeTorrent(ids: List<String>): ApiResult<Boolean>
+    suspend fun stopTorrent(ids: List<String>): ApiResult<List<Torrent>>
+    suspend fun resumeTorrent(ids: List<String>): ApiResult<List<Torrent>>
     suspend fun removeTorrent(ids: List<String>, deleteLocalData: Boolean): ApiResult<Boolean>
 }

@@ -1,12 +1,13 @@
 package com.iregados.deckarr.core.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.More_horiz
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +20,7 @@ import androidx.compose.ui.unit.dp
 fun MediaListHeader(
     title: String,
     enabled: Boolean = true,
-    onClick: (title: String) -> Unit
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -30,7 +31,7 @@ fun MediaListHeader(
                 indication = null,
                 interactionSource = null
             ) {
-                onClick(title)
+                onClick()
             },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -42,7 +43,7 @@ fun MediaListHeader(
         )
         if (enabled) {
             Icon(
-                imageVector = Icons.Default.MoreHoriz,
+                imageVector = MaterialSymbols.OutlinedFilled.More_horiz,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )

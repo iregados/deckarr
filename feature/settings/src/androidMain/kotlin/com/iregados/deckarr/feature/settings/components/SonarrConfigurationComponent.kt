@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +36,13 @@ fun SonarrConfigurationComponent(
     settingsViewModel: SettingsViewModel
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.sonarrSettingsState.isSaved) {
+        if (uiState.sonarrSettingsState.isSaved) {
+            settingsViewModel.onEvent(SettingsEvent.ResetSonarrStatus)
+            onDismiss()
+        }
+    }
 
     var connectionAddress by rememberSaveable(uiState.sonarrSettingsState.connectionAddress) {
         mutableStateOf(
@@ -103,8 +111,7 @@ fun SonarrConfigurationComponent(
                         settingsViewModel.onEvent(
                             SettingsEvent.SaveSonarrSettings(
                                 connectionAddress = connectionAddress,
-                                apiKey = apiKey,
-                                onDismiss = onDismiss
+                                apiKey = apiKey
                             )
                         )
                     } else {

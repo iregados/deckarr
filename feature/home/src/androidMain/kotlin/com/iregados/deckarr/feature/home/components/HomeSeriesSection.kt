@@ -1,11 +1,12 @@
 package com.iregados.deckarr.feature.home.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Tv
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,19 +28,14 @@ fun HomeSeriesSection(
     MediaListHeader(
         title = title,
         enabled = series.isNotEmpty(),
-        onClick = { headerTitle ->
-            onSeriesListClick(
-                series,
-                headerTitle
-            )
-        }
+        onClick = { onSeriesListClick(series, title) }
     )
 
     when {
         isLoading && series.isEmpty() -> MediaListSkeleton()
         series.isEmpty() -> EmptyListPlaceholder(
             message = emptyMessage,
-            icon = Icons.Outlined.Tv
+            icon = MaterialSymbols.Outlined.Tv
         )
 
         else -> {

@@ -1,14 +1,15 @@
 package com.iregados.deckarr.feature.home.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Download
+import com.composables.icons.materialsymbols.outlined.Movie
+import com.composables.icons.materialsymbols.outlined.Query_stats
+import com.composables.icons.materialsymbols.outlined.Tv
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.QueryStats
-import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,7 @@ fun StatsComponent(
 ) {
     HomeCategoryHeader(
         title = "Stats",
-        icon = Icons.Outlined.QueryStats,
+        icon = MaterialSymbols.Outlined.Query_stats,
         topPadding = 8.dp,
         bottomPadding = 12.dp,
     )
@@ -49,7 +50,7 @@ fun StatsComponent(
             if (!radarrState.needsConfiguration) {
                 StatsSection(
                     title = "Movies",
-                    icon = Icons.Outlined.Movie,
+                    icon = MaterialSymbols.Outlined.Movie,
                     rows = listOf(
                         "Movies" to (radarrState.movies?.size?.toString() ?: "0"),
                         "Files" to (radarrState.movies?.count { it.movieFile != null }?.toString()
@@ -63,7 +64,7 @@ fun StatsComponent(
             if (!sonarrState.needsConfiguration) {
                 StatsSection(
                     title = "Series",
-                    icon = Icons.Outlined.Tv,
+                    icon = MaterialSymbols.Outlined.Tv,
                     rows = listOf(
                         "Series" to (sonarrState.series?.size?.toString() ?: "0"),
                         "Files" to (sonarrState.series?.sumOf { it.statistics.episodeFileCount }
@@ -77,7 +78,7 @@ fun StatsComponent(
             if (!downloadsState.needsConfiguration) {
                 StatsSection(
                     title = "Downloads",
-                    icon = Icons.Outlined.Download,
+                    icon = MaterialSymbols.Outlined.Download,
                     rows = listOf(
                         "Torrents" to (downloadsState.torrents?.size?.toString() ?: "0"),
                         "Ratio" to (downloadsState.stats?.globalRatio?.round(2)?.toString() ?: "-"),

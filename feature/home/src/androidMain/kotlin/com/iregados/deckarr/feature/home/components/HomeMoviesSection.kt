@@ -1,11 +1,12 @@
 package com.iregados.deckarr.feature.home.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,19 +28,14 @@ fun HomeMoviesSection(
     MediaListHeader(
         title = title,
         enabled = movies.isNotEmpty(),
-        onClick = { headerTitle ->
-            onMoviesListClick(
-                movies,
-                headerTitle
-            )
-        }
+        onClick = { onMoviesListClick(movies, title) }
     )
 
     when {
         isLoading && movies.isEmpty() -> MediaListSkeleton()
         movies.isEmpty() -> EmptyListPlaceholder(
             message = emptyMessage,
-            icon = Icons.Outlined.Movie
+            icon = MaterialSymbols.Outlined.Movie
         )
 
         else -> {

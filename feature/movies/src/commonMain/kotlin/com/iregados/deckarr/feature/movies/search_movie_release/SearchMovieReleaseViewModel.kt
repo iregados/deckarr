@@ -6,9 +6,13 @@ import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.api.radarr.dto.RadarrRelease
 import com.iregados.deckarr.core.domain.RadarrRepository
+import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.dto.ReleaseSortOption
+import com.iregados.deckarr.core.util.extension.emitError
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,6 +30,9 @@ class SearchMovieReleaseViewModel(
             _uiState.value
         )
 
+    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0)
+    val notificationFlow = _notificationFlow.asSharedFlow()
+
     init {
         loadData()
     }
@@ -35,38 +42,48 @@ class SearchMovieReleaseViewModel(
             _uiState.update {
                 it.copy(
                     isLoading = true,
-                    error = null,
                 )
             }
 
             val movieId = passedMovie.id
             if (movieId == null) {
+                _notificationFlow.emitError("This movie is not added to Radarr yet")
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = "This movie is not added to Radarr yet",
                         radarrReleases = emptyList(),
                     )
                 }
                 return@launch
             }
 
-            val result = radarrRepository.getReleases(movieId)
-            val torrentReleases = result.getOrNull()
-                ?.filter { it.protocol == "torrent" }
+            when (val result = radarrRepository.getReleases(movieId)) {
+                is ApiResult.Success -> {
+                    val torrentReleases = result.data.filter { it.protocol == "torrent" }
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = false,
+                            radarrReleases = sortReleases(
+                                torrentReleases,
+                                state.sortOption,
+                                state.sortAscending,
+                            ),
+                        )
+                    }
+                }
 
-            _uiState.update { state ->
-                state.copy(
-                    isLoading = false,
-                    radarrReleases = torrentReleases?.let {
-                        sortReleases(it, state.sortOption, state.sortAscending)
-                    },
-                    error = (result as? ApiResult.Error)?.message,
-                )
+                is ApiResult.Error -> {
+                    _notificationFlow.emitError("Error while searching releases: ${result.message}")
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            radarrReleases = null,
+                        )
+                    }
+                }
             }
         }
     }
-
 
     fun addReleaseToMovie(
         radarrRelease: RadarrRelease,

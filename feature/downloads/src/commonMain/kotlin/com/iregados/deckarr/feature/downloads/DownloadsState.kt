@@ -4,13 +4,8 @@ import com.iregados.deckarr.api.common.interfaces.Torrent
 
 data class DownloadsState(
     val isLoading: Boolean = true,
-    val isUpdatingTorrentId: String? = null,
+    val updatingTorrentIds: Set<String> = emptySet(),
     val needsConfiguration: Boolean = false,
     val torrents: List<Torrent>? = null,
-    val activeTorrents: List<Torrent>? = null,
-    val downloadingTorrents: List<Torrent>? = null,
-    val selectedTab: DownloadsTabsItems = DownloadsTabsItems.All(items = null),
-    val totalDownloadSpeed: Int? = null,
-    val totalUploadSpeed: Int? = null,
+    val selectedTab: DownloadsTab = DownloadsTab.All,
 )
-

@@ -1,5 +1,9 @@
 package com.iregados.deckarr.feature.search
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Arrow_back
+import com.composables.icons.materialsymbols.outlinedfilled.Close
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,9 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,7 +92,7 @@ fun SearchScreen(
                 navigationIcon = {
                     IconButton(onClick = { popMainBackStack() }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            MaterialSymbols.OutlinedFilled.Arrow_back,
                             contentDescription = "Back"
                         )
                     }
@@ -102,7 +103,7 @@ fun SearchScreen(
                             onClick = { searchViewModel.onEvent(SearchEvent.SetQuery("")) }
                         ) {
                             Icon(
-                                Icons.Default.Close,
+                                MaterialSymbols.OutlinedFilled.Close,
                                 contentDescription = "Clear"
                             )
                         }

@@ -1,6 +1,7 @@
 package com.iregados.deckarr.api.transmission.dto
 
 import com.iregados.deckarr.api.common.dto.TorrentImpl
+import com.iregados.deckarr.api.common.dto.TorrentStatus
 import com.iregados.deckarr.api.common.interfaces.Torrent
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -10,7 +11,7 @@ data class TransmissionTorrent(
     override val id: String,
     override val name: String?,
     @SerialName("added-date") override val addedDate: Long? = null,
-    override val status: Int,
+    override val status: TorrentStatus,
     @SerialName("total-size") override val totalSize: Long,
     @SerialName("percent-done") override val percentDone: Float?,
     @SerialName("is-finished") override val isFinished: Boolean? = null,

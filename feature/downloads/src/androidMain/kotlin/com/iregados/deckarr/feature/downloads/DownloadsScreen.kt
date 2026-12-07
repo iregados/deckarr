@@ -1,5 +1,9 @@
 package com.iregados.deckarr.feature.downloads
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_down
+import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_up
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,14 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormatedSpeed
 import com.iregados.deckarr.feature.downloads.components.DownloadsPager
@@ -45,8 +47,7 @@ fun DownloadsScreen(
 ) {
     val uiState by downloadsViewModel.uiState.collectAsStateWithLifecycle()
 
-    var showRemoveTorrentDialog by remember { mutableStateOf(false) }
-    var removedTorrentId by remember { mutableStateOf<String?>(null) }
+    var torrentToRemove by remember { mutableStateOf<Torrent?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -117,6 +118,13 @@ fun DownloadsScreen(
         return
     }
 
+    val totalDownloadSpeed = remember(uiState.torrents) {
+        uiState.torrents?.sumOf { it.rateDownload ?: 0 }
+    }
+    val totalUploadSpeed = remember(uiState.torrents) {
+        uiState.torrents?.sumOf { it.rateUpload ?: 0 }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -124,49 +132,50 @@ fun DownloadsScreen(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    imageVector = MaterialSymbols.OutlinedFilled.Keyboard_arrow_down,
+                    contentDescription = "Download",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = totalDownloadSpeed.toFormatedSpeed(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = totalUploadSpeed.toFormatedSpeed(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    imageVector = MaterialSymbols.OutlinedFilled.Keyboard_arrow_up,
+                    contentDescription = "Upload",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
             DownloadsPager(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 uiState = uiState,
                 downloadsViewModel = downloadsViewModel,
-                onRemoveTorrent = { id ->
-                    showRemoveTorrentDialog = true
-                    removedTorrentId = id
+                onRemoveTorrent = { torrent ->
+                    torrentToRemove = torrent
                 }
             )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Download",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = uiState.totalDownloadSpeed.toFormatedSpeed(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = uiState.totalUploadSpeed.toFormatedSpeed(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowUp,
-                    contentDescription = "Upload",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
         }
 
         Box(
@@ -179,13 +188,15 @@ fun DownloadsScreen(
     }
 
     RemoveTorrentDialog(
-        showDialog = showRemoveTorrentDialog,
+        showDialog = torrentToRemove != null,
         onRemoveTorrent = { deleteFiles ->
-            downloadsViewModel.onEvent(
-                DownloadsEvent.SetRemoveTorrent(removedTorrentId!!, deleteFiles)
-            )
+            torrentToRemove?.let { torrent ->
+                downloadsViewModel.onEvent(
+                    DownloadsEvent.SetRemoveTorrent(torrent.id, deleteFiles)
+                )
+            }
         },
-        onDismiss = { showRemoveTorrentDialog = false }
+        onDismiss = { torrentToRemove = null }
     )
 }
 

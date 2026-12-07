@@ -3,6 +3,7 @@ package com.iregados.deckarr.api.transmission.serializers
 import com.iregados.deckarr.api.transmission.dto.TransmissionActivityResponse
 import com.iregados.deckarr.api.transmission.dto.TransmissionTorrent
 import com.iregados.deckarr.api.transmission.dto.toTorrent
+import com.iregados.deckarr.api.transmission.dto.toTorrentStatus
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -49,7 +50,7 @@ internal object TransmissionTorrentActivityResponseSerializer :
                     id = torrentMap["id"]?.jsonPrimitive!!.content,
                     name = torrentMap["name"]?.jsonPrimitive!!.contentOrNull,
                     addedDate = torrentMap["addedDate"]?.jsonPrimitive!!.longOrNull,
-                    status = torrentMap["status"]?.jsonPrimitive!!.int,
+                    status = torrentMap["status"]?.jsonPrimitive!!.int.toTorrentStatus(),
                     totalSize = torrentMap["totalSize"]?.jsonPrimitive!!.long,
                     percentDone = torrentMap["percentDone"]?.jsonPrimitive!!.float,
                     isFinished = torrentMap["isFinished"]?.jsonPrimitive?.booleanOrNull,

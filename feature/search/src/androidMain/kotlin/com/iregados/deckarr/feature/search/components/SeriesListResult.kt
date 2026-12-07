@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,15 +77,15 @@ fun SeriesListResult(
             .fillMaxSize()
     ) {
         items(
-            series.size,
-            key = { index -> series[index].tvdbId }
-        ) { index ->
+            items = series,
+            key = { item -> item.tvdbId }
+        ) { item ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
                     .clickable {
-                        onSelect(series[index])
+                        onSelect(item)
                     }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.Top,
@@ -95,7 +96,7 @@ fun SeriesListResult(
                         .fillMaxHeight()
                         .aspectRatio(0.667f)
                         .clip(MaterialTheme.shapes.large),
-                    model = series[index].images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
+                    model = item.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
                         ?: "",
                 )
                 Column(
@@ -108,20 +109,20 @@ fun SeriesListResult(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = series[index].title,
+                                text = item.title,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium
                             )
 
                             Text(
-                                text = series[index].year.toString(),
+                                text = item.year.toString(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
-                        if (series[index].id != null) {
+                        if (item.id != null) {
                             Image(
                                 modifier = Modifier
                                     .size(20.dp),
@@ -132,7 +133,7 @@ fun SeriesListResult(
                     }
 
                     Text(
-                        text = series[index].overview ?: "",
+                        text = item.overview ?: "",
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium
                     )

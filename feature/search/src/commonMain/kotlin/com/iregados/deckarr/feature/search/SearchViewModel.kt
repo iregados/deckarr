@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 class SearchViewModel(
-    val radarrRepository: RadarrRepository,
-    val sonarrRepository: SonarrRepository,
+    private val radarrRepository: RadarrRepository,
+    private val sonarrRepository: SonarrRepository,
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<SearchState> = MutableStateFlow(SearchState())
     val uiState = combine(

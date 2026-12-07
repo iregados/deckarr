@@ -1,11 +1,12 @@
 package com.iregados.deckarr.api.common.interfaces
 
+import com.iregados.deckarr.api.common.dto.TorrentStatus
 
 interface Torrent {
     val id: String
     val name: String?
     val addedDate: Long?
-    val status: Int?
+    val status: TorrentStatus?
     val totalSize: Long?
     val percentDone: Float?
     val isFinished: Boolean?

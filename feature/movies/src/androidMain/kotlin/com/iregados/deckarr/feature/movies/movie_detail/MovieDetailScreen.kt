@@ -1,5 +1,8 @@
 package com.iregados.deckarr.feature.movies.movie_detail
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.MovieCard
@@ -55,6 +57,7 @@ fun MovieDetailScreen(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
+    onPeopleListClick: (people: List<TmdbCastMember>, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by movieDetailViewModel.uiState.collectAsStateWithLifecycle()
@@ -205,6 +208,9 @@ fun MovieDetailScreen(
                                 cast = uiState.cast.orEmpty(),
                                 isLoading = uiState.isLoadingCast,
                                 onPersonClick = onPersonClick,
+                                onHeaderClick = {
+                                    onPeopleListClick(uiState.cast.orEmpty(), "Cast")
+                                },
                             )
 
                             val similarMovies = uiState.similarMovies.orEmpty()
@@ -213,13 +219,13 @@ fun MovieDetailScreen(
                                 items = similarMovies,
                                 isLoading = uiState.isLoadingSimilar,
                                 emptyMessage = "No similar movies available",
-                                emptyIcon = Icons.Outlined.Movie,
+                                emptyIcon = MaterialSymbols.Outlined.Movie,
                                 key = { it.tmdbId },
-                                onHeaderClick = { title ->
+                                onHeaderClick = {
                                     navigateMainTo(
                                         MoviesListKey(
                                             movies = similarMovies,
-                                            title = title,
+                                            title = "Similar Movies",
                                         )
                                     )
                                 },

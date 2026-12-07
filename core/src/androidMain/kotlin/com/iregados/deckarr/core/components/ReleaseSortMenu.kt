@@ -1,10 +1,11 @@
 package com.iregados.deckarr.core.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_down
+import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_up
+import com.composables.icons.materialsymbols.outlinedfilled.Sort
+
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -29,7 +30,7 @@ fun ReleaseSortMenu(
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.Sort,
+                imageVector = MaterialSymbols.OutlinedFilled.Sort,
                 contentDescription = "Sort releases",
             )
         }
@@ -55,9 +56,9 @@ fun ReleaseSortMenu(
                         {
                             Icon(
                                 imageVector = if (ascending) {
-                                    Icons.Default.KeyboardArrowUp
+                                    MaterialSymbols.OutlinedFilled.Keyboard_arrow_up
                                 } else {
-                                    Icons.Default.KeyboardArrowDown
+                                    MaterialSymbols.OutlinedFilled.Keyboard_arrow_down
                                 },
                                 contentDescription = if (ascending) "Ascending" else "Descending",
                                 tint = MaterialTheme.colorScheme.primary,

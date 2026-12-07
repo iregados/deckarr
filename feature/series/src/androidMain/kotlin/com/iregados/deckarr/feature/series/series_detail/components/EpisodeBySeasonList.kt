@@ -1,5 +1,12 @@
 package com.iregados.deckarr.feature.series.series_detail.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Check_circle
+import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
+import com.composables.icons.materialsymbols.outlinedfilled.Expand_less
+import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
+import com.composables.icons.materialsymbols.outlinedfilled.Search
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -15,12 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.DoNotDisturbOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +39,7 @@ import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.theme.warningYellow
 import com.iregados.deckarr.core.util.extension.hasDatePassed
 import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseKey
-import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.util.SearchSeriesReleaseParams
+import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseParams
 
 @Composable
 fun EpisodeBySeasonList(
@@ -102,12 +103,12 @@ fun EpisodeBySeasonList(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = MaterialSymbols.OutlinedFilled.Search,
                             contentDescription = "Search"
                         )
                     }
                     Icon(
-                        imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        imageVector = if (expanded) MaterialSymbols.OutlinedFilled.Expand_less else MaterialSymbols.OutlinedFilled.Expand_more,
                         contentDescription = if (expanded) "Collapse" else "Expand"
                     )
                 }
@@ -158,14 +159,14 @@ fun EpisodeBySeasonList(
                             ) {
                                 if (episode.hasFile) {
                                     Icon(
-                                        imageVector = Icons.Outlined.CheckCircle,
+                                        imageVector = MaterialSymbols.Outlined.Check_circle,
                                         contentDescription = "Downloaded",
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.successGreen
                                     )
                                 } else {
                                     Icon(
-                                        imageVector = Icons.Outlined.DoNotDisturbOn,
+                                        imageVector = MaterialSymbols.Outlined.Do_not_disturb_on,
                                         contentDescription = "Downloaded",
                                         modifier = Modifier.size(16.dp),
                                         tint = if (episode.airDate.hasDatePassed()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.warningYellow
@@ -183,7 +184,7 @@ fun EpisodeBySeasonList(
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Search,
+                                        imageVector = MaterialSymbols.OutlinedFilled.Search,
                                         contentDescription = "Search"
                                     )
                                 }

@@ -6,7 +6,7 @@ data class TorrentImpl(
     override val id: String = "",
     override val name: String?,
     override val addedDate: Long?,
-    override val status: Int?,
+    override val status: TorrentStatus?,
     override val totalSize: Long?,
     override val percentDone: Float?,
     override val isFinished: Boolean?,

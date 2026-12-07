@@ -10,8 +10,7 @@ sealed class SettingsEvent() {
 
     data class SaveRadarrSettings(
         val connectionAddress: String,
-        val apiKey: String,
-        val onDismiss: () -> Unit
+        val apiKey: String
     ) : SettingsEvent()
 
     object ResetRadarrStatus : SettingsEvent()
@@ -24,8 +23,7 @@ sealed class SettingsEvent() {
 
     data class SaveSonarrSettings(
         val connectionAddress: String,
-        val apiKey: String,
-        val onDismiss: () -> Unit
+        val apiKey: String
     ) : SettingsEvent()
 
     object ResetSonarrStatus : SettingsEvent()
@@ -41,8 +39,7 @@ sealed class SettingsEvent() {
         val selectedClient: TorrentClientOption,
         val connectionAddress: String,
         val username: String,
-        val password: String,
-        val onDismiss: () -> Unit
+        val password: String
     ) : SettingsEvent()
 
     object ResetDownloadsStatus : SettingsEvent()

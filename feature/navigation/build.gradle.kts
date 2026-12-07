@@ -13,6 +13,7 @@ kotlin {
             implementation(projects.api.common)
             implementation(projects.api.radarr)
             implementation(projects.api.sonarr)
+            implementation(projects.api.tmdb)
             implementation(projects.feature.downloads)
             implementation(projects.feature.home)
             implementation(projects.feature.imageViewer)

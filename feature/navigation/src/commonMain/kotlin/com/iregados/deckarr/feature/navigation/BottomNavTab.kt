@@ -1,12 +1,17 @@
 package com.iregados.deckarr.feature.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Tv
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Download
+import com.composables.icons.materialsymbols.outlined.Home
+import com.composables.icons.materialsymbols.outlined.Movie
+import com.composables.icons.materialsymbols.outlinedfilled.Download
+import com.composables.icons.materialsymbols.outlinedfilled.Home
+import com.composables.icons.materialsymbols.outlinedfilled.Movie
+
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
+import com.composables.icons.materialsymbols.outlined.Tv
+import com.composables.icons.materialsymbols.outlinedfilled.Tv
 import com.iregados.deckarr.feature.downloads.navigation.keys.DownloadsKey
 import com.iregados.deckarr.feature.home.navigation.keys.HomeKey
 import com.iregados.deckarr.feature.movies.movies.navigation.keys.MoviesKey
@@ -16,18 +21,21 @@ enum class BottomNavTab(
     val key: NavKey,
     val label: String,
     val icon: ImageVector,
+    val selectedIcon: ImageVector,
 ) {
-    HOME(HomeKey, "Home", Icons.Outlined.Home),
-    MOVIES(MoviesKey, "Movies", Icons.Outlined.Movie),
+    HOME(HomeKey, "Home", MaterialSymbols.Outlined.Home, MaterialSymbols.OutlinedFilled.Home),
+    MOVIES(MoviesKey, "Movies", MaterialSymbols.Outlined.Movie, MaterialSymbols.OutlinedFilled.Movie),
     SERIES(
         SeriesKey,
         "Series",
-        Icons.Outlined.Tv
+        MaterialSymbols.Outlined.Tv,
+        MaterialSymbols.OutlinedFilled.Tv
     ),
     DOWNLOADS(
         DownloadsKey,
         "Downloads",
-        Icons.Outlined.Download
+        MaterialSymbols.Outlined.Download,
+        MaterialSymbols.OutlinedFilled.Download
     );
 
     companion object {

@@ -1,13 +1,14 @@
 package com.iregados.deckarr.feature.home.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Storage
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +40,7 @@ fun FreeSpaceSection(
         Icon(
             modifier = Modifier
                 .size(18.dp),
-            imageVector = Icons.Outlined.Storage,
+            imageVector = MaterialSymbols.Outlined.Storage,
             contentDescription = "Free Space",
             tint = MaterialTheme.colorScheme.primary
         )

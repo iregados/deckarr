@@ -1,5 +1,9 @@
 package com.iregados.deckarr.feature.person
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
+import com.composables.icons.materialsymbols.outlined.Tv
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -112,10 +113,10 @@ fun PersonDetailScreen(
                                 items = movies,
                                 isLoading = uiState.isLoadingMovies,
                                 emptyMessage = "No movies available",
-                                emptyIcon = Icons.Outlined.Movie,
+                                emptyIcon = MaterialSymbols.Outlined.Movie,
                                 key = { it.tmdbId },
-                                onHeaderClick = { title ->
-                                    onMoviesListClick(movies, "${person.name} - $title")
+                                onHeaderClick = {
+                                    onMoviesListClick(movies, "${person.name} - Movies")
                                 },
                                 itemContent = { movie ->
                                     MovieCard(
@@ -134,10 +135,10 @@ fun PersonDetailScreen(
                                 items = series,
                                 isLoading = uiState.isLoadingSeries,
                                 emptyMessage = "No series available",
-                                emptyIcon = Icons.Outlined.Tv,
+                                emptyIcon = MaterialSymbols.Outlined.Tv,
                                 key = { item -> item.tvdbId.takeIf { it != 0L } ?: -item.tmdbId },
-                                onHeaderClick = { title ->
-                                    onSeriesListClick(series, "${person.name} - $title")
+                                onHeaderClick = {
+                                    onSeriesListClick(series, "${person.name} - Series")
                                 },
                                 itemContent = { item ->
                                     SeriesCard(

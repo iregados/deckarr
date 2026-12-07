@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class QBitTorrentTorrent(
-    val id: String = "",
+    @SerialName("hash") val id: String = "",
     val name: String?,
     @SerialName("added_on") val addedDate: Long?,
     val state: String?,
@@ -42,7 +42,7 @@ internal fun QBitTorrentTorrent.toTorrent() = TorrentImpl(
 
 internal fun mapQBitTorrentStatus(
     status: String?,
-): Int? {
+): TorrentStatus? {
     return when (status) {
         // null
         null -> null
@@ -65,7 +65,7 @@ internal fun mapQBitTorrentStatus(
         // Seeding
         "uploading", "stalledUP", "forcedUP" -> TorrentStatus.SEEDING
 
-        // Default to stopped for unknown states
-        else -> TorrentStatus.STOPPED
+        // Unknown states stay unknown instead of silently reporting a wrong status
+        else -> TorrentStatus.UNKNOWN
     }
 }

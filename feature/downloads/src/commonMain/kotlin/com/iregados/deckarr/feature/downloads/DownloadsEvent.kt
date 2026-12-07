@@ -15,6 +15,6 @@ sealed class DownloadsEvent() {
     ) : DownloadsEvent()
 
     data class SetSelectedTab(
-        val tab: DownloadsTabsItems,
+        val tab: DownloadsTab,
     ) : DownloadsEvent()
 }

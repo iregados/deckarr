@@ -7,7 +7,8 @@ import com.iregados.deckarr.api.sonarr.dto.SonarrRelease
 import com.iregados.deckarr.core.domain.SonarrRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.dto.ReleaseSortOption
-import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.util.SearchSeriesReleaseParams
+import com.iregados.deckarr.core.util.extension.emitError
+import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseParams
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,7 +42,6 @@ class SearchSeriesReleaseViewModel(
             _uiState.update {
                 it.copy(
                     isLoading = true,
-                    error = null,
                 )
             }
 
@@ -57,24 +57,37 @@ class SearchSeriesReleaseViewModel(
                     )
                 }
             }
-            val torrentReleases = result.getOrNull()
-                ?.filter { it.protocol == "torrent" }
 
-            _uiState.update { state ->
-                state.copy(
-                    isLoading = false,
-                    sonarrReleases = torrentReleases?.let {
-                        sortReleases(it, state.sortOption, state.sortAscending)
-                    },
-                    error = (result as? ApiResult.Error)?.message,
-                )
+            when (result) {
+                is ApiResult.Success -> {
+                    val torrentReleases = result.data.filter { it.protocol == "torrent" }
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = false,
+                            sonarrReleases = sortReleases(
+                                torrentReleases,
+                                state.sortOption,
+                                state.sortAscending,
+                            ),
+                        )
+                    }
+                }
+
+                is ApiResult.Error -> {
+                    _notificationFlow.emitError("Error while loading releases: ${result.message}")
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            sonarrReleases = null,
+                        )
+                    }
+                }
             }
         }
     }
 
-
     fun addRelease(
-        sonarrRelease: com.iregados.deckarr.api.sonarr.dto.SonarrRelease,
+        sonarrRelease: SonarrRelease,
     ) {
         viewModelScope.launch {
             _uiState.update {

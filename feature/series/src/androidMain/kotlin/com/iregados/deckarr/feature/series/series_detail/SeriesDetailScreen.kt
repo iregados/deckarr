@@ -1,5 +1,8 @@
 package com.iregados.deckarr.feature.series.series_detail
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Tv
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.SeriesCard
@@ -52,6 +54,7 @@ fun SeriesDetailScreen(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
+    onPeopleListClick: (people: List<TmdbCastMember>, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by seriesDetailViewModel.uiState.collectAsStateWithLifecycle()
@@ -133,6 +136,9 @@ fun SeriesDetailScreen(
                                 cast = uiState.cast.orEmpty(),
                                 isLoading = uiState.isLoadingCast,
                                 onPersonClick = onPersonClick,
+                                onHeaderClick = {
+                                    onPeopleListClick(uiState.cast.orEmpty(), "Cast")
+                                },
                             )
 
                             val similarSeries = uiState.similarSeries.orEmpty()
@@ -141,13 +147,13 @@ fun SeriesDetailScreen(
                                 items = similarSeries,
                                 isLoading = uiState.isLoadingSimilar,
                                 emptyMessage = "No similar series available",
-                                emptyIcon = Icons.Outlined.Tv,
+                                emptyIcon = MaterialSymbols.Outlined.Tv,
                                 key = { item -> item.tvdbId.takeIf { it != 0L } ?: -item.tmdbId },
-                                onHeaderClick = { title ->
+                                onHeaderClick = {
                                     navigateMainTo(
                                         SeriesListKey(
                                             series = similarSeries,
-                                            title = title,
+                                            title = "Similar Series",
                                         )
                                     )
                                 },

@@ -1,5 +1,11 @@
 package com.iregados.deckarr.feature.series.search_series_release
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Search_off
+import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
+import com.composables.icons.materialsymbols.outlinedfilled.Close
+import com.composables.icons.materialsymbols.outlinedfilled.Do_not_disturb_on
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,11 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DoNotDisturb
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,17 +30,24 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iregados.deckarr.api.sonarr.dto.SonarrRelease
+import com.iregados.deckarr.core.components.EmptyListPlaceholder
 import com.iregados.deckarr.core.components.ReleaseSortMenu
+import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormattedAge
-import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.util.SearchSeriesReleaseParams
+import com.iregados.deckarr.feature.series.search_series_release.components.DownloadSeriesReleaseDialog
+import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseParams
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -50,7 +60,7 @@ fun SearchSeriesRelease(
     popMainBackStack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
+    var releaseToDownload by remember { mutableStateOf<SonarrRelease?>(null) }
 
     Scaffold(
         topBar = {
@@ -61,7 +71,7 @@ fun SearchSeriesRelease(
                         onClick = { popMainBackStack() }
                     ) {
                         Icon(
-                            Icons.Default.Close,
+                            MaterialSymbols.OutlinedFilled.Close,
                             "Close"
                         )
                     }
@@ -76,7 +86,8 @@ fun SearchSeriesRelease(
                     }
                 },
             )
-        }
+        },
+        snackbarHost = { SmartSnackBar(viewModel.notificationFlow) }
     ) { paddingValues ->
         if (uiState.isLoading) {
             Box(
@@ -102,7 +113,7 @@ fun SearchSeriesRelease(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = uiState.error ?: "Error while loading releases",
+                    text = "Error while loading releases",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -111,6 +122,22 @@ fun SearchSeriesRelease(
         }
 
         uiState.sonarrReleases?.let { releases ->
+            if (releases.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyListPlaceholder(
+                        message = "No releases found",
+                        icon = MaterialSymbols.Outlined.Search_off,
+                    )
+                }
+                return@Scaffold
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -122,9 +149,7 @@ fun SearchSeriesRelease(
                             .fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(releases.size, key = { index ->
-                            releases[index].guid + releases[index].infoUrl
-                        }) { index ->
+                        items(releases, key = { it.guid + it.infoUrl }) { release ->
                             Column(
                                 modifier = Modifier
                                     .padding(horizontal = 16.dp)
@@ -132,9 +157,7 @@ fun SearchSeriesRelease(
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .clickable {
-                                        viewModel.addRelease(
-                                            sonarrRelease = releases[index],
-                                        )
+                                        releaseToDownload = release
                                     }
                                     .padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -142,7 +165,7 @@ fun SearchSeriesRelease(
                                 Text(
                                     modifier = Modifier
                                         .fillMaxWidth(),
-                                    text = releases[index].title,
+                                    text = release.title,
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Row(
@@ -150,19 +173,19 @@ fun SearchSeriesRelease(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (releases[index].approved) {
+                                    if (release.approved) {
                                         Icon(
                                             modifier = Modifier
                                                 .size(18.dp),
-                                            imageVector = Icons.Default.CheckCircle,
+                                            imageVector = MaterialSymbols.OutlinedFilled.Check_circle,
                                             contentDescription = "Approved",
-                                            tint = Color.Green.copy(green = .6f)
+                                            tint = MaterialTheme.colorScheme.successGreen
                                         )
                                     } else {
                                         Icon(
                                             modifier = Modifier
                                                 .size(18.dp),
-                                            imageVector = Icons.Default.DoNotDisturb,
+                                            imageVector = MaterialSymbols.OutlinedFilled.Do_not_disturb_on,
                                             contentDescription = "Deny",
                                             tint = MaterialTheme.colorScheme.error
                                         )
@@ -177,19 +200,19 @@ fun SearchSeriesRelease(
                                         ) {
                                             Text(
                                                 modifier = Modifier,
-                                                text = "Size: ${releases[index].size.toFormatedSize()}",
+                                                text = "Size: ${release.size.toFormatedSize()}",
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                             Text(
                                                 modifier = Modifier.weight(1f),
-                                                text = releases[index].indexer,
+                                                text = release.indexer,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 modifier = Modifier,
-                                                text = "Age: ${releases[index].ageMinutes.toFormattedAge()}",
+                                                text = "Age: ${release.ageMinutes.toFormattedAge()}",
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
@@ -199,25 +222,25 @@ fun SearchSeriesRelease(
                                         ) {
                                             Text(
                                                 modifier = Modifier,
-                                                text = releases[index].quality.quality.name,
+                                                text = release.quality.quality.name,
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                             Text(
                                                 modifier = Modifier
                                                     .weight(1f),
-                                                text = "Res.: " + (if (releases[index].quality.quality.resolution == 0L) "Unknown" else releases[index].quality.quality.resolution),
+                                                text = "Res.: " + (if (release.quality.quality.resolution == 0L) "Unknown" else release.quality.quality.resolution),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                             Text(
                                                 modifier = Modifier,
-                                                text = "S-${releases[index].seeders} / L-${releases[index].leechers}",
+                                                text = "S-${release.seeders} / L-${release.leechers}",
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
                                     }
                                 }
 
-                                if (uiState.grabbingReleasesIds.contains(releases[index].guid)) {
+                                if (uiState.grabbingReleasesIds.contains(release.guid)) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -227,7 +250,7 @@ fun SearchSeriesRelease(
                                         CircularProgressIndicator()
                                     }
                                 }
-                                if (uiState.grabbedReleasesIds.contains(releases[index].guid)) {
+                                if (uiState.grabbedReleasesIds.contains(release.guid)) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -241,7 +264,7 @@ fun SearchSeriesRelease(
                                         )
                                     }
                                 }
-                                if (uiState.errorWhileGrabbingReleasesIds.contains(releases[index].guid)) {
+                                if (uiState.errorWhileGrabbingReleasesIds.contains(release.guid)) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -261,5 +284,16 @@ fun SearchSeriesRelease(
                 }
             }
         }
+    }
+
+    releaseToDownload?.let { release ->
+        DownloadSeriesReleaseDialog(
+            release = release,
+            onConfirm = {
+                viewModel.addRelease(sonarrRelease = release)
+                releaseToDownload = null
+            },
+            onDismiss = { releaseToDownload = null }
+        )
     }
 }

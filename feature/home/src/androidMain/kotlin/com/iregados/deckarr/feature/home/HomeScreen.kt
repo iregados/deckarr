@@ -1,5 +1,9 @@
 package com.iregados.deckarr.feature.home
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
+import com.composables.icons.materialsymbols.outlined.Tv
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,9 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.api.sonarr.dto.Series
+import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.feature.home.components.HomeCategoryHeader
 import com.iregados.deckarr.feature.home.components.HomeMoviesSection
 import com.iregados.deckarr.feature.home.components.HomeSeriesSection
@@ -103,7 +105,7 @@ fun HomeScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp),
+            .padding(bottom = LocalNavigationBarInset.current + 16.dp),
     ) {
         if (isAnyLoading) {
             LinearProgressIndicator(
@@ -164,7 +166,7 @@ fun HomeScreen(
         if (!radarr.needsConfiguration) {
             HomeCategoryHeader(
                 title = "Movies",
-                icon = Icons.Outlined.Movie,
+                icon = MaterialSymbols.Outlined.Movie,
             )
 
             HomeMoviesSection(
@@ -189,7 +191,7 @@ fun HomeScreen(
         if (!sonarr.needsConfiguration) {
             HomeCategoryHeader(
                 title = "Series",
-                icon = Icons.Outlined.Tv,
+                icon = MaterialSymbols.Outlined.Tv,
             )
 
             HomeSeriesSection(

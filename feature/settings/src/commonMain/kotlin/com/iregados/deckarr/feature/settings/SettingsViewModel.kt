@@ -61,13 +61,15 @@ class SettingsViewModel(
     )
     val notificationFlow = _notificationFlow.asSharedFlow()
 
-    private var job: Job? = null
+    private var radarrTestJob: Job? = null
+    private var sonarrTestJob: Job? = null
+    private var downloadsTestJob: Job? = null
 
     fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.TestRadarrConnection -> {
-                job?.cancel()
-                job = viewModelScope.launch {
+                radarrTestJob?.cancel()
+                radarrTestJob = viewModelScope.launch {
                     _uiState.update {
                         it.copy(
                             radarrSettingsState = it.radarrSettingsState.copy(
@@ -105,29 +107,30 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             radarrSettingsState = it.radarrSettingsState.copy(
-                                isEnabled = false
+                                isEnabled = false,
+                                isSaved = true
                             )
                         )
                     }
-                    event.onDismiss()
                 }
             }
 
             SettingsEvent.ResetRadarrStatus -> {
-                job?.cancel()
+                radarrTestJob?.cancel()
                 _uiState.update {
                     it.copy(
                         radarrSettingsState = it.radarrSettingsState.copy(
                             isTesting = false,
-                            isEnabled = false
+                            isEnabled = false,
+                            isSaved = false
                         )
                     )
                 }
             }
 
             is SettingsEvent.TestSonarrConnection -> {
-                job?.cancel()
-                job = viewModelScope.launch {
+                sonarrTestJob?.cancel()
+                sonarrTestJob = viewModelScope.launch {
                     _uiState.update {
                         it.copy(
                             sonarrSettingsState = it.sonarrSettingsState.copy(
@@ -166,29 +169,30 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             sonarrSettingsState = it.sonarrSettingsState.copy(
-                                isEnabled = false
+                                isEnabled = false,
+                                isSaved = true
                             )
                         )
                     }
-                    event.onDismiss()
                 }
             }
 
             SettingsEvent.ResetSonarrStatus -> {
-                job?.cancel()
+                sonarrTestJob?.cancel()
                 _uiState.update {
                     it.copy(
                         sonarrSettingsState = it.sonarrSettingsState.copy(
                             isTesting = false,
-                            isEnabled = false
+                            isEnabled = false,
+                            isSaved = false
                         )
                     )
                 }
             }
 
             is SettingsEvent.TestDownloadsConnection -> {
-                job?.cancel()
-                job = viewModelScope.launch {
+                downloadsTestJob?.cancel()
+                downloadsTestJob = viewModelScope.launch {
                     _uiState.update {
                         it.copy(
                             downloadsSettingsState = it.downloadsSettingsState.copy(
@@ -231,21 +235,22 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             downloadsSettingsState = it.downloadsSettingsState.copy(
-                                isEnabled = false
+                                isEnabled = false,
+                                isSaved = true
                             )
                         )
                     }
-                    event.onDismiss()
                 }
             }
 
             SettingsEvent.ResetDownloadsStatus -> {
-                job?.cancel()
+                downloadsTestJob?.cancel()
                 _uiState.update {
                     it.copy(
                         downloadsSettingsState = it.downloadsSettingsState.copy(
                             isTesting = false,
-                            isEnabled = false
+                            isEnabled = false,
+                            isSaved = false
                         )
                     )
                 }

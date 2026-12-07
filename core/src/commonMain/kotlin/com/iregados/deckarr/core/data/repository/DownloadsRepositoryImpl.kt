@@ -1,7 +1,9 @@
 package com.iregados.deckarr.core.data.repository
 
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.dto.TorrentActivityResponseImpl
 import com.iregados.deckarr.api.common.dto.TorrentInitialDataImpl
+import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.api.common.interfaces.TorrentClientApi
 import com.iregados.deckarr.api.common.util.map
 import com.iregados.deckarr.core.data.ApiClientProvider
@@ -35,9 +37,14 @@ class DownloadsRepositoryImpl(
     )
     override val notificationFlow = _notificationFlow.asSharedFlow()
 
+    private val _mutatingIds = MutableStateFlow<Set<String>>(emptySet())
+    private val _mutationVersion = MutableStateFlow(0L)
+
     init {
         scope.launch {
             clientProvider.clientFlow.filterNotNull().collectLatest { api ->
+                _mutatingIds.value = emptySet()
+                _mutationVersion.update { it + 1 }
                 if (api.config.host.isEmpty()) {
                     _dataState.update {
                         DownloadsDataState(
@@ -69,16 +76,33 @@ class DownloadsRepositoryImpl(
             _dataState.update { it.copy(isLoading = true, error = null) }
         }
 
+        val startedVersion = _mutationVersion.value
         val result = getTorrentsAndStats()
         val data = result.getOrNull()
 
-        _dataState.update { state ->
-            state.copy(
-                isLoading = false,
-                torrents = data?.torrentList ?: state.torrents,
-                stats = data?.torrentSessionStats ?: state.stats,
-                error = (result as? ApiResult.Error)?.message
-            )
+        if (_mutationVersion.value == startedVersion) {
+            val mutating = _mutatingIds.value
+            _dataState.update { state ->
+                val incoming = data?.torrentList
+                val torrents = when {
+                    incoming == null -> state.torrents
+                    mutating.isEmpty() || state.torrents == null -> incoming
+                    else -> {
+                        val currentById = state.torrents.associateBy { it.id }
+                        incoming
+                            .mapNotNull { if (it.id in mutating) currentById[it.id] else it }
+                            .sortedByDescending { it.addedDate }
+                    }
+                }
+                state.copy(
+                    isLoading = false,
+                    torrents = torrents,
+                    stats = data?.torrentSessionStats ?: state.stats,
+                    error = (result as? ApiResult.Error)?.message
+                )
+            }
+        } else {
+            _dataState.update { it.copy(isLoading = false) }
         }
 
         val error = result as? ApiResult.Error
@@ -97,14 +121,29 @@ class DownloadsRepositoryImpl(
             return ApiResult.Success(false)
         }
 
+        val startedVersion = _mutationVersion.value
         val result = getTorrentsUpdate()
         val update = result.getOrNull() ?: return when (result) {
             is ApiResult.Success -> ApiResult.Success(false)
             is ApiResult.Error -> result
         }
 
+        if (_mutationVersion.value != startedVersion) {
+            return ApiResult.Success(false)
+        }
+
+        val mutating = _mutatingIds.value
+        val filteredUpdate = if (mutating.isEmpty()) {
+            update
+        } else {
+            TorrentActivityResponseImpl(
+                torrents = update.torrents.filterNot { it.id in mutating },
+                removed = update.removed.filterNot { it in mutating },
+            )
+        }
+
         _dataState.update { state ->
-            state.copy(torrents = state.torrents?.mergeTorrents(update))
+            state.copy(torrents = state.torrents?.mergeTorrents(filteredUpdate))
         }
         return ApiResult.Success(true)
     }
@@ -138,24 +177,59 @@ class DownloadsRepositoryImpl(
     override suspend fun getTorrentsUpdate() =
         clientProvider.withClient { it.getTorrentListRecentlyActive() }
 
-    override suspend fun stopTorrent(ids: List<String>) =
+    override suspend fun stopTorrent(ids: List<String>) = applyTorrentUpdate(ids) {
         clientProvider.withClient { it.stopTorrent(ids) }
+    }
 
-    override suspend fun resumeTorrent(ids: List<String>) =
+    override suspend fun resumeTorrent(ids: List<String>) = applyTorrentUpdate(ids) {
         clientProvider.withClient { it.resumeTorrent(ids) }
+    }
 
     override suspend fun removeTorrent(
         ids: List<String>,
         deleteLocalData: Boolean
     ): ApiResult<Boolean> {
-        val result = clientProvider.withClient { it.removeTorrent(ids, deleteLocalData) }
-        if (result is ApiResult.Success && result.data) {
-            _dataState.update { state ->
-                state.copy(
-                    torrents = state.torrents?.filterNot { it.id in ids }
-                )
+        _mutatingIds.update { it + ids }
+        return try {
+            val result = clientProvider.withClient { it.removeTorrent(ids, deleteLocalData) }
+            if (result is ApiResult.Success && result.data) {
+                _mutationVersion.update { it + 1 }
+                _dataState.update { state ->
+                    state.copy(torrents = state.torrents?.filterNot { it.id in ids })
+                }
             }
+            result
+        } finally {
+            _mutatingIds.update { it - ids.toSet() }
         }
-        return result
+    }
+
+    private suspend fun applyTorrentUpdate(
+        ids: List<String>,
+        action: suspend () -> ApiResult<List<Torrent>>,
+    ): ApiResult<Boolean> {
+        _mutatingIds.update { it + ids }
+        return try {
+            when (val result = action()) {
+                is ApiResult.Success -> {
+                    _mutationVersion.update { it + 1 }
+                    _dataState.update { state ->
+                        state.copy(
+                            torrents = state.torrents?.mergeTorrents(
+                                TorrentActivityResponseImpl(
+                                    torrents = result.data,
+                                    removed = emptyList(),
+                                )
+                            )
+                        )
+                    }
+                    ApiResult.Success(true)
+                }
+
+                is ApiResult.Error -> result
+            }
+        } finally {
+            _mutatingIds.update { it - ids.toSet() }
+        }
     }
 }

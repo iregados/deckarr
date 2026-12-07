@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +36,13 @@ fun RadarrConfigurationComponent(
     settingsViewModel: SettingsViewModel
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.radarrSettingsState.isSaved) {
+        if (uiState.radarrSettingsState.isSaved) {
+            settingsViewModel.onEvent(SettingsEvent.ResetRadarrStatus)
+            onDismiss()
+        }
+    }
 
     var connectionAddress by rememberSaveable(uiState.radarrSettingsState.connectionAddress) {
         mutableStateOf(
@@ -103,8 +111,7 @@ fun RadarrConfigurationComponent(
                         settingsViewModel.onEvent(
                             SettingsEvent.SaveRadarrSettings(
                                 connectionAddress = connectionAddress,
-                                apiKey = apiKey,
-                                onDismiss = onDismiss
+                                apiKey = apiKey
                             )
                         )
                     } else {

@@ -32,7 +32,9 @@ import com.iregados.deckarr.feature.navigation.rememberNavigationState
 import com.iregados.deckarr.feature.navigation.rememberNavigator
 import com.iregados.deckarr.feature.navigation.toEntries
 import com.iregados.deckarr.feature.person.navigation.keys.PersonDetailKey
+import com.iregados.deckarr.feature.person.navigation.keys.PersonListKey
 import com.iregados.deckarr.feature.person.navigation.personDetailEntry
+import com.iregados.deckarr.feature.person.navigation.personListEntry
 import com.iregados.deckarr.feature.search.navigation.searchEntry
 import com.iregados.deckarr.feature.series.search_series_release.navigation.searchSeriesReleaseEntry
 import com.iregados.deckarr.feature.series.series.navigation.seriesEntry
@@ -110,6 +112,9 @@ fun MainNavigationRoot(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
+                onPeopleListClick = { people, title ->
+                    navigator.navigate(PersonListKey(people = people, title = title))
+                },
                 onPosterClick = { imageUrl, contentDescription, aspectRatio ->
                     navigator.navigate(
                         ImageViewerKey(
@@ -125,6 +130,9 @@ fun MainNavigationRoot(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
+                onPeopleListClick = { people, title ->
+                    navigator.navigate(PersonListKey(people = people, title = title))
+                },
                 onPosterClick = { imageUrl, contentDescription, aspectRatio ->
                     navigator.navigate(
                         ImageViewerKey(
@@ -167,6 +175,11 @@ fun MainNavigationRoot(
                         )
                     )
                 },
+            )
+
+            personListEntry(
+                popMainBackStack = { navigator.goBack() },
+                navigateMainTo = { navigator.navigate(it) },
             )
 
             searchMovieReleaseEntry(popMainBackStack = { navigator.goBack() })

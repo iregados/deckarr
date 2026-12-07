@@ -1,6 +1,14 @@
 package com.iregados.deckarr.feature.downloads.components
 
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Arrow_drop_down
+import com.composables.icons.materialsymbols.outlinedfilled.Arrow_drop_up
+import com.composables.icons.materialsymbols.outlinedfilled.Delete
+import com.composables.icons.materialsymbols.outlinedfilled.Pause
+import com.composables.icons.materialsymbols.outlinedfilled.Play_arrow
+
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,8 +41,6 @@ import com.iregados.deckarr.core.util.extension.toEtaString
 import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormatedSpeed
 import com.iregados.deckarr.core.util.extension.toFormatedStatus
-import com.iregados.deckarr.feature.downloads.DownloadsEvent
-import com.iregados.deckarr.feature.downloads.DownloadsViewModel
 
 @Composable
 fun TorrentItem(
@@ -48,12 +48,14 @@ fun TorrentItem(
     isExpanded: Boolean,
     isUpdating: Boolean,
     onExpand: () -> Unit,
-    onRemoveTorrent: (id: String) -> Unit,
-    downloadsViewModel: DownloadsViewModel
+    onResumeTorrent: (torrent: Torrent) -> Unit,
+    onStopTorrent: (torrent: Torrent) -> Unit,
+    onRemoveTorrent: (torrent: Torrent) -> Unit
 ) {
     val statusColor = when (torrent.status) {
-        TorrentStatus.DOWNLOADING -> MaterialTheme.colorScheme.primary
+        TorrentStatus.DOWNLOADING,
         TorrentStatus.SEEDING -> MaterialTheme.colorScheme.primary
+
         TorrentStatus.STOPPED -> MaterialTheme.colorScheme.error
 
         TorrentStatus.QUEUED_TO_DOWNLOAD,
@@ -61,7 +63,8 @@ fun TorrentItem(
         TorrentStatus.QUEUED_TO_VERIFY_LOCAL_DATA,
         TorrentStatus.VERIFYING_LOCAL_DATA -> MaterialTheme.colorScheme.warningYellow
 
-        else -> MaterialTheme.colorScheme.error
+        TorrentStatus.UNKNOWN,
+        null -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Column(
@@ -168,7 +171,7 @@ fun TorrentItem(
             torrent.rateDownload?.let {
                 if (it != 0) {
                     Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
+                        imageVector = MaterialSymbols.OutlinedFilled.Arrow_drop_down,
                         contentDescription = "Download",
                     )
                     Text(
@@ -183,7 +186,7 @@ fun TorrentItem(
             torrent.rateUpload?.let {
                 if (it != 0) {
                     Icon(
-                        imageVector = Icons.Default.ArrowDropUp,
+                        imageVector = MaterialSymbols.OutlinedFilled.Arrow_drop_up,
                         contentDescription = "Upload",
                     )
                     Text(
@@ -207,48 +210,40 @@ fun TorrentItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (torrent.status == TorrentStatus.STOPPED) {
-                    OutlinedButton(
-                        modifier = Modifier
-                            .height(48.dp)
-                            .width(80.dp),
-                        onClick = {
-                            if (!isUpdating) {
-                                downloadsViewModel.onEvent(
-                                    DownloadsEvent.SetResumeTorrent(torrent.id)
-                                )
-                            }
-                        }
-                    ) {
+                val isStopped = torrent.status == TorrentStatus.STOPPED
+                OutlinedButton(
+                    modifier = Modifier
+                        .height(48.dp)
+                        .width(80.dp),
+                    onClick = {
                         if (!isUpdating) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Play"
-                            )
-                        } else {
-                            CircularProgressIndicator()
+                            if (isStopped) {
+                                onResumeTorrent(torrent)
+                            } else {
+                                onStopTorrent(torrent)
+                            }
                         }
                     }
-                } else {
-                    OutlinedButton(
-                        modifier = Modifier
-                            .height(48.dp)
-                            .width(80.dp),
-                        onClick = {
-                            if (!isUpdating) {
-                                downloadsViewModel.onEvent(
-                                    DownloadsEvent.SetStopTorrent(torrent.id)
-                                )
-                            }
-                        }
-                    ) {
-                        if (!isUpdating) {
-                            Icon(
-                                imageVector = Icons.Default.Pause,
+                ) {
+                    Crossfade(
+                        targetState = if (isUpdating) null else isStopped,
+                        label = "TorrentActionButtonContent"
+                    ) { stoppedState ->
+                        when (stoppedState) {
+                            null -> CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
+                            )
+
+                            true -> Icon(
+                                imageVector = MaterialSymbols.OutlinedFilled.Play_arrow,
+                                contentDescription = "Play"
+                            )
+
+                            false -> Icon(
+                                imageVector = MaterialSymbols.OutlinedFilled.Pause,
                                 contentDescription = "Pause"
                             )
-                        } else {
-                            CircularProgressIndicator()
                         }
                     }
                 }
@@ -257,11 +252,11 @@ fun TorrentItem(
                         .height(48.dp)
                         .width(80.dp),
                     onClick = {
-                        onRemoveTorrent(torrent.id)
+                        onRemoveTorrent(torrent)
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = MaterialSymbols.OutlinedFilled.Delete,
                         contentDescription = "Remove",
                         tint = MaterialTheme.colorScheme.error
                     )

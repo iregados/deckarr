@@ -9,8 +9,8 @@ import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
+import com.iregados.deckarr.feature.series.series_detail.utils.loadEpisodesWhenReady
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 class SeriesDetailViewModel(
     private val sonarrRepository: SonarrRepository,
@@ -63,10 +62,10 @@ class SeriesDetailViewModel(
             val seriesDetailResult = seriesDetailDeferred.await()
             val resolvedSeries = seriesDetailResult.getOrNull()
             val resolvedTmdbId = resolvedSeries?.tmdbId?.takeIf { it != 0L } ?: seriesKey.tmdbId
-            if (resolvedTmdbId != 0L) {
-                loadSimilarSeries(resolvedTmdbId)
-                loadCast(resolvedTmdbId)
-            }
+            val similarSeriesDeferred =
+                resolvedTmdbId.takeIf { it != 0L }?.let { async { loadSimilarSeries(it) } }
+            val castDeferred =
+                resolvedTmdbId.takeIf { it != 0L }?.let { async { loadCast(it) } }
             val episodesResult = resolvedSeries?.id?.let { sonarrId ->
                 sonarrRepository.getEpisodesBySonarrId(sonarrId)
             }
@@ -95,6 +94,9 @@ class SeriesDetailViewModel(
                 )
             }
 
+            similarSeriesDeferred?.await()
+            castDeferred?.await()
+
             val error = (seriesDetailResult as? ApiResult.Error)
                 ?: (episodesResult as? ApiResult.Error)
                 ?: (qualityProfilesResult as? ApiResult.Error)
@@ -106,35 +108,31 @@ class SeriesDetailViewModel(
         }
     }
 
-    private fun loadSimilarSeries(tmdbId: Long) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingSimilar = true) }
-            val result = tmdbRepository.getSimilarSeries(tmdbId)
-            _uiState.update {
-                it.copy(
-                    isLoadingSimilar = false,
-                    similarSeries = result.getOrNull(),
-                )
-            }
-            if (result is ApiResult.Error) {
-                _notificationFlow.emitError("Error loading similar series: ${result.message}")
-            }
+    private suspend fun loadSimilarSeries(tmdbId: Long) {
+        _uiState.update { it.copy(isLoadingSimilar = true) }
+        val result = tmdbRepository.getSimilarSeries(tmdbId)
+        _uiState.update {
+            it.copy(
+                isLoadingSimilar = false,
+                similarSeries = result.getOrNull(),
+            )
+        }
+        if (result is ApiResult.Error) {
+            _notificationFlow.emitError("Error loading similar series: ${result.message}")
         }
     }
 
-    private fun loadCast(tmdbId: Long) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingCast = true) }
-            val result = tmdbRepository.getSeriesCast(tmdbId)
-            _uiState.update {
-                it.copy(
-                    isLoadingCast = false,
-                    cast = result.getOrNull(),
-                )
-            }
-            if (result is ApiResult.Error) {
-                _notificationFlow.emitError("Error loading cast: ${result.message}")
-            }
+    private suspend fun loadCast(tmdbId: Long) {
+        _uiState.update { it.copy(isLoadingCast = true) }
+        val result = tmdbRepository.getSeriesCast(tmdbId)
+        _uiState.update {
+            it.copy(
+                isLoadingCast = false,
+                cast = result.getOrNull(),
+            )
+        }
+        if (result is ApiResult.Error) {
+            _notificationFlow.emitError("Error loading cast: ${result.message}")
         }
     }
 
@@ -184,9 +182,8 @@ class SeriesDetailViewModel(
             ) {
                 is ApiResult.Success -> {
                     val newSeries = result.data
-                    delay(500.milliseconds)
                     val episodesResult = newSeries.id
-                        ?.let { sonarrRepository.getEpisodesBySonarrId(it) }
+                        ?.let { sonarrRepository.loadEpisodesWhenReady(it) }
 
                     _uiState.update {
                         it.copy(
