@@ -1,10 +1,10 @@
 package com.iregados.deckarr.feature.navigation
 
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Download
+import com.composables.icons.materialsymbols.outlined.Download_2
 import com.composables.icons.materialsymbols.outlined.Home
 import com.composables.icons.materialsymbols.outlined.Movie
-import com.composables.icons.materialsymbols.outlinedfilled.Download
+import com.composables.icons.materialsymbols.outlinedfilled.Download_2
 import com.composables.icons.materialsymbols.outlinedfilled.Home
 import com.composables.icons.materialsymbols.outlinedfilled.Movie
 
@@ -34,8 +34,8 @@ enum class BottomNavTab(
     DOWNLOADS(
         DownloadsKey,
         "Downloads",
-        MaterialSymbols.Outlined.Download,
-        MaterialSymbols.OutlinedFilled.Download
+        MaterialSymbols.Outlined.Download_2,
+        MaterialSymbols.OutlinedFilled.Download_2
     );
 
     companion object {

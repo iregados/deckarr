@@ -35,7 +35,8 @@ fun DownloadsPager(
     uiState: DownloadsState,
     modifier: Modifier = Modifier,
     downloadsViewModel: DownloadsViewModel,
-    onRemoveTorrent: (torrent: Torrent) -> Unit
+    onRemoveTorrent: (torrent: Torrent) -> Unit,
+    onShowTrackers: (torrent: Torrent) -> Unit
 ) {
     var expandedTorrentId by remember { mutableStateOf<String?>(null) }
 
@@ -129,6 +130,9 @@ fun DownloadsPager(
                             },
                             onRemoveTorrent = { torrent ->
                                 onRemoveTorrent(torrent)
+                            },
+                            onShowTrackers = { torrent ->
+                                onShowTrackers(torrent)
                             }
                         )
                         if (index < torrentList.lastIndex) {

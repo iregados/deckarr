@@ -25,6 +25,8 @@ internal data class TorrentByIdsRequest(
             "uploadedEver",
             "downloadedEver",
             "eta",
+            "trackers",
+            "trackerStats",
         )
     )
 }

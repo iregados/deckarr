@@ -1,5 +1,6 @@
 package com.iregados.deckarr.api.transmission.methods
 
+import com.iregados.deckarr.api.common.ApiError
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.common.dto.TorrentStatus
 import com.iregados.deckarr.api.common.interfaces.Torrent
@@ -11,9 +12,8 @@ import kotlinx.serialization.json.JsonObject
 suspend fun TransmissionApi.internalStopTorrent(ids: List<String>): ApiResult<List<Torrent>> {
     if (ids.isEmpty()) return ApiResult.Success(emptyList())
 
-    val intIds = ids.map {
-        it.toIntOrNull() ?: return ApiResult.Error("Invalid torrent id: $it")
-    }
+    val intIds = ids.mapNotNull { it.toIntOrNull() }
+    if (intIds.size != ids.size) return ApiResult.Error(ApiError.NotFound())
     val request = TorrentStopRequest(
         arguments = TorrentStopRequest.Arguments(intIds)
     )

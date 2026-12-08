@@ -39,7 +39,7 @@ class QBitTorrentApi(
     private var password: String,
     private var basePath: String
 ) : TorrentClientApi {
-    private val log = Logger(
+    internal val log = Logger(
         config = loggerConfigInit(
             platformLogWriter(NoTagFormatter)
         ),
@@ -97,7 +97,6 @@ class QBitTorrentApi(
     internal suspend inline fun <reified T> apiGet(
         path: String,
         parameters: Map<String, String> = emptyMap(),
-        retry: Boolean = true,
     ): ApiResult<T> {
         var attempt = 0
 
@@ -107,18 +106,16 @@ class QBitTorrentApi(
                     parameters.forEach { (key, value) -> parameter(key, value) }
                 }
 
-                if (response.status.value == 403 && retry && attempt == 0) {
+                if (response.status.value == 403 && attempt == 0) {
                     if (!login()) {
-                        return ApiResult.Error(ApiError.Unauthorized("Login error"))
+                        return ApiResult.Error(ApiError.Unauthorized())
                     }
                     attempt++
                     continue
                 }
 
                 if (response.status.value != 200) {
-                    return ApiResult.Error(
-                        ApiError.Server(response.status.value, response.status.description)
-                    )
+                    return ApiResult.Error(response.status.toApiError())
                 }
 
                 return ApiResult.Success(response.body())
@@ -135,7 +132,6 @@ class QBitTorrentApi(
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req,
-        retry: Boolean = true,
     ): ApiResult<Res> {
         var attempt = 0
 
@@ -156,18 +152,16 @@ class QBitTorrentApi(
                     }
                 }
 
-                if (response.status.value == 403 && retry && attempt == 0) {
+                if (response.status.value == 403 && attempt == 0) {
                     if (!login()) {
-                        return ApiResult.Error(ApiError.Unauthorized("Login error"))
+                        return ApiResult.Error(ApiError.Unauthorized())
                     }
                     attempt++
                     continue
                 }
 
                 if (response.status.value != 200) {
-                    return ApiResult.Error(
-                        ApiError.Server(response.status.value, response.status.description)
-                    )
+                    return ApiResult.Error(response.status.toApiError())
                 }
 
                 return ApiResult.Success(response.body())

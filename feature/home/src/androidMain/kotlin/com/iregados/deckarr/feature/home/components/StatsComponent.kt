@@ -1,7 +1,7 @@
 package com.iregados.deckarr.feature.home.components
 
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Download
+import com.composables.icons.materialsymbols.outlined.Download_2
 import com.composables.icons.materialsymbols.outlined.Movie
 import com.composables.icons.materialsymbols.outlined.Query_stats
 import com.composables.icons.materialsymbols.outlined.Tv
@@ -78,7 +78,7 @@ fun StatsComponent(
             if (!downloadsState.needsConfiguration) {
                 StatsSection(
                     title = "Downloads",
-                    icon = MaterialSymbols.Outlined.Download,
+                    icon = MaterialSymbols.Outlined.Download_2,
                     rows = listOf(
                         "Torrents" to (downloadsState.torrents?.size?.toString() ?: "0"),
                         "Ratio" to (downloadsState.stats?.globalRatio?.round(2)?.toString() ?: "-"),

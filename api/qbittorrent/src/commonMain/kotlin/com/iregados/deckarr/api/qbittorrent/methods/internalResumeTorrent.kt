@@ -18,7 +18,7 @@ suspend fun QBitTorrentApi.internalResumeTorrent(
 
     // qBittorrent 4.x has no torrents/start, only torrents/resume
     val finalResponse =
-        if (response is ApiResult.Error && (response.error as? ApiError.Server)?.code == 404) {
+        if (response is ApiResult.Error && response.error is ApiError.NotFound) {
             apiPost<Map<String, String>, String>("/api/v2/torrents/resume", body)
         } else {
             response

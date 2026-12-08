@@ -2,6 +2,7 @@ package com.iregados.deckarr.api.qbittorrent.dto
 
 import com.iregados.deckarr.api.common.dto.TorrentImpl
 import com.iregados.deckarr.api.common.dto.TorrentStatus
+import com.iregados.deckarr.api.common.util.normalizeEta
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -31,10 +32,9 @@ internal fun QBitTorrentTorrent.toTorrent() = TorrentImpl(
     rateUpload = rateUpload,
     uploadedEver = uploadedEver,
     downloadedEver = downloadedEver,
-    eta = if (eta != null && eta >= 8640000) -1 else eta,
-    isFinished = percentDone?.let { it == 1f },
+    eta = eta.normalizeEta(),
+    isFinished = percentDone == 1f,
     isStalled = when (state) {
-        null -> null
         "stalledDL", "stalledUP" -> true
         else -> false
     }
@@ -42,10 +42,10 @@ internal fun QBitTorrentTorrent.toTorrent() = TorrentImpl(
 
 internal fun mapQBitTorrentStatus(
     status: String?,
-): TorrentStatus? {
+): TorrentStatus {
     return when (status) {
-        // null
-        null -> null
+        // The engine did not report a state, so nothing better than "unknown" can be claimed
+        null -> TorrentStatus.UNKNOWN
 
         // Stopped / Paused
         "stoppedUP", "stoppedDL", "pausedUP", "pausedDL", "error", "missingFiles" -> TorrentStatus.STOPPED

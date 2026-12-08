@@ -16,4 +16,5 @@ data class TorrentImpl(
     override val uploadedEver: Long?,
     override val downloadedEver: Long?,
     override val eta: Int?,
+    override val trackers: List<TorrentTracker>? = null,
 ) : Torrent

@@ -38,6 +38,7 @@ import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.util.extension.toFormatedSpeed
 import com.iregados.deckarr.feature.downloads.components.DownloadsPager
 import com.iregados.deckarr.feature.downloads.components.RemoveTorrentDialog
+import com.iregados.deckarr.feature.downloads.components.TrackersDialog
 import org.koin.compose.viewmodel.koinViewModel
 
 
@@ -48,6 +49,7 @@ fun DownloadsScreen(
     val uiState by downloadsViewModel.uiState.collectAsStateWithLifecycle()
 
     var torrentToRemove by remember { mutableStateOf<Torrent?>(null) }
+    var torrentWithTrackers by remember { mutableStateOf<Torrent?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -174,6 +176,9 @@ fun DownloadsScreen(
                 downloadsViewModel = downloadsViewModel,
                 onRemoveTorrent = { torrent ->
                     torrentToRemove = torrent
+                },
+                onShowTrackers = { torrent ->
+                    torrentWithTrackers = torrent
                 }
             )
         }
@@ -197,6 +202,12 @@ fun DownloadsScreen(
             }
         },
         onDismiss = { torrentToRemove = null }
+    )
+
+    TrackersDialog(
+        showDialog = torrentWithTrackers != null,
+        trackers = torrentWithTrackers?.trackers.orEmpty(),
+        onDismiss = { torrentWithTrackers = null }
     )
 }
 

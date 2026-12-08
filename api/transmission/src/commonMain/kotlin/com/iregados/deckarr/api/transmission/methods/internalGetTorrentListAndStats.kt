@@ -18,7 +18,10 @@ suspend fun TransmissionApi.internalGetTorrentListAndStats(): ApiResult<TorrentI
         rpcCall<SessionStatsRequest, SessionStatsResponse>(SessionStatsRequest())
     val stats = when (statsResponse) {
         is ApiResult.Success -> statsResponse.data.arguments.toTorrentSessionStats()
-        is ApiResult.Error -> return ApiResult.Error(statsResponse.message)
+        is ApiResult.Error -> {
+            log.w("Failed to load session stats: ${statsResponse.message}")
+            null
+        }
     }
 
     return ApiResult.Success(

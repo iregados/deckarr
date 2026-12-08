@@ -2,7 +2,9 @@ package com.iregados.deckarr.api.transmission.dto
 
 import com.iregados.deckarr.api.common.dto.TorrentImpl
 import com.iregados.deckarr.api.common.dto.TorrentStatus
+import com.iregados.deckarr.api.common.dto.TorrentTracker
 import com.iregados.deckarr.api.common.interfaces.Torrent
+import com.iregados.deckarr.api.common.util.normalizeEta
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -21,6 +23,7 @@ data class TransmissionTorrent(
     @SerialName("uploaded-ever") override val uploadedEver: Long? = null,
     @SerialName("downloaded-ever") override val downloadedEver: Long? = null,
     override val eta: Int? = null,
+    override val trackers: List<TorrentTracker>? = null,
 ) : Torrent
 
 internal fun TransmissionTorrent.toTorrent() = TorrentImpl(
@@ -34,8 +37,8 @@ internal fun TransmissionTorrent.toTorrent() = TorrentImpl(
     rateUpload = rateUpload,
     uploadedEver = uploadedEver,
     downloadedEver = downloadedEver,
-    // Transmission: -1 = not available (∞), -2 = unknown
-    eta = if (eta == -2) null else eta,
+    eta = eta.normalizeEta(),
     isFinished = isFinished ?: (percentDone == 1f),
-    isStalled = isStalled ?: false
+    isStalled = isStalled ?: false,
+    trackers = trackers
 )

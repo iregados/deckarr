@@ -1,6 +1,7 @@
 package com.iregados.deckarr.api.common.interfaces
 
 import com.iregados.deckarr.api.common.dto.TorrentStatus
+import com.iregados.deckarr.api.common.dto.TorrentTracker
 
 interface Torrent {
     val id: String
@@ -16,4 +17,5 @@ interface Torrent {
     val uploadedEver: Long?
     val downloadedEver: Long?
     val eta: Int?
+    val trackers: List<TorrentTracker>?
 }

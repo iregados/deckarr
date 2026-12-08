@@ -16,7 +16,10 @@ internal suspend fun QBitTorrentApi.internalGetTorrentsByIds(
             mapOf("hashes" to hashes)
         )
     ) {
-        is ApiResult.Success -> ApiResult.Success(response.data.map { it.toTorrent() })
+        is ApiResult.Success -> ApiResult.Success(
+            attachTrackers(response.data.map { it.toTorrent() })
+        )
+
         is ApiResult.Error -> response
     }
 }

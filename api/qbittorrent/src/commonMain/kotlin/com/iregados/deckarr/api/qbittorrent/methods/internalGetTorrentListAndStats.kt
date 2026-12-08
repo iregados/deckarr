@@ -2,7 +2,6 @@ package com.iregados.deckarr.api.qbittorrent.methods
 
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.common.dto.TorrentInitialDataImpl
-import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.api.common.interfaces.TorrentInitialData
 import com.iregados.deckarr.api.qbittorrent.QBitTorrentApi
 import com.iregados.deckarr.api.qbittorrent.dto.internal.QBitTorrentMainDataResponse
@@ -17,13 +16,13 @@ suspend fun QBitTorrentApi.internalGetTorrentListAndStats(): ApiResult<TorrentIn
     return when (response) {
         is ApiResult.Success -> {
             this.rid = response.data.rid
-            val torrentsList: List<Torrent> =
-                response.data.torrents.entries.map { (hash, qBitTorrentTorrent) ->
-                    qBitTorrentTorrent.toTorrent().copy(id = hash)
-                }
             ApiResult.Success(
                 TorrentInitialDataImpl(
-                    torrentList = torrentsList,
+                    torrentList = attachTrackers(
+                        response.data.torrents.entries.map { (hash, qBitTorrentTorrent) ->
+                            qBitTorrentTorrent.toTorrent().copy(id = hash)
+                        }
+                    ),
                     torrentSessionStats = response.data.serverState?.toTorrentServerStats(),
                 )
             )

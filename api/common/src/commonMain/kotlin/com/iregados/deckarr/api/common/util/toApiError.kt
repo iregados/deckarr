@@ -8,20 +8,22 @@ import kotlin.coroutines.cancellation.CancellationException
 
 fun Throwable.toApiError(): ApiError = when (this) {
     is CancellationException -> throw this
-    is ResponseException -> when (response.status) {
-        HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden ->
-            ApiError.Unauthorized(response.status.description)
-
-        HttpStatusCode.NotFound ->
-            ApiError.NotFound(response.status.description)
-
-        else ->
-            ApiError.Server(response.status.value, response.status.description)
-    }
+    is ResponseException -> response.status.toApiError()
 
     is SerializationException ->
         ApiError.Serialization(message ?: "Invalid response")
 
     else ->
         ApiError.Network(message ?: "Unknown error")
+}
+
+fun HttpStatusCode.toApiError(): ApiError = when (this) {
+    HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden ->
+        ApiError.Unauthorized(description)
+
+    HttpStatusCode.NotFound ->
+        ApiError.NotFound(description)
+
+    else ->
+        ApiError.Server(value, description)
 }

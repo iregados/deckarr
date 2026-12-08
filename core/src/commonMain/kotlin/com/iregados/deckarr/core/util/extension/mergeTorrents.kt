@@ -26,6 +26,7 @@ fun List<Torrent>.mergeTorrents(update: TorrentActivityResponse): List<Torrent> 
                 uploadedEver = updated.uploadedEver ?: torrent.uploadedEver,
                 downloadedEver = updated.downloadedEver ?: torrent.downloadedEver,
                 eta = updated.eta ?: torrent.eta,
+                trackers = updated.trackers ?: torrent.trackers,
             )
         }
     }

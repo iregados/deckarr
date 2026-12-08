@@ -37,7 +37,7 @@ class TransmissionApi(
     private var password: String,
     private var basePath: String
 ) : TorrentClientApi {
-    private val log = Logger(
+    internal val log = Logger(
         config = loggerConfigInit(
             platformLogWriter(NoTagFormatter)
         ),
@@ -127,20 +127,13 @@ class TransmissionApi(
                         setBody(body)
                     }
                     if (!retryResponse.status.isSuccess()) {
-                        return ApiResult.Error(
-                            ApiError.Server(
-                                retryResponse.status.value,
-                                retryResponse.status.description
-                            )
-                        )
+                        return ApiResult.Error(retryResponse.status.toApiError())
                     }
                     return decodeRpcResponse<Res>(retryResponse.bodyAsText())
                 }
             }
             if (!response.status.isSuccess()) {
-                return ApiResult.Error(
-                    ApiError.Server(response.status.value, response.status.description)
-                )
+                return ApiResult.Error(response.status.toApiError())
             }
             return decodeRpcResponse<Res>(response.bodyAsText())
         } catch (e: CancellationException) {

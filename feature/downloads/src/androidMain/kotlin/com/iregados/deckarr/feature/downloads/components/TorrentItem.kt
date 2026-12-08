@@ -6,6 +6,7 @@ import com.composables.icons.materialsymbols.outlinedfilled.Arrow_drop_up
 import com.composables.icons.materialsymbols.outlinedfilled.Delete
 import com.composables.icons.materialsymbols.outlinedfilled.Pause
 import com.composables.icons.materialsymbols.outlinedfilled.Play_arrow
+import com.composables.icons.materialsymbols.outlinedfilled.Public
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -50,7 +51,8 @@ fun TorrentItem(
     onExpand: () -> Unit,
     onResumeTorrent: (torrent: Torrent) -> Unit,
     onStopTorrent: (torrent: Torrent) -> Unit,
-    onRemoveTorrent: (torrent: Torrent) -> Unit
+    onRemoveTorrent: (torrent: Torrent) -> Unit,
+    onShowTrackers: (torrent: Torrent) -> Unit
 ) {
     val statusColor = when (torrent.status) {
         TorrentStatus.DOWNLOADING,
@@ -245,6 +247,21 @@ fun TorrentItem(
                                 contentDescription = "Pause"
                             )
                         }
+                    }
+                }
+                if (!torrent.trackers.isNullOrEmpty()) {
+                    OutlinedButton(
+                        modifier = Modifier
+                            .height(48.dp)
+                            .width(80.dp),
+                        onClick = {
+                            onShowTrackers(torrent)
+                        }
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.OutlinedFilled.Public,
+                            contentDescription = "Trackers"
+                        )
                     }
                 }
                 OutlinedButton(

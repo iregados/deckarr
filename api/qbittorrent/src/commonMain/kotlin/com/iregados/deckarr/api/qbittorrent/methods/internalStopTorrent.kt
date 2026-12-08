@@ -18,7 +18,7 @@ suspend fun QBitTorrentApi.internalStopTorrent(
 
     // qBittorrent 4.x has no torrents/stop, only torrents/pause
     val finalResponse =
-        if (response is ApiResult.Error && (response.error as? ApiError.Server)?.code == 404) {
+        if (response is ApiResult.Error && response.error is ApiError.NotFound) {
             apiPost<Map<String, String>, String>("/api/v2/torrents/pause", body)
         } else {
             response

@@ -1,5 +1,7 @@
 package com.iregados.deckarr.api.transmission.serializers
 
+import com.iregados.deckarr.api.common.dto.TorrentTracker
+import com.iregados.deckarr.api.common.dto.TrackerStatus
 import com.iregados.deckarr.api.transmission.dto.TransmissionActivityResponse
 import com.iregados.deckarr.api.transmission.dto.TransmissionTorrent
 import com.iregados.deckarr.api.transmission.dto.toTorrent
@@ -11,7 +13,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.float
@@ -60,6 +65,10 @@ internal object TransmissionTorrentActivityResponseSerializer :
                     uploadedEver = torrentMap["uploadedEver"]?.jsonPrimitive?.longOrNull,
                     downloadedEver = torrentMap["downloadedEver"]?.jsonPrimitive?.longOrNull,
                     eta = torrentMap["eta"]?.jsonPrimitive?.intOrNull,
+                    trackers = parseTrackers(
+                        trackers = torrentMap["trackers"],
+                        trackerStats = torrentMap["trackerStats"],
+                    ),
                 ).toTorrent()
             }
         } else {
@@ -87,4 +96,59 @@ internal object TransmissionTorrentActivityResponseSerializer :
     override fun serialize(encoder: Encoder, value: TransmissionActivityResponse) {
         throw UnsupportedOperationException("Serialization not supported")
     }
+
+    private fun parseTrackers(
+        trackers: JsonElement?,
+        trackerStats: JsonElement?,
+    ): List<TorrentTracker> {
+        val trackerEntries = trackers.asJsonObjects()
+        val trackerStatEntries = trackerStats.asJsonObjects()
+
+        if (trackerStatEntries.isEmpty()) {
+            return trackerEntries.map { tracker ->
+                TorrentTracker(
+                    announce = tracker["announce"]?.jsonPrimitive?.contentOrNull,
+                    host = tracker["sitename"]?.jsonPrimitive?.contentOrNull,
+                    tier = tracker["tier"]?.jsonPrimitive?.intOrNull,
+                    isBackup = null,
+                    status = TrackerStatus.UNKNOWN,
+                    seeders = null,
+                    leechers = null,
+                    lastAnnounceResult = null,
+                )
+            }
+        }
+
+        val trackersByAnnounce = trackerEntries.associateBy {
+            it["announce"]?.jsonPrimitive?.contentOrNull
+        }
+
+        return trackerStatEntries.map { trackerStat ->
+            val announce = trackerStat["announce"]?.jsonPrimitive?.contentOrNull
+            val tracker = trackersByAnnounce[announce]
+            val succeeded = trackerStat["lastAnnounceSucceeded"]?.jsonPrimitive?.booleanOrNull
+
+            TorrentTracker(
+                announce = announce,
+                host = trackerStat["host"]?.jsonPrimitive?.contentOrNull,
+                tier = trackerStat["tier"]?.jsonPrimitive?.intOrNull
+                    ?: tracker?.get("tier")?.jsonPrimitive?.intOrNull,
+                isBackup = trackerStat["isBackup"]?.jsonPrimitive?.booleanOrNull,
+                status = when (succeeded) {
+                    true -> TrackerStatus.WORKING
+                    false -> TrackerStatus.NOT_WORKING
+                    null -> TrackerStatus.UNKNOWN
+                },
+                seeders = trackerStat["seederCount"]?.jsonPrimitive?.intOrNull
+                    ?.takeIf { it >= 0 },
+                leechers = trackerStat["leecherCount"]?.jsonPrimitive?.intOrNull
+                    ?.takeIf { it >= 0 },
+                lastAnnounceResult = trackerStat["lastAnnounceResult"]
+                    ?.jsonPrimitive?.contentOrNull,
+            )
+        }
+    }
+
+    private fun JsonElement?.asJsonObjects(): List<JsonObject> =
+        (this as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
 }

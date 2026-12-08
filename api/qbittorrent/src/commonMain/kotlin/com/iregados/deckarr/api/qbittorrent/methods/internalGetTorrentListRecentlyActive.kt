@@ -18,9 +18,11 @@ suspend fun QBitTorrentApi.internalGetTorrentListRecentlyActive(): ApiResult<Tor
             this.rid = response.data.rid
             ApiResult.Success(
                 TorrentActivityResponseImpl(
-                    torrents = response.data.torrents.entries.map { (hash, qBitTorrentTorrent) ->
-                        qBitTorrentTorrent.toTorrent().copy(id = hash)
-                    },
+                    torrents = attachTrackers(
+                        response.data.torrents.entries.map { (hash, qBitTorrentTorrent) ->
+                            qBitTorrentTorrent.toTorrent().copy(id = hash)
+                        }
+                    ),
                     removed = response.data.torrentsRemoved,
                 )
             )
