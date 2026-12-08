@@ -1,144 +1,56 @@
 package com.iregados.deckarr.feature.search.components
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.CoverType
-import com.iregados.deckarr.core.components.CustomAsyncImage
+import com.iregados.deckarr.api.sonarr.dto.Series
 import deckarr.feature.search.generated.resources.Res
 import deckarr.feature.search.generated.resources.sonarr
 import org.jetbrains.compose.resources.vectorResource
 
 @Composable
 fun SeriesListResult(
-    series: List<com.iregados.deckarr.api.sonarr.dto.Series>?,
-    needsConfiguration: Boolean,
-    onSelect: (series: com.iregados.deckarr.api.sonarr.dto.Series) -> Unit,
+    series: List<Series>?,
+    query: String,
+    onRetry: () -> Unit,
+    onSelect: (series: Series) -> Unit,
+    modifier: Modifier = Modifier,
     error: String? = null,
 ) {
-    if (needsConfiguration) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Please set up your Sonarr server",
-                color = MaterialTheme.colorScheme.error
+    val sonarrIcon = vectorResource(Res.drawable.sonarr)
+
+    SearchResultList(
+        items = series,
+        query = query,
+        sectionTitle = "Series",
+        emptyItemLabel = "series",
+        error = error,
+        onRetry = onRetry,
+        itemKey = { item -> item.tvdbId },
+        itemContent = { item, shape ->
+            val metadata = listOfNotNull(
+                item.year.takeIf { it > 0L }?.toString(),
+                item.statistics.seasonCount.takeIf { it > 0L }?.let { seasons ->
+                    if (seasons == 1L) "1 season" else "$seasons seasons"
+                },
+                item.network?.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+
+            SearchResultItem(
+                title = item.title,
+                posterUrl = item.images
+                    .firstOrNull { it.coverType == CoverType.Poster }
+                    ?.remoteUrl
+                    .orEmpty(),
+                metadata = metadata,
+                overview = item.overview.orEmpty(),
+                inLibrary = item.id != null,
+                serviceIcon = sonarrIcon,
+                serviceContentDescription = "Sonarr",
+                shape = shape,
+                onClick = { onSelect(item) },
             )
-        }
-        return
-    }
-
-    if (series == null) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = error ?: "Error while searching",
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-        return
-    }
-
-    if (series.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("No results found")
-        }
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
-        items(
-            items = series,
-            key = { item -> item.tvdbId }
-        ) { item ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .clickable {
-                        onSelect(item)
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                CustomAsyncImage(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(0.667f)
-                        .clip(MaterialTheme.shapes.large),
-                    model = item.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl
-                        ?: "",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Row {
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = item.title,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-
-                            Text(
-                                text = item.year.toString(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        if (item.id != null) {
-                            Image(
-                                modifier = Modifier
-                                    .size(20.dp),
-                                imageVector = vectorResource(Res.drawable.sonarr),
-                                contentDescription = "Sonarr",
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = item.overview ?: "",
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        }
-    }
+        },
+        modifier = modifier,
+    )
 }

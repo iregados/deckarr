@@ -12,8 +12,9 @@ fun EntryProviderScope<NavKey>.searchEntry(
     onMovieClick: (Movie) -> Unit,
     onSeriesClick: (Series) -> Unit,
 ) {
-    entry<SearchKey> {
+    entry<SearchKey> { key ->
         SearchScreen(
+            initialSearchType = key.initialSearchType,
             popMainBackStack = popMainBackStack,
             onMovieClick = onMovieClick,
             onSeriesClick = onSeriesClick,

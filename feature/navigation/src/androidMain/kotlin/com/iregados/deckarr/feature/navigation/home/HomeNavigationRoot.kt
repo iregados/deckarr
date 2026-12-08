@@ -35,6 +35,7 @@ import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.feature.navigation.BottomNavTab
 import com.iregados.deckarr.feature.navigation.home.components.FloatingNavigationBar
+import com.iregados.deckarr.feature.search.SearchType
 import com.iregados.deckarr.feature.search.navigation.keys.SearchKey
 import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
 import kotlinx.coroutines.flow.SharedFlow
@@ -75,7 +76,17 @@ fun HomeNavigationRoot(
                 },
                 actions = {
                     if (activeTab != BottomNavTab.DOWNLOADS) {
-                        IconButton(onClick = { onNavigate(SearchKey) }) {
+                        IconButton(
+                            onClick = {
+                                val initialSearchType = when (activeTab) {
+                                    BottomNavTab.SERIES -> SearchType.Series
+                                    BottomNavTab.MOVIES,
+                                    BottomNavTab.HOME,
+                                    BottomNavTab.DOWNLOADS -> SearchType.Movies
+                                }
+                                onNavigate(SearchKey(initialSearchType = initialSearchType))
+                            }
+                        ) {
                             Icon(
                                 MaterialSymbols.OutlinedFilled.Search,
                                 contentDescription = "Search"

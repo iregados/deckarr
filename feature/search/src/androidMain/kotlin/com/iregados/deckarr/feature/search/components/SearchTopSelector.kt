@@ -1,82 +1,46 @@
 package com.iregados.deckarr.feature.search.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
+import com.composables.icons.materialsymbols.outlined.Tv
+import com.composables.icons.materialsymbols.outlinedfilled.Movie
+import com.composables.icons.materialsymbols.outlinedfilled.Tv
+import com.iregados.deckarr.core.components.ExpressiveSegmentedButtonGroup
+import com.iregados.deckarr.core.components.ExpressiveSegmentedButtonItem
 import com.iregados.deckarr.feature.search.SearchType
 
 @Composable
 fun SearchTopSelector(
     searchType: SearchType,
     onSelect: (searchType: SearchType) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val iS1 = remember { MutableInteractionSource() }
-    val iS2 = remember { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(
-                    interactionSource = iS1,
-                    indication = null
-                ) { onSelect(SearchType.Movies) },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = searchType == SearchType.Movies,
-                onClick = { onSelect(SearchType.Movies) },
-                interactionSource = iS1
-            )
-            Text(
-                text = "Movies",
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(
-                    interactionSource = iS2,
-                    indication = null
-                ) { onSelect(SearchType.Series) },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = searchType == SearchType.Series,
-                onClick = { onSelect(SearchType.Series) },
-                interactionSource = iS2
-            )
-            Text(
-                text = "Series",
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+    val items = remember {
+        listOf(
+            ExpressiveSegmentedButtonItem(
+                value = SearchType.Movies,
+                label = "Movies",
+                icon = MaterialSymbols.Outlined.Movie,
+                selectedIcon = MaterialSymbols.OutlinedFilled.Movie,
+            ),
+            ExpressiveSegmentedButtonItem(
+                value = SearchType.Series,
+                label = "Series",
+                icon = MaterialSymbols.Outlined.Tv,
+                selectedIcon = MaterialSymbols.OutlinedFilled.Tv,
+            ),
+        )
     }
+
+    ExpressiveSegmentedButtonGroup(
+        items = items,
+        selectedValue = searchType,
+        onSelect = onSelect,
+        modifier = modifier.padding(horizontal = 16.dp),
+    )
 }

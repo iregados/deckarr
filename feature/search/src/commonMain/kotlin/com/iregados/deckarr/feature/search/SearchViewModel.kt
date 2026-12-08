@@ -18,8 +18,11 @@ import kotlin.time.Duration.Companion.milliseconds
 class SearchViewModel(
     private val radarrRepository: RadarrRepository,
     private val sonarrRepository: SonarrRepository,
+    initialSearchType: SearchType,
 ) : ViewModel() {
-    private val _uiState: MutableStateFlow<SearchState> = MutableStateFlow(SearchState())
+    private val _uiState: MutableStateFlow<SearchState> = MutableStateFlow(
+        SearchState(searchType = initialSearchType)
+    )
     val uiState = combine(
         _uiState,
         radarrRepository.libraryState,
@@ -51,12 +54,14 @@ class SearchViewModel(
     ) {
         when (event) {
             is SearchEvent.SetQuery -> {
+                if (event.query == _uiState.value.query) return
+
                 _uiState.update {
                     it.copy(
                         query = event.query
                     )
                 }
-                if (event.query.isEmpty()) {
+                if (event.query.isBlank()) {
                     searchJob?.cancel()
                     _uiState.update {
                         it.copy(
@@ -67,17 +72,19 @@ class SearchViewModel(
                         )
                     }
                 } else {
-                    searchDebounced(event.query)
+                    searchDebounced(event.query.trim())
                 }
             }
 
             is SearchEvent.SetSearchType -> {
+                if (event.searchType == _uiState.value.searchType) return
+
                 _uiState.update {
                     it.copy(
                         searchType = event.searchType
                     )
                 }
-                if (_uiState.value.query.isEmpty()) {
+                if (_uiState.value.query.isBlank()) {
                     searchJob?.cancel()
                     _uiState.update {
                         it.copy(
@@ -90,8 +97,18 @@ class SearchViewModel(
                 } else {
                     searchJob?.cancel()
                     searchJob = viewModelScope.launch {
-                        performSearch(_uiState.value.query)
+                        performSearch(_uiState.value.query.trim())
                     }
+                }
+            }
+
+            SearchEvent.SubmitSearch -> {
+                val trimmedQuery = _uiState.value.query.trim()
+                if (trimmedQuery.isEmpty()) return
+
+                searchJob?.cancel()
+                searchJob = viewModelScope.launch {
+                    performSearch(trimmedQuery)
                 }
             }
         }

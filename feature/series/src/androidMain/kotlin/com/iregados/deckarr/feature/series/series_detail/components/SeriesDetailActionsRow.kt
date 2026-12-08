@@ -5,21 +5,14 @@ import com.composables.icons.materialsymbols.outlinedfilled.Add
 import com.composables.icons.materialsymbols.outlinedfilled.Delete
 
 import android.content.Intent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.iregados.deckarr.api.sonarr.dto.Series
+import com.iregados.deckarr.core.components.ExpressiveActionButtonGroup
+import com.iregados.deckarr.core.components.ExpressiveActionButtonItem
+import com.iregados.deckarr.core.components.ExpressiveActionButtonStyle
 import deckarr.feature.series.generated.resources.Res
 import deckarr.feature.series.generated.resources.imdb_mono
 import org.jetbrains.compose.resources.vectorResource
@@ -34,64 +27,50 @@ fun SeriesDetailActionsRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val imdbIcon = vectorResource(Res.drawable.imdb_mono)
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        OutlinedButton(
-            modifier = Modifier
-                .width(80.dp)
-                .height(48.dp),
-            enabled = series.imdbId != null,
-            onClick = {
-                Intent(
-                    Intent.ACTION_VIEW,
-                    "https://www.imdb.com/title/${series.imdbId}".toUri()
-                ).apply {
-                    context.startActivity(this)
-                }
-            }
-        ) {
-            Icon(
-                vectorResource(Res.drawable.imdb_mono),
-                null
+    val items = buildList {
+        add(
+            ExpressiveActionButtonItem(
+                icon = imdbIcon,
+                contentDescription = "Open on IMDb",
+                enabled = !series.imdbId.isNullOrBlank(),
+                onClick = {
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        "https://www.imdb.com/title/${series.imdbId}".toUri()
+                    ).apply {
+                        context.startActivity(this)
+                    }
+                },
             )
-        }
+        )
 
         if (series.id != null) {
-            OutlinedButton(
-                modifier = Modifier
-                    .width(80.dp)
-                    .height(48.dp),
-                onClick = onRemoveClick
-            ) {
-                if (isRemoving) {
-                    CircularProgressIndicator()
-                } else {
-                    Icon(
-                        MaterialSymbols.OutlinedFilled.Delete,
-                        "Delete series",
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+            add(
+                ExpressiveActionButtonItem(
+                    icon = MaterialSymbols.OutlinedFilled.Delete,
+                    contentDescription = "Delete series",
+                    isLoading = isRemoving,
+                    style = ExpressiveActionButtonStyle.Destructive,
+                    onClick = onRemoveClick,
+                )
+            )
         } else {
-            OutlinedButton(
-                modifier = Modifier
-                    .width(80.dp)
-                    .height(48.dp),
-                onClick = onAddClick
-            ) {
-                if (isAdding) {
-                    CircularProgressIndicator()
-                } else {
-                    Icon(
-                        MaterialSymbols.OutlinedFilled.Add,
-                        "Add series",
-                    )
-                }
-            }
+            add(
+                ExpressiveActionButtonItem(
+                    icon = MaterialSymbols.OutlinedFilled.Add,
+                    contentDescription = "Add series",
+                    isLoading = isAdding,
+                    style = ExpressiveActionButtonStyle.Primary,
+                    onClick = onAddClick,
+                )
+            )
         }
     }
+
+    ExpressiveActionButtonGroup(
+        items = items,
+        modifier = modifier,
+    )
 }

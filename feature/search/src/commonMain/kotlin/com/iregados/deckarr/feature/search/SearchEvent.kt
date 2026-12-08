@@ -8,4 +8,6 @@ sealed class SearchEvent() {
     data class SetSearchType(
         val searchType: SearchType,
     ) : SearchEvent()
+
+    data object SubmitSearch : SearchEvent()
 }

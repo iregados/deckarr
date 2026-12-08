@@ -1,40 +1,27 @@
 package com.iregados.deckarr.feature.downloads.components
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlinedfilled.Check
-import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_down
-
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Check
+import com.composables.icons.materialsymbols.outlinedfilled.Filter_list
 import com.iregados.deckarr.feature.downloads.DownloadsFilter
 
 @Composable
@@ -46,28 +33,7 @@ internal fun DownloadsFilterSelector(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val isHighlighted = selectedFilter != DownloadsFilter.All || expanded
-
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge
-    val selectorWidth = remember(textMeasurer, labelStyle, density) {
-        val maxLabelPx = DownloadsFilter.entries.maxOf { filter ->
-            textMeasurer.measure(
-                text = filter.label,
-                style = labelStyle,
-                maxLines = 1,
-            ).size.width
-        }
-        val maxLabelDp = with(density) { maxLabelPx.toDp() }
-        (
-            maxLabelDp +
-                SelectorStartPadding +
-                SelectorEndPadding +
-                SelectorContentSpacing +
-                SelectorIconSize +
-                SelectorWidthBuffer
-            ).coerceAtMost(SelectorMaxWidth)
-    }
 
     val containerColor by animateColorAsState(
         targetValue = if (isHighlighted) {
@@ -85,52 +51,30 @@ internal fun DownloadsFilterSelector(
         },
         label = "FilterContentColor",
     )
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        label = "FilterChevronRotation",
-    )
 
     Box(modifier = modifier) {
-        Surface(
+        IconButton(
             onClick = {
                 onOpen()
                 expanded = true
             },
-            modifier = Modifier
-                .height(SelectorHeight)
-                .width(selectorWidth),
-            shape = CircleShape,
-            color = containerColor,
-            contentColor = contentColor,
+            modifier = Modifier.size(SelectorButtonSize),
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = containerColor,
+                contentColor = contentColor,
+            ),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = SelectorStartPadding, end = SelectorEndPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SelectorContentSpacing),
-            ) {
-                Text(
-                    text = selectedFilter.label,
-                    modifier = Modifier.weight(1f),
-                    style = labelStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Icon(
-                    imageVector = MaterialSymbols.OutlinedFilled.Keyboard_arrow_down,
-                    contentDescription = "Filter torrents",
-                    modifier = Modifier
-                        .size(SelectorIconSize)
-                        .rotate(chevronRotation),
-                )
-            }
+            Icon(
+                imageVector = MaterialSymbols.OutlinedFilled.Filter_list,
+                contentDescription = "Filter torrents",
+                modifier = Modifier.size(SelectorIconSize),
+            )
         }
 
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.widthIn(min = selectorWidth),
+            modifier = Modifier.widthIn(min = MenuMinWidth),
             shape = MaterialTheme.shapes.large,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -154,7 +98,7 @@ internal fun DownloadsFilterSelector(
                             Icon(
                                 imageVector = MaterialSymbols.OutlinedFilled.Check,
                                 contentDescription = "Selected",
-                                modifier = Modifier.size(SelectorIconSize),
+                                modifier = Modifier.size(MenuCheckIconSize),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -171,10 +115,7 @@ internal fun DownloadsFilterSelector(
     }
 }
 
-private val SelectorHeight = 48.dp
-private val SelectorMaxWidth = 168.dp
-private val SelectorStartPadding = 16.dp
-private val SelectorEndPadding = 12.dp
-private val SelectorContentSpacing = 8.dp
-private val SelectorIconSize = 18.dp
-private val SelectorWidthBuffer = 2.dp
+private val SelectorButtonSize = 48.dp
+private val SelectorIconSize = 20.dp
+private val MenuMinWidth = 160.dp
+private val MenuCheckIconSize = 18.dp
