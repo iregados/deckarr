@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.core.domain.DownloadsRepository
+import com.iregados.deckarr.core.domain.dto.DownloadsDataState
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
+import com.iregados.deckarr.feature.downloads.utils.filterTorrents
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,29 +25,17 @@ import kotlin.time.Duration.Companion.seconds
 class DownloadsViewModel(
     private val downloadsRepository: DownloadsRepository
 ) : ViewModel() {
-    private val _updatingTorrentIds = MutableStateFlow<Set<String>>(emptySet())
-    private val _selectedTab = MutableStateFlow(DownloadsTab.All)
+    private val _uiState = MutableStateFlow(DownloadsState())
 
     val uiState: StateFlow<DownloadsState> = combine(
+        _uiState,
         downloadsRepository.dataState,
-        _updatingTorrentIds,
-        _selectedTab,
-    ) { data, updatingTorrentIds, selectedTab ->
-        DownloadsState(
-            isLoading = data.isLoading,
-            updatingTorrentIds = updatingTorrentIds,
-            needsConfiguration = data.needsConfiguration,
-            torrents = data.torrents,
-            selectedTab = selectedTab,
-        )
+    ) { state, data ->
+        state.withData(data)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
-        DownloadsState(
-            isLoading = downloadsRepository.dataState.value.isLoading,
-            needsConfiguration = downloadsRepository.dataState.value.needsConfiguration,
-            torrents = downloadsRepository.dataState.value.torrents,
-        )
+        _uiState.value.withData(downloadsRepository.dataState.value),
     )
 
     private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0)
@@ -111,27 +101,40 @@ class DownloadsViewModel(
                 }
             }
 
-            is DownloadsEvent.SetSelectedTab -> {
-                _selectedTab.value = event.tab
+            is DownloadsEvent.SetSelectedFilter -> {
+                _uiState.update { it.copy(selectedFilter = event.filter) }
+            }
+
+            is DownloadsEvent.SetQuery -> {
+                _uiState.update { it.copy(query = event.query) }
             }
         }
     }
+
+    private fun DownloadsState.withData(data: DownloadsDataState): DownloadsState = copy(
+        isLoading = data.isLoading,
+        needsConfiguration = data.needsConfiguration,
+        torrents = data.torrents?.filterTorrents(selectedFilter, query),
+        hasTorrents = !data.torrents.isNullOrEmpty(),
+        totalDownloadSpeed = data.torrents?.sumOf { it.rateDownload ?: 0 } ?: 0,
+        totalUploadSpeed = data.torrents?.sumOf { it.rateUpload ?: 0 } ?: 0,
+    )
 
     private fun updateTorrent(
         torrentId: String,
         errorPrefix: String,
         action: suspend () -> ApiResult<Boolean>,
     ) {
-        if (torrentId in _updatingTorrentIds.value) return
+        if (torrentId in _uiState.value.updatingTorrentIds) return
         viewModelScope.launch {
-            _updatingTorrentIds.update { it + torrentId }
+            _uiState.update { it.copy(updatingTorrentIds = it.updatingTorrentIds + torrentId) }
             try {
                 val result = action()
                 if (result is ApiResult.Error) {
                     _notificationFlow.emitError("$errorPrefix: ${result.message}")
                 }
             } finally {
-                _updatingTorrentIds.update { it - torrentId }
+                _uiState.update { it.copy(updatingTorrentIds = it.updatingTorrentIds - torrentId) }
             }
         }
     }

@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ import com.iregados.deckarr.core.util.extension.toEtaString
 import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormatedSpeed
 import com.iregados.deckarr.core.util.extension.toFormatedStatus
+import com.iregados.deckarr.feature.downloads.utils.mainTracker
 
 @Composable
 fun TorrentItem(
@@ -197,6 +199,15 @@ fun TorrentItem(
                     )
                 }
             }
+        }
+
+        val mainTracker = remember(torrent.trackers) { torrent.trackers.mainTracker() }
+        if (mainTracker != null) {
+            Spacer(modifier = Modifier.height(4.dp))
+            TorrentTrackerRow(
+                tracker = mainTracker,
+                extraCount = ((torrent.trackers?.size ?: 1) - 1).coerceAtLeast(0),
+            )
         }
 
         Spacer(modifier = Modifier.height(4.dp))

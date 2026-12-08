@@ -111,6 +111,10 @@ uses `alias(libs.plugins.deckarr.api.library)` and adds `implementation(projects
   re-implementing them.
 - Colors and typography only through `MaterialTheme.colorScheme` / `MaterialTheme.typography`; the UI
   must read correctly in light and dark.
+- Text inputs must use the state-based Compose APIs (`BasicTextField`, `TextField`,
+  `OutlinedTextField` with `TextFieldState` / `rememberTextFieldState`), never the deprecated
+  `value`/`onValueChange` overloads; sync changes to a ViewModel with `LaunchedEffect` +
+  `snapshotFlow` instead of bouncing text back into the state on every keystroke.
 - Error path: repository returns `ApiResult`; a repository cache update or call site maps
   `ApiResult.Error` to `null`, and the ViewModel reports it with
   `_notificationFlow.emitError("Error while <action>: ${result.message}")`. Never swallow one.

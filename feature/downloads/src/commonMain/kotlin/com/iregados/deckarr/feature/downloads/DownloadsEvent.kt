@@ -1,6 +1,6 @@
 package com.iregados.deckarr.feature.downloads
 
-sealed class DownloadsEvent() {
+sealed class DownloadsEvent {
     data class SetStopTorrent(
         val torrentId: String,
     ) : DownloadsEvent()
@@ -14,7 +14,11 @@ sealed class DownloadsEvent() {
         val deleteFiles: Boolean,
     ) : DownloadsEvent()
 
-    data class SetSelectedTab(
-        val tab: DownloadsTab,
+    data class SetSelectedFilter(
+        val filter: DownloadsFilter,
+    ) : DownloadsEvent()
+
+    data class SetQuery(
+        val query: String,
     ) : DownloadsEvent()
 }
