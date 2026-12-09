@@ -115,6 +115,11 @@ uses `alias(libs.plugins.deckarr.api.library)` and adds `implementation(projects
   `OutlinedTextField` with `TextFieldState` / `rememberTextFieldState`), never the deprecated
   `value`/`onValueChange` overloads; sync changes to a ViewModel with `LaunchedEffect` +
   `snapshotFlow` instead of bouncing text back into the state on every keystroke.
+- Always type duration numbers with `.milliseconds` (from
+  `kotlin.time.Duration.Companion.milliseconds`, or other `kotlin.time.Duration` units such as
+  `.seconds` when appropriate) inside `delay(...)` and anywhere else a `Duration` is accepted
+  (e.g., `debounce(...)`, `withTimeout(...)`, duration constants); never pass bare numeric literals
+  like `delay(300)` or `delay(300L)`.
 - Error path: repository returns `ApiResult`; a repository cache update or call site maps
   `ApiResult.Error` to `null`, and the ViewModel reports it with
   `_notificationFlow.emitError("Error while <action>: ${result.message}")`. Never swallow one.
