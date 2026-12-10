@@ -15,6 +15,7 @@ import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.mergeTorrents
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DownloadsRepositoryImpl(
     private val clientProvider: ApiClientProvider<DownloadsSettings, TorrentClientApi>,
@@ -67,69 +69,70 @@ class DownloadsRepositoryImpl(
         }
     }
 
-    override suspend fun refresh(showLoading: Boolean): ApiResult<Boolean> {
-        if (_dataState.value.needsConfiguration) {
-            return ApiResult.Success(false)
-        }
-
-        if (showLoading || _dataState.value.torrents == null) {
-            _dataState.update { it.copy(isLoading = true, error = null) }
-        }
-
-        val startedVersion = _mutationVersion.value
-        val result = getTorrentsAndStats()
-        val data = result.getOrNull()
-
-        if (_mutationVersion.value == startedVersion) {
-            val mutating = _mutatingIds.value
-            _dataState.update { state ->
-                val incoming = data?.torrentList
-                val torrents = when {
-                    incoming == null -> state.torrents
-                    mutating.isEmpty() || state.torrents == null -> incoming
-                    else -> {
-                        val currentById = state.torrents.associateBy { it.id }
-                        incoming
-                            .mapNotNull { if (it.id in mutating) currentById[it.id] else it }
-                            .sortedByDescending { it.addedDate }
-                    }
-                }
-                state.copy(
-                    isLoading = false,
-                    torrents = torrents,
-                    stats = data?.torrentSessionStats ?: state.stats,
-                    error = (result as? ApiResult.Error)?.message
-                )
+    override suspend fun refresh(showLoading: Boolean): ApiResult<Boolean> =
+        withContext(Dispatchers.IO) {
+            if (_dataState.value.needsConfiguration) {
+                return@withContext ApiResult.Success(false)
             }
-        } else {
-            _dataState.update { it.copy(isLoading = false) }
+
+            if (showLoading || _dataState.value.torrents == null) {
+                _dataState.update { it.copy(isLoading = true, error = null) }
+            }
+
+            val startedVersion = _mutationVersion.value
+            val result = getTorrentsAndStats()
+            val data = result.getOrNull()
+
+            if (_mutationVersion.value == startedVersion) {
+                val mutating = _mutatingIds.value
+                _dataState.update { state ->
+                    val incoming = data?.torrentList
+                    val torrents = when {
+                        incoming == null -> state.torrents
+                        mutating.isEmpty() || state.torrents == null -> incoming
+                        else -> {
+                            val currentById = state.torrents.associateBy { it.id }
+                            incoming
+                                .mapNotNull { if (it.id in mutating) currentById[it.id] else it }
+                                .sortedByDescending { it.addedDate }
+                        }
+                    }
+                    state.copy(
+                        isLoading = false,
+                        torrents = torrents,
+                        stats = data?.torrentSessionStats ?: state.stats,
+                        error = (result as? ApiResult.Error)?.message
+                    )
+                }
+            } else {
+                _dataState.update { it.copy(isLoading = false) }
+            }
+
+            val error = result as? ApiResult.Error
+            if (error != null && _dataState.value.torrents != null) {
+                _notificationFlow.emitError("Error while loading torrents: ${error.message}")
+            }
+
+            when (result) {
+                is ApiResult.Success -> ApiResult.Success(true)
+                is ApiResult.Error -> result
+            }
         }
 
-        val error = result as? ApiResult.Error
-        if (error != null && _dataState.value.torrents != null) {
-            _notificationFlow.emitError("Error while loading torrents: ${error.message}")
-        }
-
-        return when (result) {
-            is ApiResult.Success -> ApiResult.Success(true)
-            is ApiResult.Error -> result
-        }
-    }
-
-    override suspend fun refreshUpdate(): ApiResult<Boolean> {
+    override suspend fun refreshUpdate(): ApiResult<Boolean> = withContext(Dispatchers.IO) {
         if (_dataState.value.needsConfiguration || _dataState.value.torrents == null) {
-            return ApiResult.Success(false)
+            return@withContext ApiResult.Success(false)
         }
 
         val startedVersion = _mutationVersion.value
         val result = getTorrentsUpdate()
-        val update = result.getOrNull() ?: return when (result) {
+        val update = result.getOrNull() ?: return@withContext when (result) {
             is ApiResult.Success -> ApiResult.Success(false)
             is ApiResult.Error -> result
         }
 
         if (_mutationVersion.value != startedVersion) {
-            return ApiResult.Success(false)
+            return@withContext ApiResult.Success(false)
         }
 
         val mutating = _mutatingIds.value
@@ -145,7 +148,7 @@ class DownloadsRepositoryImpl(
         _dataState.update { state ->
             state.copy(torrents = state.torrents?.mergeTorrents(filteredUpdate))
         }
-        return ApiResult.Success(true)
+        ApiResult.Success(true)
     }
 
     override suspend fun testConnection(
@@ -153,25 +156,29 @@ class DownloadsRepositoryImpl(
         connectionAddress: String,
         username: String,
         password: String
-    ): ApiResult<Boolean> = clientProvider
-        .createTransient(
-            DownloadsSettings(
-                selectedClient = selectedClient,
-                connectionAddress = connectionAddress,
-                username = username,
-                password = password
-            )
-        )
-        .use { it.ping() }
-
-    override suspend fun getTorrentsAndStats() = clientProvider.withClient { api ->
-        api.getTorrentListAndStats()
-            .map { data ->
-                TorrentInitialDataImpl(
-                    data.torrentList?.sortedByDescending { it.addedDate },
-                    data.torrentSessionStats
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        clientProvider
+            .createTransient(
+                DownloadsSettings(
+                    selectedClient = selectedClient,
+                    connectionAddress = connectionAddress,
+                    username = username,
+                    password = password
                 )
-            }
+            )
+            .use { it.ping() }
+    }
+
+    override suspend fun getTorrentsAndStats() = withContext(Dispatchers.IO) {
+        clientProvider.withClient { api ->
+            api.getTorrentListAndStats()
+                .map { data ->
+                    TorrentInitialDataImpl(
+                        data.torrentList?.sortedByDescending { it.addedDate },
+                        data.torrentSessionStats
+                    )
+                }
+        }
     }
 
     override suspend fun getTorrentsUpdate() =

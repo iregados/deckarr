@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +21,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.iregados.deckarr.api.tmdb.dto.TmdbPerson
+import com.iregados.deckarr.core.components.DeckarrButton
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.util.extension.toFormattedLocalDate
 import deckarr.feature.person.generated.resources.Res
 import deckarr.feature.person.generated.resources.imdb_mono
@@ -42,10 +42,11 @@ fun PersonDetailInfoSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (!person.imdbId.isNullOrBlank()) {
-            OutlinedButton(
+            DeckarrButton(
                 modifier = Modifier
                     .width(80.dp)
                     .height(48.dp),
+                style = DeckarrButtonStyle.Tonal,
                 onClick = {
                     Intent(
                         Intent.ACTION_VIEW,
@@ -135,7 +136,8 @@ fun PersonDetailInfoSection(
                     },
                 )
                 if (canExpandBiography || isBiographyExpanded) {
-                    TextButton(
+                    DeckarrButton(
+                        style = DeckarrButtonStyle.Text,
                         onClick = { isBiographyExpanded = !isBiographyExpanded },
                     ) {
                         Text(if (isBiographyExpanded) "Show less" else "Show more")

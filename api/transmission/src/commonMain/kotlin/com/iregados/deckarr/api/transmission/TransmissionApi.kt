@@ -24,6 +24,8 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.URLProtocol
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -50,7 +52,8 @@ class TransmissionApi(
         encodeDefaults = true
     }
 
-    private var client = createClient(protocol, host, username, password)
+    private val clientDelegate = lazy { createClient(protocol, host, username, password) }
+    private val client: HttpClient by clientDelegate
     private var sessionId: String? = null
     override val config = TransmissionApiConfig(
         protocol,
@@ -60,7 +63,9 @@ class TransmissionApi(
     )
 
     override fun close() {
-        client.close()
+        if (clientDelegate.isInitialized()) {
+            clientDelegate.value.close()
+        }
     }
 
 
@@ -112,7 +117,7 @@ class TransmissionApi(
 
     internal suspend inline fun <reified Req, reified Res> rpcCall(
         body: Req
-    ): ApiResult<Res> {
+    ): ApiResult<Res> = withContext(Dispatchers.IO) {
         try {
             val response = client.post("$basePath/rpc") {
                 sessionId?.let { header("x-transmission-session-id", it) }
@@ -127,20 +132,20 @@ class TransmissionApi(
                         setBody(body)
                     }
                     if (!retryResponse.status.isSuccess()) {
-                        return ApiResult.Error(retryResponse.status.toApiError())
+                        return@withContext ApiResult.Error(retryResponse.status.toApiError())
                     }
-                    return decodeRpcResponse<Res>(retryResponse.bodyAsText())
+                    return@withContext decodeRpcResponse<Res>(retryResponse.bodyAsText())
                 }
             }
             if (!response.status.isSuccess()) {
-                return ApiResult.Error(response.status.toApiError())
+                return@withContext ApiResult.Error(response.status.toApiError())
             }
-            return decodeRpcResponse<Res>(response.bodyAsText())
+            decodeRpcResponse<Res>(response.bodyAsText())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.e("rpcCall error: ${e.message ?: "Unknown error"}")
-            return ApiResult.Error(e.toApiError())
+            ApiResult.Error(e.toApiError())
         }
     }
 }

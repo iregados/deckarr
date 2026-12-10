@@ -27,6 +27,7 @@ import com.iregados.deckarr.core.util.extension.toRadarrMovie
 import com.iregados.deckarr.core.util.extension.toSonarrSeries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class TmdbRepositoryImpl(
     private val tmdbApi: TmdbApi,
@@ -108,145 +110,155 @@ class TmdbRepositoryImpl(
         }
     }
 
-    override suspend fun refreshMovieDiscovery(): ApiResult<Boolean> {
-        if (radarrRepository.libraryState.value.needsConfiguration) {
-            return ApiResult.Success(false)
+    override suspend fun refreshMovieDiscovery(): ApiResult<Boolean> =
+        withContext(Dispatchers.IO) {
+            if (radarrRepository.libraryState.value.needsConfiguration) {
+                return@withContext ApiResult.Success(false)
+            }
+
+            _movieDiscoveryState.update { it.copy(isLoading = true) }
+
+            val result = try {
+                tmdbApi.fetchMovieDiscovery(radarrRepository.libraryState.value.movies)
+            } catch (e: CancellationException) {
+                _movieDiscoveryState.update { it.copy(isLoading = false) }
+                throw e
+            }
+
+            _movieDiscoveryState.update { state ->
+                state.copy(
+                    recommendedMovies = result.recommended ?: state.recommendedMovies,
+                    popularMovies = result.popular ?: state.popularMovies,
+                    trendingMovies = result.trending ?: state.trendingMovies,
+                    isLoading = false,
+                )
+            }
+
+            if (result.error != null) {
+                _notificationFlow.emitError(
+                    "Error loading TMDB movie data: ${result.error.message}"
+                )
+            }
+
+            result.error ?: ApiResult.Success(true)
         }
 
-        _movieDiscoveryState.update { it.copy(isLoading = true) }
+    override suspend fun refreshSeriesDiscovery(): ApiResult<Boolean> =
+        withContext(Dispatchers.IO) {
+            if (sonarrRepository.libraryState.value.needsConfiguration) {
+                return@withContext ApiResult.Success(false)
+            }
 
-        val result = try {
-            tmdbApi.fetchMovieDiscovery(radarrRepository.libraryState.value.movies)
-        } catch (e: CancellationException) {
-            _movieDiscoveryState.update { it.copy(isLoading = false) }
-            throw e
+            _seriesDiscoveryState.update { it.copy(isLoading = true) }
+
+            val result = try {
+                tmdbApi.fetchSeriesDiscovery(sonarrRepository.libraryState.value.series)
+            } catch (e: CancellationException) {
+                _seriesDiscoveryState.update { it.copy(isLoading = false) }
+                throw e
+            }
+
+            _seriesDiscoveryState.update { state ->
+                state.copy(
+                    recommendedSeries = result.recommended ?: state.recommendedSeries,
+                    popularSeries = result.popular ?: state.popularSeries,
+                    trendingSeries = result.trending ?: state.trendingSeries,
+                    isLoading = false,
+                )
+            }
+
+            if (result.error != null) {
+                _notificationFlow.emitError(
+                    "Error loading TMDB series data: ${result.error.message}"
+                )
+            }
+
+            result.error ?: ApiResult.Success(true)
         }
-
-        _movieDiscoveryState.update { state ->
-            state.copy(
-                recommendedMovies = result.recommended ?: state.recommendedMovies,
-                popularMovies = result.popular ?: state.popularMovies,
-                trendingMovies = result.trending ?: state.trendingMovies,
-                isLoading = false,
-            )
-        }
-
-        if (result.error != null) {
-            _notificationFlow.emitError(
-                "Error loading TMDB movie data: ${result.error.message}"
-            )
-        }
-
-        return result.error ?: ApiResult.Success(true)
-    }
-
-    override suspend fun refreshSeriesDiscovery(): ApiResult<Boolean> {
-        if (sonarrRepository.libraryState.value.needsConfiguration) {
-            return ApiResult.Success(false)
-        }
-
-        _seriesDiscoveryState.update { it.copy(isLoading = true) }
-
-        val result = try {
-            tmdbApi.fetchSeriesDiscovery(sonarrRepository.libraryState.value.series)
-        } catch (e: CancellationException) {
-            _seriesDiscoveryState.update { it.copy(isLoading = false) }
-            throw e
-        }
-
-        _seriesDiscoveryState.update { state ->
-            state.copy(
-                recommendedSeries = result.recommended ?: state.recommendedSeries,
-                popularSeries = result.popular ?: state.popularSeries,
-                trendingSeries = result.trending ?: state.trendingSeries,
-                isLoading = false,
-            )
-        }
-
-        if (result.error != null) {
-            _notificationFlow.emitError(
-                "Error loading TMDB series data: ${result.error.message}"
-            )
-        }
-
-        return result.error ?: ApiResult.Success(true)
-    }
 
     override suspend fun getPersonDetail(personId: Long): ApiResult<TmdbPerson> =
         tmdbApi.getPersonDetail(personId)
 
-    override suspend fun getPersonMovies(personId: Long): ApiResult<List<Movie>> {
-        val libraryByTmdbId = radarrRepository.libraryState.value.movies
-            .orEmpty()
-            .associateBy { it.tmdbId }
-        return tmdbApi.getPersonMovieCredits(personId).map { response ->
-            response.cast
-                .sortedWith(
-                    compareByDescending<TmdbMovie> { it.popularity }
-                        .thenByDescending { it.voteCount }
-                )
-                .distinctBy { it.id }
-                .map { tmdbMovie ->
-                    libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie()
-                }
+    override suspend fun getPersonMovies(personId: Long): ApiResult<List<Movie>> =
+        withContext(Dispatchers.IO) {
+            val libraryByTmdbId = radarrRepository.libraryState.value.movies
+                .orEmpty()
+                .associateBy { it.tmdbId }
+            tmdbApi.getPersonMovieCredits(personId).map { response ->
+                response.cast
+                    .sortedWith(
+                        compareByDescending<TmdbMovie> { it.popularity }
+                            .thenByDescending { it.voteCount }
+                    )
+                    .distinctBy { it.id }
+                    .map { tmdbMovie ->
+                        libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie()
+                    }
+            }
         }
-    }
 
-    override suspend fun getPersonSeries(personId: Long): ApiResult<List<Series>> {
-        val libraryByTmdbId = sonarrRepository.libraryState.value.series
-            .orEmpty()
-            .filter { it.tmdbId != 0L }
-            .associateBy { it.tmdbId }
-        return tmdbApi.getPersonSeriesCredits(personId).map { response ->
-            response.cast
-                .sortedWith(
-                    compareByDescending<TmdbSeries> { it.popularity }
-                        .thenByDescending { it.voteCount }
-                )
-                .distinctBy { it.id }
-                .map { tmdbSeries ->
-                    libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries()
-                }
-                .distinctBy { series ->
-                    series.tvdbId.takeIf { it != 0L } ?: -series.tmdbId
-                }
+    override suspend fun getPersonSeries(personId: Long): ApiResult<List<Series>> =
+        withContext(Dispatchers.IO) {
+            val libraryByTmdbId = sonarrRepository.libraryState.value.series
+                .orEmpty()
+                .filter { it.tmdbId != 0L }
+                .associateBy { it.tmdbId }
+            tmdbApi.getPersonSeriesCredits(personId).map { response ->
+                response.cast
+                    .sortedWith(
+                        compareByDescending<TmdbSeries> { it.popularity }
+                            .thenByDescending { it.voteCount }
+                    )
+                    .distinctBy { it.id }
+                    .map { tmdbSeries ->
+                        libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries()
+                    }
+                    .distinctBy { series ->
+                        series.tvdbId.takeIf { it != 0L } ?: -series.tmdbId
+                    }
+            }
         }
-    }
 
     override suspend fun getMovieCast(tmdbId: Long): ApiResult<List<TmdbCastMember>> =
-        tmdbApi.getMovieCredits(tmdbId).map { response ->
-            response.cast
-                .sortedBy { it.order }
-                .distinctBy { it.id }
+        withContext(Dispatchers.IO) {
+            tmdbApi.getMovieCredits(tmdbId).map { response ->
+                response.cast
+                    .sortedBy { it.order }
+                    .distinctBy { it.id }
+            }
         }
 
     override suspend fun getSeriesCast(tmdbId: Long): ApiResult<List<TmdbCastMember>> =
-        tmdbApi.getSeriesCredits(tmdbId).map { response ->
-            response.cast
-                .sortedBy { it.order }
-                .distinctBy { it.id }
-        }
-
-    override suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>> {
-        val libraryByTmdbId = radarrRepository.libraryState.value.movies
-            .orEmpty()
-            .associateBy { it.tmdbId }
-        return tmdbApi.getMovieRecommendations(tmdbId).map { response ->
-            response.results.map { tmdbMovie ->
-                libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie()
+        withContext(Dispatchers.IO) {
+            tmdbApi.getSeriesCredits(tmdbId).map { response ->
+                response.cast
+                    .sortedBy { it.order }
+                    .distinctBy { it.id }
             }
         }
-    }
 
-    override suspend fun getSimilarSeries(tmdbId: Long): ApiResult<List<Series>> {
-        val libraryByTmdbId = sonarrRepository.libraryState.value.series
-            .orEmpty()
-            .filter { it.tmdbId != 0L }
-            .associateBy { it.tmdbId }
-        return tmdbApi.getSeriesRecommendations(tmdbId).map { response ->
-            response.results.map { tmdbSeries ->
-                libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries()
+    override suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>> =
+        withContext(Dispatchers.IO) {
+            val libraryByTmdbId = radarrRepository.libraryState.value.movies
+                .orEmpty()
+                .associateBy { it.tmdbId }
+            tmdbApi.getMovieRecommendations(tmdbId).map { response ->
+                response.results.map { tmdbMovie ->
+                    libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie()
+                }
             }
         }
-    }
+
+    override suspend fun getSimilarSeries(tmdbId: Long): ApiResult<List<Series>> =
+        withContext(Dispatchers.IO) {
+            val libraryByTmdbId = sonarrRepository.libraryState.value.series
+                .orEmpty()
+                .filter { it.tmdbId != 0L }
+                .associateBy { it.tmdbId }
+            tmdbApi.getSeriesRecommendations(tmdbId).map { response ->
+                response.results.map { tmdbSeries ->
+                    libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries()
+                }
+            }
+        }
 }

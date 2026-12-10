@@ -24,8 +24,8 @@ import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.resolveSeriesDetail
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SonarrRepositoryImpl(
     private val sonarrApiProvider: ApiClientProvider<SonarrSettings, SonarrApi>,
@@ -74,54 +75,54 @@ class SonarrRepositoryImpl(
         }
     }
 
-    override suspend fun refresh(): ApiResult<Boolean> {
+    override suspend fun refresh(): ApiResult<Boolean> = withContext(Dispatchers.IO) {
         if (_libraryState.value.needsConfiguration) {
-            return ApiResult.Success(false)
+            return@withContext ApiResult.Success(false)
         }
 
         _libraryState.update { it.copy(isLoading = true, error = null) }
 
-        return coroutineScope {
-            val seriesDeferred = async { getSeries() }
-            val rootFoldersDeferred = async { getRootFolders() }
+        val seriesDeferred = async { getSeries() }
+        val rootFoldersDeferred = async { getRootFolders() }
 
-            val seriesResult = seriesDeferred.await()
-            val rootFoldersResult = rootFoldersDeferred.await()
+        val seriesResult = seriesDeferred.await()
+        val rootFoldersResult = rootFoldersDeferred.await()
 
-            _libraryState.update { state ->
-                state.copy(
-                    series = seriesResult.getOrNull() ?: state.series,
-                    rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
-                    isLoading = false,
-                    error = (seriesResult as? ApiResult.Error)?.message
-                )
-            }
+        _libraryState.update { state ->
+            state.copy(
+                series = seriesResult.getOrNull() ?: state.series,
+                rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
+                isLoading = false,
+                error = (seriesResult as? ApiResult.Error)?.message
+            )
+        }
 
-            val seriesError = seriesResult as? ApiResult.Error
-            if (seriesError != null && _libraryState.value.series != null) {
-                _notificationFlow.emitError("Error loading series: ${seriesError.message}")
-            }
+        val seriesError = seriesResult as? ApiResult.Error
+        if (seriesError != null && _libraryState.value.series != null) {
+            _notificationFlow.emitError("Error loading series: ${seriesError.message}")
+        }
 
-            val rootFoldersError = rootFoldersResult as? ApiResult.Error
-            if (rootFoldersError != null) {
-                _notificationFlow.emitError(
-                    "Error loading root folders: ${rootFoldersError.message}"
-                )
-            }
+        val rootFoldersError = rootFoldersResult as? ApiResult.Error
+        if (rootFoldersError != null) {
+            _notificationFlow.emitError(
+                "Error loading root folders: ${rootFoldersError.message}"
+            )
+        }
 
-            when (seriesResult) {
-                is ApiResult.Success -> ApiResult.Success(true)
-                is ApiResult.Error -> seriesResult
-            }
+        when (seriesResult) {
+            is ApiResult.Success -> ApiResult.Success(true)
+            is ApiResult.Error -> seriesResult
         }
     }
 
     override suspend fun testConnection(
         connectionAddress: String,
         apiKey: String
-    ): ApiResult<Boolean> = sonarrApiProvider
-        .createTransient(SonarrSettings(connectionAddress, apiKey))
-        .use { tempApi -> tempApi.systemStatus().map { true } }
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        sonarrApiProvider
+            .createTransient(SonarrSettings(connectionAddress, apiKey))
+            .use { tempApi -> tempApi.systemStatus().map { true } }
+    }
 
     override suspend fun addSeries(
         series: Series,
@@ -155,11 +156,12 @@ class SonarrRepositoryImpl(
         return result
     }
 
-    override suspend fun getSeries() =
+    override suspend fun getSeries() = withContext(Dispatchers.IO) {
         sonarrApiProvider.withClient { api ->
             api.getSeries()
                 .map { series -> series.sortedByDescending { it.added } }
         }
+    }
 
     override suspend fun removeSeriesById(
         seriesId: Long,

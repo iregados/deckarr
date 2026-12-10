@@ -12,9 +12,8 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -241,7 +240,7 @@ fun ZoomableImage(
 
         when (painterState) {
             is AsyncImagePainter.State.Loading -> {
-                CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+                ContainedLoadingIndicator()
             }
 
             is AsyncImagePainter.State.Error -> {

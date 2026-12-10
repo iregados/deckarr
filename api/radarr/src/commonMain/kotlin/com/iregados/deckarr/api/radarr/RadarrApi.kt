@@ -19,6 +19,8 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlin.coroutines.cancellation.CancellationException
@@ -36,10 +38,13 @@ class RadarrApi(
         tag = "com.iregados.deckarr.api.radarr.RadarrApi"
     )
     val config = RadarrApiConfig(protocol, host, apiKey)
-    private val client = createClient(protocol, host, apiKey)
+    private val clientDelegate = lazy { createClient(protocol, host, apiKey) }
+    private val client: HttpClient by clientDelegate
 
     override fun close() {
-        client.close()
+        if (clientDelegate.isInitialized()) {
+            clientDelegate.value.close()
+        }
     }
 
     private fun createClient(
@@ -71,45 +76,47 @@ class RadarrApi(
         }
     }
 
-    internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> {
-        try {
-            val response = client.get("$basePath$path")
-            return ApiResult.Success(response.body())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-            return ApiResult.Error(e.toApiError())
+    internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
+        withContext(Dispatchers.IO) {
+            try {
+                val response = client.get("$basePath$path")
+                ApiResult.Success(response.body())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
+                ApiResult.Error(e.toApiError())
+            }
         }
-    }
 
-    internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> {
-        try {
-            client.delete("$basePath$path")
-            return ApiResult.Success(true)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-            return ApiResult.Error(e.toApiError())
+    internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
+        withContext(Dispatchers.IO) {
+            try {
+                client.delete("$basePath$path")
+                ApiResult.Success(true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
+                ApiResult.Error(e.toApiError())
+            }
         }
-    }
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req
-    ): ApiResult<Res> {
+    ): ApiResult<Res> = withContext(Dispatchers.IO) {
         try {
             val response = client.post("$basePath$path") {
                 header("Content-Type", "application/json")
                 setBody(body)
             }
-            return ApiResult.Success(response.body())
+            ApiResult.Success(response.body())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-            return ApiResult.Error(e.toApiError())
+            ApiResult.Error(e.toApiError())
         }
     }
 }

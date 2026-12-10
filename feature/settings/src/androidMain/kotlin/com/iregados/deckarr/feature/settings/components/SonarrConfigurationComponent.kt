@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iregados.deckarr.core.components.DeckarrButton
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.feature.settings.SettingsEvent
 import com.iregados.deckarr.feature.settings.SettingsViewModel
@@ -101,11 +99,12 @@ fun SonarrConfigurationComponent(
                 singleLine = true
             )
 
-            Button(
+            DeckarrButton(
                 modifier = Modifier
                     .height(48.dp)
                     .width(120.dp)
                     .align(Alignment.End),
+                isLoading = uiState.sonarrSettingsState.isTesting,
                 onClick = {
                     if (uiState.sonarrSettingsState.isEnabled) {
                         settingsViewModel.onEvent(
@@ -124,22 +123,9 @@ fun SonarrConfigurationComponent(
                     }
                 }
             ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (uiState.sonarrSettingsState.isTesting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            if (uiState.sonarrSettingsState.isEnabled) "Save" else "Test"
-                        )
-                    }
-                }
+                Text(
+                    if (uiState.sonarrSettingsState.isEnabled) "Save" else "Test"
+                )
             }
         }
 

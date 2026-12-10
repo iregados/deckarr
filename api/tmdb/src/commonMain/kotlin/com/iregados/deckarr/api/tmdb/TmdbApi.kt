@@ -16,6 +16,8 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLProtocol
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 class TmdbApi(
@@ -27,10 +29,13 @@ class TmdbApi(
         ),
         tag = "com.iregados.deckarr.api.tmdb.TmdbApi"
     )
-    private val client: HttpClient = createClient(config.accessToken)
+    private val clientDelegate = lazy { createClient(config.accessToken) }
+    private val client: HttpClient by clientDelegate
 
     override fun close() {
-        client.close()
+        if (clientDelegate.isInitialized()) {
+            clientDelegate.value.close()
+        }
     }
 
     private fun createClient(accessToken: String): HttpClient {
@@ -50,16 +55,16 @@ class TmdbApi(
 
     internal suspend inline fun <reified T> apiGet(
         path: String,
-        block: HttpRequestBuilder.() -> Unit = {}
-    ): ApiResult<T> {
+        crossinline block: HttpRequestBuilder.() -> Unit = {}
+    ): ApiResult<T> = withContext(Dispatchers.IO) {
         try {
             val response = client.get("$BASE_PATH$path", block)
-            return ApiResult.Success(response.body())
+            ApiResult.Success(response.body())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.e("apiGet error: ${e.message ?: "Unknown error"}")
-            return ApiResult.Error(e.toApiError())
+            ApiResult.Error(e.toApiError())
         }
     }
 

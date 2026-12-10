@@ -19,10 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.api.sonarr.dto.SonarrRelease
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
+import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.ReleaseSortMenu
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.theme.successGreen
@@ -90,18 +90,10 @@ fun SearchSeriesRelease(
         snackbarHost = { SmartSnackBar(viewModel.notificationFlow) }
     ) { paddingValues ->
         if (uiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.TopStart
-            ) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                )
-            }
+            LoadingContent(
+                message = "Searching releases...",
+                modifier = Modifier.padding(paddingValues),
+            )
             return@Scaffold
         }
 
@@ -247,7 +239,7 @@ fun SearchSeriesRelease(
                                             .padding(top = 14.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        CircularProgressIndicator()
+                                        ContainedLoadingIndicator()
                                     }
                                 }
                                 if (uiState.grabbedReleasesIds.contains(release.guid)) {

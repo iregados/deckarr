@@ -1,13 +1,15 @@
 package com.iregados.deckarr.feature.downloads.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Public
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.TorrentTracker
 import com.iregados.deckarr.api.common.dto.TrackerStatus
 import com.iregados.deckarr.core.theme.successGreen
+import com.iregados.deckarr.core.util.extension.toFormatedTrackerStatus
 
 @Composable
 fun TorrentTrackerRow(
@@ -35,34 +38,45 @@ fun TorrentTrackerRow(
 
     Row(
         modifier = Modifier
-            .height(16.dp)
+            .heightIn(min = 16.dp)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .background(
-                    statusColor,
-                    shape = MaterialTheme.shapes.extraSmall
-                )
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = trackerLabel,
-            modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (extraCount > 0) {
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = "+$extraCount",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.OutlinedFilled.Public,
+                contentDescription = "Tracker",
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = trackerLabel,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (extraCount > 0) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "+$extraCount",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = tracker.status.toFormatedTrackerStatus(),
+            style = MaterialTheme.typography.bodySmall,
+            color = statusColor,
+            maxLines = 1
+        )
     }
 }

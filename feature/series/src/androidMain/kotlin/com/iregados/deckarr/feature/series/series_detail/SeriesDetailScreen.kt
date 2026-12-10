@@ -14,11 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +30,7 @@ import androidx.navigation3.runtime.NavKey
 import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
+import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.SeriesCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
@@ -73,15 +72,9 @@ fun SeriesDetailScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 uiState.isLoading -> {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                top = paddingValues.calculateTopPadding() +
-                                    TopAppBarDefaults.TopAppBarExpandedHeight,
-                                start = 16.dp,
-                                end = 16.dp,
-                            )
+                    LoadingContent(
+                        message = "Loading series...",
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 

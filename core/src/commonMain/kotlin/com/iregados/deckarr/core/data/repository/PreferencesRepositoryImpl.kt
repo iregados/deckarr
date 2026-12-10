@@ -179,6 +179,6 @@ class PreferencesRepositoryImpl(
     override fun getTheme(): Flow<String> {
         return dataStoreDao.getString(APP_THEME).map {
             it ?: ThemeOption.System
-        }
+        }.distinctUntilChanged()
     }
 }

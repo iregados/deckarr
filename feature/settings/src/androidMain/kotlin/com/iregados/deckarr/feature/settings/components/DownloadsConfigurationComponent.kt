@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Visibility
 import com.composables.icons.materialsymbols.outlinedfilled.Visibility_off
+import com.iregados.deckarr.core.components.DeckarrButton
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.core.domain.util.TorrentClientOption
 import com.iregados.deckarr.core.util.dto.RadioOption
@@ -221,11 +219,12 @@ fun DownloadsConfigurationComponent(
                 }
             )
 
-            Button(
+            DeckarrButton(
                 modifier = Modifier
                     .height(48.dp)
                     .width(120.dp)
                     .align(Alignment.End),
+                isLoading = uiState.downloadsSettingsState.isTesting,
                 onClick = {
                     if (uiState.downloadsSettingsState.isEnabled) {
                         settingsViewModel.onEvent(
@@ -248,22 +247,9 @@ fun DownloadsConfigurationComponent(
                     }
                 }
             ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (uiState.downloadsSettingsState.isTesting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(
-                            if (uiState.downloadsSettingsState.isEnabled) "Save" else "Test"
-                        )
-                    }
-                }
+                Text(
+                    if (uiState.downloadsSettingsState.isEnabled) "Save" else "Test"
+                )
             }
         }
 

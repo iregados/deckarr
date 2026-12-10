@@ -4,8 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,16 +15,13 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -38,6 +33,7 @@ import com.composables.icons.materialsymbols.outlinedfilled.Settings
 import com.composables.icons.materialsymbols.outlinedfilled.Tv
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.api.sonarr.dto.Series
+import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.feature.search.components.MoviesListResult
 import com.iregados.deckarr.feature.search.components.SearchStatusPlaceholder
 import com.iregados.deckarr.feature.search.components.SearchTopBar
@@ -59,8 +55,8 @@ private enum class SearchContentState {
 
 @Composable
 fun SearchScreen(
-    initialSearchType: SearchType = SearchType.Movies,
     modifier: Modifier = Modifier,
+    initialSearchType: SearchType = SearchType.Movies,
     popMainBackStack: () -> Unit,
     onMovieClick: (Movie) -> Unit,
     onSeriesClick: (Series) -> Unit,
@@ -177,28 +173,16 @@ fun SearchScreen(
                     }
 
                     SearchContentState.Loading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                ContainedLoadingIndicator()
-                                Text(
-                                    text = if (isMovies) {
-                                        "Searching movies..."
-                                    } else {
-                                        "Searching series..."
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        LoadingContent(
+                            message = if (isMovies) {
+                                "Searching movies..."
+                            } else {
+                                "Searching series..."
+                            },
+                            modifier = Modifier.windowInsetsPadding(
+                                WindowInsets.navigationBars.union(WindowInsets.ime)
+                            ),
+                        )
                     }
 
                     SearchContentState.MoviesResults -> {

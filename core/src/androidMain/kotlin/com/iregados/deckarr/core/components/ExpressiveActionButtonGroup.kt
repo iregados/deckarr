@@ -6,11 +6,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,45 +43,27 @@ fun ExpressiveActionButtonGroup(
             label = "expressiveActionButtonCornerRadius",
         )
 
-        val baseColors = when (item.style) {
-            ExpressiveActionButtonStyle.Tonal -> ButtonDefaults.filledTonalButtonColors()
-            ExpressiveActionButtonStyle.Primary -> ButtonDefaults.buttonColors()
-            ExpressiveActionButtonStyle.Destructive -> ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            )
-        }
-        val colors = if (item.isLoading) {
-            baseColors.copy(
-                disabledContainerColor = baseColors.containerColor,
-                disabledContentColor = baseColors.contentColor,
-            )
-        } else {
-            baseColors
+        val buttonStyle = when (item.style) {
+            ExpressiveActionButtonStyle.Tonal -> DeckarrButtonStyle.Tonal
+            ExpressiveActionButtonStyle.Primary -> DeckarrButtonStyle.Primary
+            ExpressiveActionButtonStyle.Destructive -> DeckarrButtonStyle.Destructive
         }
 
-        Button(
+        DeckarrButton(
             onClick = item.onClick,
             modifier = Modifier.fillMaxHeight(),
-            enabled = item.enabled && !item.isLoading,
+            enabled = item.enabled,
+            isLoading = item.isLoading,
+            style = buttonStyle,
             shape = RoundedCornerShape(animatedCornerRadius.coerceAtLeast(0.dp)),
-            colors = colors,
             contentPadding = PaddingValues(horizontal = 8.dp),
             interactionSource = interactionSource,
         ) {
-            if (item.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = LocalContentColor.current,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = item.icon,
-                    contentDescription = item.contentDescription,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+            Icon(
+                imageVector = item.icon,
+                contentDescription = item.contentDescription,
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }

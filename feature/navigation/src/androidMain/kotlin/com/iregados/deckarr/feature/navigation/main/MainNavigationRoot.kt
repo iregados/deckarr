@@ -56,6 +56,7 @@ fun MainNavigationRoot(
         onTabSelect = { navigator.selectTab(it) },
         onNavigate = { navigator.navigate(it) },
         notificationFlow = shellViewModel.notificationFlow,
+        refreshingTabs = shellViewModel.refreshingTabs,
         onRefresh = { tab -> shellViewModel.refresh(tab) },
     )
 

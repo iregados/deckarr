@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+
+import com.iregados.deckarr.core.components.DeckarrButton
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 
 @Composable
 fun SearchStatusPlaceholder(
@@ -84,9 +86,10 @@ fun SearchStatusPlaceholder(
             )
 
             if (actionLabel != null && onAction != null) {
-                FilledTonalButton(
+                DeckarrButton(
                     onClick = onAction,
                     modifier = Modifier.padding(top = 4.dp),
+                    style = DeckarrButtonStyle.Tonal,
                 ) {
                     Text(actionLabel)
                 }

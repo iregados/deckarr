@@ -18,6 +18,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.SharedFlow
 fun HomeNavigationRoot(
     activeTab: BottomNavTab,
     showSnackbar: Boolean,
+    isRefreshing: Boolean,
     onNavigate: (NavKey) -> Unit,
     notificationFlow: SharedFlow<Notification>,
     onRefresh: () -> Unit,
@@ -54,6 +57,7 @@ fun HomeNavigationRoot(
     val floatingBarHeight = with(LocalDensity.current) {
         floatingBarHeightPx.intValue.toDp()
     }
+    val pullToRefreshState = rememberPullToRefreshState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -111,13 +115,31 @@ fun HomeNavigationRoot(
         ) {
             CompositionLocalProvider(LocalNavigationBarInset provides floatingBarHeight) {
                 PullToRefreshBox(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    isRefreshing = false,
-                    onRefresh = onRefresh
+                    modifier = Modifier.fillMaxSize(),
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    state = pullToRefreshState,
+                    indicator = {
+                        PullToRefreshDefaults.LoadingIndicator(
+                            state = pullToRefreshState,
+                            isRefreshing = isRefreshing,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    },
                 ) {
                     content()
                 }
+            }
+
+            val surfaceColor = MaterialTheme.colorScheme.surface
+            val bottomGradientBrush = remember(surfaceColor) {
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        surfaceColor.copy(alpha = 0.5f),
+                        surfaceColor,
+                    )
+                )
             }
 
             Box(
@@ -125,15 +147,7 @@ fun HomeNavigationRoot(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(floatingBarHeight + 16.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                                MaterialTheme.colorScheme.surface,
-                            )
-                        )
-                    )
+                    .background(bottomGradientBrush)
             )
 
             FloatingNavigationBar(

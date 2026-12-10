@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,20 +23,24 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+private val SkeletonBarShape = RoundedCornerShape(4.dp)
 
 @Composable
 fun MediaListSkeleton(
-    itemCount: Int = 3,
     modifier: Modifier = Modifier,
+    itemCount: Int = 3,
 ) {
     val transition = rememberInfiniteTransition(label = "mediaSkeletonShimmer")
-    val shimmerOffset by transition.animateFloat(
+    val shimmerOffsetState = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(
@@ -48,11 +51,10 @@ fun MediaListSkeleton(
     )
     val baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
-    val shimmerBrush = Brush.linearGradient(
-        colors = listOf(baseColor, highlightColor, baseColor),
-        start = Offset(shimmerOffset - 300f, 0f),
-        end = Offset(shimmerOffset, 300f)
-    )
+    val shimmerColors = remember(baseColor, highlightColor) {
+        listOf(baseColor, highlightColor, baseColor)
+    }
+    val shimmerOffset = remember(shimmerOffsetState) { { shimmerOffsetState.value } }
 
     LazyRow(
         modifier = modifier,
@@ -64,7 +66,8 @@ fun MediaListSkeleton(
                 modifier = Modifier
                     .height(120.dp)
                     .width(200.dp),
-                shimmerBrush = shimmerBrush
+                shimmerColors = shimmerColors,
+                shimmerOffset = shimmerOffset,
             )
         }
     }
@@ -72,11 +75,10 @@ fun MediaListSkeleton(
 
 @Composable
 private fun MediaCardSkeleton(
-    shimmerBrush: Brush,
+    shimmerColors: List<Color>,
+    shimmerOffset: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    val barShape = RoundedCornerShape(4.dp)
-
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
@@ -91,7 +93,7 @@ private fun MediaCardSkeleton(
                 modifier = Modifier
                     .fillMaxHeight()
                     .aspectRatio(0.667f)
-                    .background(shimmerBrush)
+                    .shimmerBackground(shimmerColors, shimmerOffset)
             )
             Column(
                 modifier = Modifier
@@ -105,32 +107,46 @@ private fun MediaCardSkeleton(
                     modifier = Modifier
                         .fillMaxWidth(0.9f)
                         .height(14.dp)
-                        .clip(barShape)
-                        .background(shimmerBrush)
+                        .clip(SkeletonBarShape)
+                        .shimmerBackground(shimmerColors, shimmerOffset)
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.6f)
                         .height(14.dp)
-                        .clip(barShape)
-                        .background(shimmerBrush)
+                        .clip(SkeletonBarShape)
+                        .shimmerBackground(shimmerColors, shimmerOffset)
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.35f)
                         .height(12.dp)
-                        .clip(barShape)
-                        .background(shimmerBrush)
+                        .clip(SkeletonBarShape)
+                        .shimmerBackground(shimmerColors, shimmerOffset)
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.5f)
                         .height(14.dp)
-                        .clip(barShape)
-                        .background(shimmerBrush)
+                        .clip(SkeletonBarShape)
+                        .shimmerBackground(shimmerColors, shimmerOffset)
                 )
             }
         }
     }
+}
+
+private fun Modifier.shimmerBackground(
+    colors: List<Color>,
+    shimmerOffset: () -> Float,
+): Modifier = drawBehind {
+    val offset = shimmerOffset()
+    drawRect(
+        brush = Brush.linearGradient(
+            colors = colors,
+            start = Offset(offset - 300f, 0f),
+            end = Offset(offset, 300f),
+        )
+    )
 }

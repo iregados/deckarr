@@ -22,11 +22,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.TorrentStatus
 import com.iregados.deckarr.api.common.interfaces.Torrent
+import com.iregados.deckarr.core.components.DeckarrButton
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.theme.warningYellow
 import com.iregados.deckarr.core.util.extension.round
 import com.iregados.deckarr.core.util.extension.toEtaString
@@ -224,47 +224,40 @@ fun TorrentItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val isStopped = torrent.status == TorrentStatus.STOPPED
-                OutlinedButton(
+                DeckarrButton(
                     modifier = Modifier
                         .height(48.dp)
                         .width(80.dp),
+                    isLoading = isUpdating,
+                    style = DeckarrButtonStyle.Tonal,
                     onClick = {
-                        if (!isUpdating) {
-                            if (isStopped) {
-                                onResumeTorrent(torrent)
-                            } else {
-                                onStopTorrent(torrent)
-                            }
+                        if (isStopped) {
+                            onResumeTorrent(torrent)
+                        } else {
+                            onStopTorrent(torrent)
                         }
                     }
                 ) {
                     Crossfade(
-                        targetState = if (isUpdating) null else isStopped,
+                        targetState = isStopped,
                         label = "TorrentActionButtonContent"
                     ) { stoppedState ->
-                        when (stoppedState) {
-                            null -> CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-
-                            true -> Icon(
-                                imageVector = MaterialSymbols.OutlinedFilled.Play_arrow,
-                                contentDescription = "Play"
-                            )
-
-                            false -> Icon(
-                                imageVector = MaterialSymbols.OutlinedFilled.Pause,
-                                contentDescription = "Pause"
-                            )
-                        }
+                        Icon(
+                            imageVector = if (stoppedState) {
+                                MaterialSymbols.OutlinedFilled.Play_arrow
+                            } else {
+                                MaterialSymbols.OutlinedFilled.Pause
+                            },
+                            contentDescription = if (stoppedState) "Play" else "Pause"
+                        )
                     }
                 }
                 if (!torrent.trackers.isNullOrEmpty()) {
-                    OutlinedButton(
+                    DeckarrButton(
                         modifier = Modifier
                             .height(48.dp)
                             .width(80.dp),
+                        style = DeckarrButtonStyle.Tonal,
                         onClick = {
                             onShowTrackers(torrent)
                         }
@@ -275,18 +268,18 @@ fun TorrentItem(
                         )
                     }
                 }
-                OutlinedButton(
+                DeckarrButton(
                     modifier = Modifier
                         .height(48.dp)
                         .width(80.dp),
+                    style = DeckarrButtonStyle.Destructive,
                     onClick = {
                         onRemoveTorrent(torrent)
                     }
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.OutlinedFilled.Delete,
-                        contentDescription = "Remove",
-                        tint = MaterialTheme.colorScheme.error
+                        contentDescription = "Remove"
                     )
                 }
             }

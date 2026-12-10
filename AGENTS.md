@@ -116,15 +116,25 @@ idioms. When unsure how something is done, ask or study the closest existing exa
   `MaterialTheme.typography` — never hard-code hex colors in composables. Custom semantic colors
   exist as theme tokens (`successGreenLight/Dark`, `warningYellowLight/Dark`) defined in
   `core.theme`.
-- **Reusable composables** live in `core.components` (`CustomAsyncImage`, `SmartSnackBar`);
-  feature-specific ones in the feature's `components/`.
+- **Reusable composables** live in `core.components` (`CustomAsyncImage`, `DeckarrButton`,
+  `LoadingContent`, `SmartSnackBar`); feature-specific ones in the feature's `components/`.
+- **Buttons** — always use `DeckarrButton` (with `DeckarrButtonStyle`: `Primary`, `Tonal`,
+  `Surface`, `Destructive`, `Text`, and built-in `isLoading` support) instead of raw Material 3
+  `Button`, `FilledTonalButton`, `ElevatedButton`, `OutlinedButton`, or `TextButton`. Do not
+  introduce raw Material 3 button composables in feature UI (icon-only chrome like `TopAppBar`
+  `IconButton` is fine).
 - **Images** — use `CustomAsyncImage` (built-in loading spinner and broken-image fallback), not raw
   `AsyncImage`.
 - **Dropdown selectors** — `Box` + clickable surface + `DropdownMenu`/`DropdownMenuItem` (see
   `AddMovieDialog.kt`).
-- **Dialogs** — `AlertDialog` with explicit confirm/dismiss `Button`s.
+- **Dialogs** — `AlertDialog` with explicit confirm/dismiss `DeckarrButton`s (e.g., `Primary` or
+  `Destructive` for confirm, `Text` for dismiss).
 - **Error display** — `SmartSnackBar(viewModel.notificationFlow)`; don't invent new toast/snackbar
   mechanisms.
+- **Loading** — use `LoadingContent` (centered `ContainedLoadingIndicator` with optional caption) for
+  screen/section loading states, `DeckarrButton(isLoading = true)` for button loading,
+  `LoadingIndicator` for compact inline/image loading, and
+  `PullToRefreshDefaults.LoadingIndicator` for pull-to-refresh.
 - **Lists** — `LazyColumn` with stable `key`; a single `expandedItemId`-style state controls row
   expansion (see `DownloadsPager.kt`).
 - **Tabs + pager** — `PrimaryTabRow` + `HorizontalPager` synced through state events (see
@@ -168,6 +178,8 @@ Before finishing a task, verify:
 - [ ] Changes follow Kotlin, Compose, Coroutines, and Android best practices (no hacks, proper
   edge-case and error handling).
 - [ ] Only theme colors/typography are used; the UI works in light and dark.
+- [ ] All buttons use `DeckarrButton` with the appropriate `DeckarrButtonStyle` (no raw Material 3
+  `Button`, `FilledTonalButton`, `ElevatedButton`, `OutlinedButton`, or `TextButton`).
 - [ ] No unrelated files were touched; no new dependencies were added silently.
 - [ ] No new duplicated file pair (grep the feature name in the other feature module before writing).
 - [ ] Every State field is either set from a repository result or read by a screen.

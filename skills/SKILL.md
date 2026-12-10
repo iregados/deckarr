@@ -107,8 +107,14 @@ uses `alias(libs.plugins.deckarr.api.library)` and adds `implementation(projects
 
 - One primary declaration per file, file name = declaration, package = folder path.
 - Reuse `core.util.extension` helpers (`toFormatedSize`, `toEtaString`, `toHourAndMinute`, ...) and
-  `core.components` (`CustomAsyncImage`, `SmartSnackBar`, `EmptyListPlaceholder`, cards) instead of
+  `core.components` (`CustomAsyncImage`, `DeckarrButton`, `SmartSnackBar`, `EmptyListPlaceholder`, `LoadingContent`, cards) instead of
   re-implementing them.
+- Buttons must use `DeckarrButton` (`com.iregados.deckarr.core.components.DeckarrButton`) with
+  `DeckarrButtonStyle` (`Primary`, `Tonal`, `Surface`, `Destructive`, `Text`) and its built-in
+  `isLoading` parameter instead of raw Material 3 `Button`, `FilledTonalButton`, `ElevatedButton`,
+  `OutlinedButton`, or `TextButton`. Never import or call raw Material 3 button composables in
+  feature UI (standard `IconButton` for icon-only chrome like `TopAppBar` navigation actions is
+  fine).
 - Colors and typography only through `MaterialTheme.colorScheme` / `MaterialTheme.typography`; the UI
   must read correctly in light and dark.
 - Text inputs must use the state-based Compose APIs (`BasicTextField`, `TextField`,
@@ -137,6 +143,8 @@ narrowest target covering the change, for example
 - [ ] `when` over events is exhaustive; imports resolve; no wildcard imports.
 - [ ] Loading, empty, error and needs-configuration states are handled.
 - [ ] Snackbar goes through `SmartSnackBar`; user strings are plain English `Text("...")`.
+- [ ] All buttons use `DeckarrButton` with the appropriate `DeckarrButtonStyle` (no raw Material 3
+  `Button`/`FilledTonalButton`/`ElevatedButton`/`OutlinedButton`/`TextButton`).
 - [ ] No unrelated file changed and no dependency added.
 
 Finish by reporting, file by file, what changed, which command you ran and its result, and anything

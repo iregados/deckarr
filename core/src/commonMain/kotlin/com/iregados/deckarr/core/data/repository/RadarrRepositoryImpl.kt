@@ -24,8 +24,8 @@ import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class RadarrRepositoryImpl(
     private val radarrApiProvider: ApiClientProvider<RadarrSettings, RadarrApi>,
@@ -74,60 +75,61 @@ class RadarrRepositoryImpl(
         }
     }
 
-    override suspend fun refresh(): ApiResult<Boolean> {
+    override suspend fun refresh(): ApiResult<Boolean> = withContext(Dispatchers.IO) {
         if (_libraryState.value.needsConfiguration) {
-            return ApiResult.Success(false)
+            return@withContext ApiResult.Success(false)
         }
 
         _libraryState.update { it.copy(isLoading = true, error = null) }
 
-        return coroutineScope {
-            val moviesDeferred = async { getMovies() }
-            val rootFoldersDeferred = async { getRootFolders() }
+        val moviesDeferred = async { getMovies() }
+        val rootFoldersDeferred = async { getRootFolders() }
 
-            val moviesResult = moviesDeferred.await()
-            val rootFoldersResult = rootFoldersDeferred.await()
+        val moviesResult = moviesDeferred.await()
+        val rootFoldersResult = rootFoldersDeferred.await()
 
-            _libraryState.update { state ->
-                state.copy(
-                    movies = moviesResult.getOrNull() ?: state.movies,
-                    rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
-                    isLoading = false,
-                    error = (moviesResult as? ApiResult.Error)?.message
-                )
-            }
+        _libraryState.update { state ->
+            state.copy(
+                movies = moviesResult.getOrNull() ?: state.movies,
+                rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
+                isLoading = false,
+                error = (moviesResult as? ApiResult.Error)?.message
+            )
+        }
 
-            val moviesError = moviesResult as? ApiResult.Error
-            if (moviesError != null && _libraryState.value.movies != null) {
-                _notificationFlow.emitError("Error loading movies: ${moviesError.message}")
-            }
+        val moviesError = moviesResult as? ApiResult.Error
+        if (moviesError != null && _libraryState.value.movies != null) {
+            _notificationFlow.emitError("Error loading movies: ${moviesError.message}")
+        }
 
-            val rootFoldersError = rootFoldersResult as? ApiResult.Error
-            if (rootFoldersError != null) {
-                _notificationFlow.emitError(
-                    "Error loading root folders: ${rootFoldersError.message}"
-                )
-            }
+        val rootFoldersError = rootFoldersResult as? ApiResult.Error
+        if (rootFoldersError != null) {
+            _notificationFlow.emitError(
+                "Error loading root folders: ${rootFoldersError.message}"
+            )
+        }
 
-            when (moviesResult) {
-                is ApiResult.Success -> ApiResult.Success(true)
-                is ApiResult.Error -> moviesResult
-            }
+        when (moviesResult) {
+            is ApiResult.Success -> ApiResult.Success(true)
+            is ApiResult.Error -> moviesResult
         }
     }
 
     override suspend fun systemStatus(
         connectionAddress: String,
         apiKey: String
-    ): ApiResult<Boolean> = radarrApiProvider
-        .createTransient(RadarrSettings(connectionAddress, apiKey))
-        .use { tempApi -> tempApi.systemStatus().map { true } }
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        radarrApiProvider
+            .createTransient(RadarrSettings(connectionAddress, apiKey))
+            .use { tempApi -> tempApi.systemStatus().map { true } }
+    }
 
-    override suspend fun getMovies(): ApiResult<List<Movie>> =
+    override suspend fun getMovies(): ApiResult<List<Movie>> = withContext(Dispatchers.IO) {
         radarrApiProvider.withClient { api ->
             api.getMovies()
                 .map { movies -> movies.sortedByDescending { it.added } }
         }
+    }
 
     override suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie> =
         radarrApiProvider.withClient { api ->

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.get
@@ -16,6 +17,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.feature.navigation.BottomNavTab
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 
 object TopLevelChromeKey : NavMetadataKey<BottomNavTab>
 
@@ -28,17 +30,19 @@ fun rememberHomeNavigationSceneDecoratorStrategy(
     onTabSelect: (BottomNavTab) -> Unit,
     onNavigate: (NavKey) -> Unit,
     notificationFlow: SharedFlow<Notification>,
+    refreshingTabs: StateFlow<Set<BottomNavTab>>,
     onRefresh: (BottomNavTab) -> Unit,
 ): SceneDecoratorStrategy<NavKey> {
     val currentOnTabSelect by rememberUpdatedState(onTabSelect)
     val currentOnNavigate by rememberUpdatedState(onNavigate)
     val currentOnRefresh by rememberUpdatedState(onRefresh)
 
-    return remember(notificationFlow) {
+    return remember(notificationFlow, refreshingTabs) {
         HomeNavigationSceneDecoratorStrategy(
             onTabSelect = { currentOnTabSelect(it) },
             onNavigate = { currentOnNavigate(it) },
             notificationFlow = notificationFlow,
+            refreshingTabs = refreshingTabs,
             onRefresh = { currentOnRefresh(it) },
         )
     }
@@ -48,6 +52,7 @@ private class HomeNavigationSceneDecoratorStrategy(
     private val onTabSelect: (BottomNavTab) -> Unit,
     private val onNavigate: (NavKey) -> Unit,
     private val notificationFlow: SharedFlow<Notification>,
+    private val refreshingTabs: StateFlow<Set<BottomNavTab>>,
     private val onRefresh: (BottomNavTab) -> Unit,
 ) : SceneDecoratorStrategy<NavKey> {
     override fun SceneDecoratorStrategyScope<NavKey>.decorateScene(
@@ -62,6 +67,7 @@ private class HomeNavigationSceneDecoratorStrategy(
             onTabSelect = onTabSelect,
             onNavigate = onNavigate,
             notificationFlow = notificationFlow,
+            refreshingTabs = refreshingTabs,
             onRefresh = onRefresh,
         )
     }
@@ -73,6 +79,7 @@ private class HomeChromeScene<T : Any>(
     private val onTabSelect: (BottomNavTab) -> Unit,
     private val onNavigate: (NavKey) -> Unit,
     private val notificationFlow: SharedFlow<Notification>,
+    private val refreshingTabs: StateFlow<Set<BottomNavTab>>,
     private val onRefresh: (BottomNavTab) -> Unit,
 ) : Scene<T> by scene {
     override val key: Any = scene::class to scene.key
@@ -80,10 +87,12 @@ private class HomeChromeScene<T : Any>(
     override val content: @Composable () -> Unit = {
         val animatedContentScope = LocalNavAnimatedContentScope.current
         val isTarget = animatedContentScope.transition.targetState == EnterExitState.Visible
+        val currentRefreshingTabs by refreshingTabs.collectAsStateWithLifecycle()
 
         HomeNavigationRoot(
             activeTab = sceneTab,
             showSnackbar = isTarget,
+            isRefreshing = sceneTab in currentRefreshingTabs,
             onTabSelect = onTabSelect,
             onNavigate = onNavigate,
             notificationFlow = notificationFlow,

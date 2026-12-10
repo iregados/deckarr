@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.DetailTopAppBar
+import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.MovieCard
 import com.iregados.deckarr.core.components.SeriesCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
@@ -63,15 +62,9 @@ fun PersonDetailScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 uiState.isLoading -> {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                top = paddingValues.calculateTopPadding() +
-                                    TopAppBarDefaults.TopAppBarExpandedHeight,
-                                start = 16.dp,
-                                end = 16.dp,
-                            ),
+                    LoadingContent(
+                        message = "Loading person...",
+                        modifier = Modifier.padding(paddingValues),
                     )
                 }
 

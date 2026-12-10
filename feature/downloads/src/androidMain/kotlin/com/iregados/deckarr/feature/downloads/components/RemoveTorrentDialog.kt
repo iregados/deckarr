@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -18,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.iregados.deckarr.core.components.DeckarrButton
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 
 @Composable
 fun RemoveTorrentDialog(
@@ -62,17 +63,23 @@ fun RemoveTorrentDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onRemoveTorrent(
-                    deleteFiles
-                )
-                onDismiss()
-            }) {
+            DeckarrButton(
+                style = DeckarrButtonStyle.Destructive,
+                onClick = {
+                    onRemoveTorrent(
+                        deleteFiles
+                    )
+                    onDismiss()
+                }
+            ) {
                 Text("Remove")
             }
         },
         dismissButton = {
-            Button(onClick = onDismiss) {
+            DeckarrButton(
+                style = DeckarrButtonStyle.Text,
+                onClick = onDismiss
+            ) {
                 Text("Cancel")
             }
         }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +27,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.api.common.interfaces.Torrent
+import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.feature.downloads.components.DownloadsFilterBar
 import com.iregados.deckarr.feature.downloads.components.DownloadsList
@@ -77,17 +77,8 @@ fun DownloadsScreen(
         }
     }
 
-    if (uiState.isLoading) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopStart,
-        ) {
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            )
-        }
+    if (uiState.isLoading && uiState.torrents == null) {
+        LoadingContent(message = "Loading downloads...")
         return
     }
 

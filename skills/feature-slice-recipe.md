@@ -95,7 +95,7 @@ duplicated, and every `ApiResult.Error` reaches the user through `notificationFl
 ## Screen — androidMain
 
 Imports: the `androidx.compose.foundation`, `material3`, `runtime` and `ui` members used below,
-plus `collectAsStateWithLifecycle`, `SmartSnackBar` and `koinViewModel`.
+plus `collectAsStateWithLifecycle`, `LoadingContent`, `SmartSnackBar` and `koinViewModel`.
 
 ```kotlin
 package com.iregados.deckarr.feature.<name>
@@ -107,11 +107,7 @@ fun <Name>Screen(
     val uiState by <name>ViewModel.uiState.collectAsStateWithLifecycle()
 
     if (uiState.isLoading) {
-        LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
+        LoadingContent(message = "Loading...")
         return
     }
 

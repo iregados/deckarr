@@ -29,6 +29,8 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Parameters
 import io.ktor.http.URLProtocol
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -45,7 +47,8 @@ class QBitTorrentApi(
         ),
         tag = "com.iregados.deckarr.api.qbittorrent.QBitTorrentApi"
     )
-    private var client = createClient(protocol, host)
+    private val clientDelegate = lazy { createClient(protocol, host) }
+    private val client: HttpClient by clientDelegate
     internal var rid: Long = 0
     override val config = QBitTorrentApiConfig(
         protocol,
@@ -55,7 +58,9 @@ class QBitTorrentApi(
     )
 
     override fun close() {
-        client.close()
+        if (clientDelegate.isInitialized()) {
+            clientDelegate.value.close()
+        }
     }
 
 
@@ -97,7 +102,7 @@ class QBitTorrentApi(
     internal suspend inline fun <reified T> apiGet(
         path: String,
         parameters: Map<String, String> = emptyMap(),
-    ): ApiResult<T> {
+    ): ApiResult<T> = withContext(Dispatchers.IO) {
         var attempt = 0
 
         while (true) {
@@ -108,31 +113,33 @@ class QBitTorrentApi(
 
                 if (response.status.value == 403 && attempt == 0) {
                     if (!login()) {
-                        return ApiResult.Error(ApiError.Unauthorized())
+                        return@withContext ApiResult.Error(ApiError.Unauthorized())
                     }
                     attempt++
                     continue
                 }
 
                 if (response.status.value != 200) {
-                    return ApiResult.Error(response.status.toApiError())
+                    return@withContext ApiResult.Error(response.status.toApiError())
                 }
 
-                return ApiResult.Success(response.body())
+                return@withContext ApiResult.Success(response.body())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-                return ApiResult.Error(e.toApiError())
+                return@withContext ApiResult.Error(e.toApiError())
             }
         }
+        @Suppress("UNREACHABLE_CODE")
+        ApiResult.Error(ApiError.Unknown("Unreachable"))
     }
 
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req,
-    ): ApiResult<Res> {
+    ): ApiResult<Res> = withContext(Dispatchers.IO) {
         var attempt = 0
 
         while (true) {
@@ -154,24 +161,26 @@ class QBitTorrentApi(
 
                 if (response.status.value == 403 && attempt == 0) {
                     if (!login()) {
-                        return ApiResult.Error(ApiError.Unauthorized())
+                        return@withContext ApiResult.Error(ApiError.Unauthorized())
                     }
                     attempt++
                     continue
                 }
 
                 if (response.status.value != 200) {
-                    return ApiResult.Error(response.status.toApiError())
+                    return@withContext ApiResult.Error(response.status.toApiError())
                 }
 
-                return ApiResult.Success(response.body())
+                return@withContext ApiResult.Success(response.body())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log.e("apiPost $path error: ${e.message ?: "Unknown error"}")
-                return ApiResult.Error(e.toApiError())
+                return@withContext ApiResult.Error(e.toApiError())
             }
         }
+        @Suppress("UNREACHABLE_CODE")
+        ApiResult.Error(ApiError.Unknown("Unreachable"))
     }
 
     private suspend fun login(): Boolean {

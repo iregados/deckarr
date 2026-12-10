@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.TorrentTracker
 import com.iregados.deckarr.api.common.dto.TrackerStatus
+import com.iregados.deckarr.core.components.DeckarrButton
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.util.extension.toFormatedTrackerStatus
 
@@ -141,7 +142,10 @@ fun TrackersDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            DeckarrButton(
+                style = DeckarrButtonStyle.Text,
+                onClick = onDismiss
+            ) {
                 Text("Close")
             }
         }
