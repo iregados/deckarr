@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
+private const val TRENDING_SERIES_LIMIT = 10
+
 class SeriesViewModel(
     private val sonarrRepository: SonarrRepository,
     private val tmdbRepository: TmdbRepository,
@@ -32,9 +34,12 @@ class SeriesViewModel(
         tmdb: TmdbSeriesDiscoveryState,
     ) = SeriesState(
         isLoading = isLoading,
-        isLoadingRecommended = tmdb.isLoading,
+        isLoadingDiscovery = tmdb.isLoading,
         needsConfiguration = needsConfiguration,
         error = error,
+        series = series,
         recommendedSeries = tmdb.recommendedSeries,
-    ).withSeries(series)
+        popularSeries = tmdb.popularSeries,
+        trendingSeries = tmdb.trendingSeries?.take(TRENDING_SERIES_LIMIT),
+    )
 }

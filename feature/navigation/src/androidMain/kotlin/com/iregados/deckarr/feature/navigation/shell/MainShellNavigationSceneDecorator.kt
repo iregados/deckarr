@@ -1,4 +1,4 @@
-package com.iregados.deckarr.feature.navigation.home
+package com.iregados.deckarr.feature.navigation.shell
 
 import androidx.compose.animation.EnterExitState
 import androidx.compose.runtime.Composable
@@ -26,7 +26,7 @@ fun topLevelChrome(tab: BottomNavTab): Map<String, Any> = metadata {
 }
 
 @Composable
-fun rememberHomeNavigationSceneDecoratorStrategy(
+fun rememberMainShellNavigationSceneDecoratorStrategy(
     onTabSelect: (BottomNavTab) -> Unit,
     onNavigate: (NavKey) -> Unit,
     notificationFlow: SharedFlow<Notification>,
@@ -38,7 +38,7 @@ fun rememberHomeNavigationSceneDecoratorStrategy(
     val currentOnRefresh by rememberUpdatedState(onRefresh)
 
     return remember(notificationFlow, refreshingTabs) {
-        HomeNavigationSceneDecoratorStrategy(
+        MainShellNavigationSceneDecoratorStrategy(
             onTabSelect = { currentOnTabSelect(it) },
             onNavigate = { currentOnNavigate(it) },
             notificationFlow = notificationFlow,
@@ -48,7 +48,7 @@ fun rememberHomeNavigationSceneDecoratorStrategy(
     }
 }
 
-private class HomeNavigationSceneDecoratorStrategy(
+private class MainShellNavigationSceneDecoratorStrategy(
     private val onTabSelect: (BottomNavTab) -> Unit,
     private val onNavigate: (NavKey) -> Unit,
     private val notificationFlow: SharedFlow<Notification>,
@@ -61,7 +61,7 @@ private class HomeNavigationSceneDecoratorStrategy(
         val sceneTab = scene.entries.lastOrNull()?.metadata?.get(TopLevelChromeKey)
             ?: return scene
 
-        return HomeChromeScene(
+        return MainShellChromeScene(
             scene = scene,
             sceneTab = sceneTab,
             onTabSelect = onTabSelect,
@@ -73,7 +73,7 @@ private class HomeNavigationSceneDecoratorStrategy(
     }
 }
 
-private class HomeChromeScene<T : Any>(
+private class MainShellChromeScene<T : Any>(
     private val scene: Scene<T>,
     private val sceneTab: BottomNavTab,
     private val onTabSelect: (BottomNavTab) -> Unit,
@@ -89,7 +89,7 @@ private class HomeChromeScene<T : Any>(
         val isTarget = animatedContentScope.transition.targetState == EnterExitState.Visible
         val currentRefreshingTabs by refreshingTabs.collectAsStateWithLifecycle()
 
-        HomeNavigationRoot(
+        MainShellNavigationRoot(
             activeTab = sceneTab,
             showSnackbar = isTarget,
             isRefreshing = sceneTab in currentRefreshingTabs,
@@ -103,7 +103,7 @@ private class HomeChromeScene<T : Any>(
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other !is HomeChromeScene<*>) return false
+        if (other !is MainShellChromeScene<*>) return false
         return key == other.key &&
                 sceneTab == other.sceneTab &&
                 entries == other.entries &&

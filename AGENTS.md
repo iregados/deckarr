@@ -26,7 +26,7 @@ Multi-module Gradle layout (shared convention plugins in `build-logic/`):
 - `:core` (`com.iregados.deckarr.core`) — `theme`, `data` (DataStore DAO, repository
   implementations), `domain` (repository interfaces, DTOs, util), `components` (shared composables),
   `di` (`apiModule`, `repositoryModule`), `util` (extensions, `Notification`)
-- `:feature:*` (`com.iregados.deckarr.feature.<name>`) — `:feature:home`, `:feature:movies`,
+- `:feature:*` (`com.iregados.deckarr.feature.<name>`) — `:feature:movies`,
   `:feature:series`, `:feature:search`, `:feature:downloads`, `:feature:settings`,
   `:feature:navigation`; sub-features nest deeper (e.g. `feature.movies.movie_detail`)
 - `:api:*` (`com.iregados.deckarr.api.<name>`) — standalone API layer, app-agnostic:
@@ -95,7 +95,7 @@ idioms. When unsure how something is done, ask or study the closest existing exa
     - `components/` — screen-local composables; dialogs are named `XDialog.kt`
 - **Navigation** — `@Serializable data object XKey : NavKey` per screen, keys in `navigation/keys/`
   packages; per-feature entry composables in `feature.<name>.navigation` (`downloadsEntry.kt`, ...);
-  shared bottom-nav model in `feature.navigation.home`.
+  shared bottom-nav model in `feature.navigation.shell`.
 - **Repositories** return `ApiResult<T>` (`Success` / `Error`); call sites map errors to `null` —
   follow this convention.
 - **API layer** (`com.iregados.deckarr.api`) — one `XApi` class per service (implementing

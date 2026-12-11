@@ -21,7 +21,7 @@ series, and downloads.
 - `:androidApp` — Android application entry point
 - `:core` — Shared theme, repositories, DataStore preferences, DI, and reusable UI components
 - `:api:*` — Standalone API clients (`common`, `radarr`, `sonarr`, `qbittorrent`, `transmission`, `tmdb`)
-- `:feature:*` — Feature modules (`home`, `movies`, `series`, `person`, `search`, `downloads`, `settings`, `navigation`)
+- `:feature:*` — Feature modules (`movies`, `series`, `person`, `search`, `downloads`, `settings`, `navigation`)
 - `build-logic` — Shared Gradle convention plugins
 
 ## Getting Started

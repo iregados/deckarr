@@ -8,7 +8,7 @@ Open the closest match before writing; these files define the patterns the skill
 | Detail screen with a nav argument | `feature/movies/src/androidMain/.../movie_detail/MovieDetailScreen.kt` and `.../movie_detail/navigation/movieDetailEntry.kt`, `.../movie_detail/navigation/keys/MovieDetailKey.kt` |
 | Dialog that mutates server state | `feature/movies/src/androidMain/.../movie_detail/components/AddMovieDialog.kt`, `RemoveMovieDialog.kt`, `feature/downloads/src/androidMain/.../components/RemoveTorrentDialog.kt` |
 | Feature Koin module | `feature/movies/src/commonMain/.../di/moviesModule.kt` |
-| Nav registration and tab chrome | `feature/navigation/src/androidMain/.../main/MainNavigationRoot.kt`, `feature/navigation/src/androidMain/.../home/HomeNavigationSceneDecorator.kt` (`topLevelChrome`) |
+| Nav registration and tab chrome | `feature/navigation/src/androidMain/.../main/MainNavigationRoot.kt`, `feature/navigation/src/androidMain/.../shell/MainShellNavigationSceneDecorator.kt` (`topLevelChrome`) |
 | Repository with cached `StateFlow` and `ApiResult` | `core/src/commonMain/.../data/repository/RadarrRepositoryImpl.kt`, interface in `core/src/commonMain/.../domain/RadarrRepository.kt` |
 | Repository bindings | `core/src/commonMain/.../di/repositoryModule.kt`, `core/src/commonMain/.../di/apiModule.kt` |
 | One API method | `api/radarr/src/commonMain/.../methods/getMovies.kt`, `addMovie.kt` |

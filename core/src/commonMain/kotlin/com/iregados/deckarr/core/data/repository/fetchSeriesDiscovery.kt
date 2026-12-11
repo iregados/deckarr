@@ -1,7 +1,9 @@
 package com.iregados.deckarr.core.data.repository
 
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.dto.CoverType
 import com.iregados.deckarr.api.sonarr.dto.Series
+import com.iregados.deckarr.api.sonarr.dto.SonarrImage
 import com.iregados.deckarr.api.tmdb.TmdbApi
 import com.iregados.deckarr.api.tmdb.methods.getPopularSeries
 import com.iregados.deckarr.api.tmdb.methods.getSeriesRecommendations
@@ -53,7 +55,25 @@ internal suspend fun TmdbApi.fetchSeriesDiscovery(
         ?.map { tmdbSeries -> libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries() }
     val trendingSeries = trendingResult.getOrNull()?.results
         ?.distinctBy { it.id }
-        ?.map { tmdbSeries -> libraryByTmdbId[tmdbSeries.id] ?: tmdbSeries.toSonarrSeries() }
+        ?.map { tmdbSeries ->
+            val librarySeriesItem = libraryByTmdbId[tmdbSeries.id]
+            when {
+                librarySeriesItem == null -> tmdbSeries.toSonarrSeries()
+                librarySeriesItem.images.any {
+                    it.coverType == CoverType.FanArt && it.remoteUrl.isNotBlank()
+                } -> librarySeriesItem
+
+                tmdbSeries.backdropUrl.isNotBlank() -> librarySeriesItem.copy(
+                    images = librarySeriesItem.images + SonarrImage(
+                        coverType = CoverType.FanArt,
+                        url = null,
+                        remoteUrl = tmdbSeries.backdropUrl,
+                    )
+                )
+
+                else -> librarySeriesItem
+            }
+        }
 
     val recommendationError =
         if (seedIds.isNotEmpty() && successfulRecommendations.isEmpty()) {

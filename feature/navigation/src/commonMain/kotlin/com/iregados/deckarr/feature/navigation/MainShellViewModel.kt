@@ -7,7 +7,6 @@ import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
 import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.core.util.dto.Notification
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,7 +17,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class HomeShellViewModel(
+class MainShellViewModel(
     private val radarrRepository: RadarrRepository,
     private val sonarrRepository: SonarrRepository,
     private val downloadsRepository: DownloadsRepository,
@@ -57,17 +56,6 @@ class HomeShellViewModel(
                         tmdbRepository.refreshSeriesDiscovery()
                     }
                     BottomNavTab.DOWNLOADS -> downloadsRepository.refresh()
-                    BottomNavTab.HOME -> coroutineScope {
-                        launch {
-                            radarrRepository.refresh()
-                            tmdbRepository.refreshMovieDiscovery()
-                        }
-                        launch {
-                            sonarrRepository.refresh()
-                            tmdbRepository.refreshSeriesDiscovery()
-                        }
-                        launch { downloadsRepository.refresh() }
-                    }
                 }
             } finally {
                 inFlightTabs.remove(currentTab)
@@ -79,11 +67,6 @@ class HomeShellViewModel(
     }
 
     private fun hasDataForTab(tab: BottomNavTab): Boolean = when (tab) {
-        BottomNavTab.HOME ->
-            radarrRepository.libraryState.value.movies != null ||
-                sonarrRepository.libraryState.value.series != null ||
-                downloadsRepository.dataState.value.torrents != null
-
         BottomNavTab.MOVIES ->
             radarrRepository.libraryState.value.movies != null ||
                 tmdbRepository.movieDiscoveryState.value.recommendedMovies != null

@@ -15,7 +15,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.iregados.deckarr.core.util.LocalSharedTransitionScope
 import com.iregados.deckarr.feature.downloads.navigation.downloadsEntry
-import com.iregados.deckarr.feature.home.navigation.homeEntry
 import com.iregados.deckarr.feature.image_viewer.navigation.imageViewerEntry
 import com.iregados.deckarr.feature.image_viewer.navigation.keys.ImageViewerKey
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
@@ -25,9 +24,9 @@ import com.iregados.deckarr.feature.movies.movies.navigation.moviesEntry
 import com.iregados.deckarr.feature.movies.movies_list.navigation.moviesListEntry
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.searchMovieReleaseEntry
 import com.iregados.deckarr.feature.navigation.BottomNavTab
-import com.iregados.deckarr.feature.navigation.HomeShellViewModel
-import com.iregados.deckarr.feature.navigation.home.rememberHomeNavigationSceneDecoratorStrategy
-import com.iregados.deckarr.feature.navigation.home.topLevelChrome
+import com.iregados.deckarr.feature.navigation.MainShellViewModel
+import com.iregados.deckarr.feature.navigation.shell.rememberMainShellNavigationSceneDecoratorStrategy
+import com.iregados.deckarr.feature.navigation.shell.topLevelChrome
 import com.iregados.deckarr.feature.navigation.rememberNavigationState
 import com.iregados.deckarr.feature.navigation.rememberNavigator
 import com.iregados.deckarr.feature.navigation.toEntries
@@ -47,12 +46,12 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun MainNavigationRoot(
-    shellViewModel: HomeShellViewModel = koinViewModel(),
+    shellViewModel: MainShellViewModel = koinViewModel(),
 ) {
     val navigationState = rememberNavigationState()
     val navigator = rememberNavigator(navigationState)
 
-    val homeSceneDecorator = rememberHomeNavigationSceneDecoratorStrategy(
+    val mainShellSceneDecorator = rememberMainShellNavigationSceneDecoratorStrategy(
         onTabSelect = { navigator.selectTab(it) },
         onNavigate = { navigator.navigate(it) },
         notificationFlow = shellViewModel.notificationFlow,
@@ -62,25 +61,6 @@ fun MainNavigationRoot(
 
     val entryProvider = remember(navigator) {
         entryProvider {
-            homeEntry(
-                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie.tmdbId)) },
-                onMoviesListClick = { movies, title ->
-                    navigator.navigate(MoviesListKey(movies = movies, title = title))
-                },
-                onSeriesClick = { series ->
-                    navigator.navigate(
-                        SeriesDetailKey(
-                            tvdbId = series.tvdbId,
-                            tmdbId = series.tmdbId,
-                            title = series.title,
-                        )
-                    )
-                },
-                onSeriesListClick = { series, title ->
-                    navigator.navigate(SeriesListKey(series = series, title = title))
-                },
-                metadata = topLevelChrome(BottomNavTab.HOME),
-            )
             moviesEntry(
                 navigateMainTo = { navigator.navigate(it) },
                 metadata = topLevelChrome(BottomNavTab.MOVIES),
@@ -214,7 +194,7 @@ fun MainNavigationRoot(
                 predictivePopTransitionSpec = {
                     fadeIn(animationSpec = tween(), initialAlpha = 0.99f) togetherWith fadeOut()
                 },
-                sceneDecoratorStrategies = listOf(homeSceneDecorator),
+                sceneDecoratorStrategies = listOf(mainShellSceneDecorator),
             )
         }
     }

@@ -4,7 +4,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.iregados.deckarr.api.radarr.dto.RadarrImage
 import com.iregados.deckarr.feature.downloads.navigation.keys.DownloadsKey
-import com.iregados.deckarr.feature.home.navigation.keys.HomeKey
 import com.iregados.deckarr.feature.image_viewer.navigation.keys.ImageViewerKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movies.navigation.keys.MoviesKey
@@ -25,7 +24,6 @@ val navSavedStateConfig = SavedStateConfiguration {
         contextual(RadarrImage::class, RadarrImage.serializer())
         
         polymorphic(NavKey::class) {
-            subclass(HomeKey::class, HomeKey.serializer())
             subclass(ImageViewerKey::class, ImageViewerKey.serializer())
             subclass(MoviesKey::class, MoviesKey.serializer())
             subclass(MovieDetailKey::class, MovieDetailKey.serializer())

@@ -4,7 +4,7 @@ import com.iregados.deckarr.api.common.ApiResult
 
 interface TorrentClientApi : AutoCloseable {
     val config: TorrentClientConfig
-    suspend fun getTorrentListAndStats(): ApiResult<TorrentInitialData>
+    suspend fun getTorrentList(): ApiResult<List<Torrent>>
     suspend fun getTorrentListRecentlyActive(): ApiResult<TorrentActivityResponse?>
     suspend fun ping(): ApiResult<Boolean>
     suspend fun stopTorrent(ids: List<String>): ApiResult<List<Torrent>>

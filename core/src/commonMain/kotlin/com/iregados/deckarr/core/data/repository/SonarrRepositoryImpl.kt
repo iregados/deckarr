@@ -25,7 +25,6 @@ import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.core.util.extension.resolveSeriesDetail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -82,16 +81,11 @@ class SonarrRepositoryImpl(
 
         _libraryState.update { it.copy(isLoading = true, error = null) }
 
-        val seriesDeferred = async { getSeries() }
-        val rootFoldersDeferred = async { getRootFolders() }
-
-        val seriesResult = seriesDeferred.await()
-        val rootFoldersResult = rootFoldersDeferred.await()
+        val seriesResult = getSeries()
 
         _libraryState.update { state ->
             state.copy(
                 series = seriesResult.getOrNull() ?: state.series,
-                rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
                 isLoading = false,
                 error = (seriesResult as? ApiResult.Error)?.message
             )
@@ -100,13 +94,6 @@ class SonarrRepositoryImpl(
         val seriesError = seriesResult as? ApiResult.Error
         if (seriesError != null && _libraryState.value.series != null) {
             _notificationFlow.emitError("Error loading series: ${seriesError.message}")
-        }
-
-        val rootFoldersError = rootFoldersResult as? ApiResult.Error
-        if (rootFoldersError != null) {
-            _notificationFlow.emitError(
-                "Error loading root folders: ${rootFoldersError.message}"
-            )
         }
 
         when (seriesResult) {

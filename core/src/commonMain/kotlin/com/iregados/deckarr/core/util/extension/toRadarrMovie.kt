@@ -18,13 +18,24 @@ fun TmdbMovie.toRadarrMovie(): Movie = Movie(
     physicalRelease = null,
     digitalRelease = null,
     releaseDate = releaseDate,
-    images = listOf(
-        RadarrImage(
-            coverType = CoverType.Poster,
-            url = null,
-            remoteUrl = posterUrl,
+    images = buildList {
+        add(
+            RadarrImage(
+                coverType = CoverType.Poster,
+                url = null,
+                remoteUrl = posterUrl,
+            )
         )
-    ),
+        if (backdropUrl.isNotBlank()) {
+            add(
+                RadarrImage(
+                    coverType = CoverType.FanArt,
+                    url = null,
+                    remoteUrl = backdropUrl,
+                )
+            )
+        }
+    },
     year = releaseDate?.take(4)?.toLongOrNull() ?: 0L,
     youTubeTrailerId = "",
     hasFile = null,

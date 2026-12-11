@@ -1,4 +1,4 @@
-package com.iregados.deckarr.feature.navigation.home.components
+package com.iregados.deckarr.feature.navigation.shell.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

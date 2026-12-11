@@ -42,7 +42,7 @@ fun MovieCard(
                 modifier = Modifier
                     .fillMaxHeight()
                     .aspectRatio(0.667f),
-                model = movie.images.first { it.coverType == CoverType.Poster }.remoteUrl,
+                model = movie.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl.orEmpty(),
                 contentDescription = movie.title,
             )
             Column(

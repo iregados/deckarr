@@ -10,7 +10,7 @@ import com.iregados.deckarr.api.common.interfaces.TorrentClientApi
 import com.iregados.deckarr.api.common.util.HttpClientFactory
 import com.iregados.deckarr.api.common.util.toApiError
 import com.iregados.deckarr.api.qbittorrent.dto.QBitTorrentApiConfig
-import com.iregados.deckarr.api.qbittorrent.methods.internalGetTorrentListAndStats
+import com.iregados.deckarr.api.qbittorrent.methods.internalGetTorrentList
 import com.iregados.deckarr.api.qbittorrent.methods.internalGetTorrentListRecentlyActive
 import com.iregados.deckarr.api.qbittorrent.methods.internalPing
 import com.iregados.deckarr.api.qbittorrent.methods.internalRemoveTorrent
@@ -91,7 +91,7 @@ class QBitTorrentApi(
         }
     }
 
-    override suspend fun getTorrentListAndStats() = internalGetTorrentListAndStats()
+    override suspend fun getTorrentList() = internalGetTorrentList()
     override suspend fun getTorrentListRecentlyActive() = internalGetTorrentListRecentlyActive()
     override suspend fun ping() = internalPing()
     override suspend fun stopTorrent(ids: List<String>) = internalStopTorrent(ids)

@@ -19,13 +19,24 @@ fun TmdbSeries.toSonarrSeries(): Series = Series(
     previousAiring = null,
     network = null,
     airTime = null,
-    images = listOf(
-        SonarrImage(
-            coverType = CoverType.Poster,
-            url = null,
-            remoteUrl = posterUrl,
+    images = buildList {
+        add(
+            SonarrImage(
+                coverType = CoverType.Poster,
+                url = null,
+                remoteUrl = posterUrl,
+            )
         )
-    ),
+        if (backdropUrl.isNotBlank()) {
+            add(
+                SonarrImage(
+                    coverType = CoverType.FanArt,
+                    url = null,
+                    remoteUrl = backdropUrl,
+                )
+            )
+        }
+    },
     originalLanguage = OriginalLanguage(id = 0L, name = ""),
     seasons = emptyList(),
     year = firstAirDate?.take(4)?.toLongOrNull() ?: 0L,

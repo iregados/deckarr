@@ -25,7 +25,6 @@ import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -82,16 +81,11 @@ class RadarrRepositoryImpl(
 
         _libraryState.update { it.copy(isLoading = true, error = null) }
 
-        val moviesDeferred = async { getMovies() }
-        val rootFoldersDeferred = async { getRootFolders() }
-
-        val moviesResult = moviesDeferred.await()
-        val rootFoldersResult = rootFoldersDeferred.await()
+        val moviesResult = getMovies()
 
         _libraryState.update { state ->
             state.copy(
                 movies = moviesResult.getOrNull() ?: state.movies,
-                rootFolders = rootFoldersResult.getOrNull() ?: state.rootFolders,
                 isLoading = false,
                 error = (moviesResult as? ApiResult.Error)?.message
             )
@@ -100,13 +94,6 @@ class RadarrRepositoryImpl(
         val moviesError = moviesResult as? ApiResult.Error
         if (moviesError != null && _libraryState.value.movies != null) {
             _notificationFlow.emitError("Error loading movies: ${moviesError.message}")
-        }
-
-        val rootFoldersError = rootFoldersResult as? ApiResult.Error
-        if (rootFoldersError != null) {
-            _notificationFlow.emitError(
-                "Error loading root folders: ${rootFoldersError.message}"
-            )
         }
 
         when (moviesResult) {

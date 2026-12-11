@@ -20,7 +20,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
 @Composable
 fun rememberNavigationState(
-    startTab: BottomNavTab = BottomNavTab.HOME,
+    startTab: BottomNavTab = BottomNavTab.MOVIES,
 ): NavigationState {
     val activeTabState = rememberSaveable(
         stateSaver = Saver(

@@ -1,7 +1,9 @@
 package com.iregados.deckarr.core.data.repository
 
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.dto.CoverType
 import com.iregados.deckarr.api.radarr.dto.Movie
+import com.iregados.deckarr.api.radarr.dto.RadarrImage
 import com.iregados.deckarr.api.tmdb.TmdbApi
 import com.iregados.deckarr.api.tmdb.methods.getMovieRecommendations
 import com.iregados.deckarr.api.tmdb.methods.getPopularMovies
@@ -53,7 +55,25 @@ internal suspend fun TmdbApi.fetchMovieDiscovery(
         ?.map { tmdbMovie -> libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie() }
     val trendingMovies = trendingResult.getOrNull()?.results
         ?.distinctBy { it.id }
-        ?.map { tmdbMovie -> libraryByTmdbId[tmdbMovie.id] ?: tmdbMovie.toRadarrMovie() }
+        ?.map { tmdbMovie ->
+            val libraryMovie = libraryByTmdbId[tmdbMovie.id]
+            when {
+                libraryMovie == null -> tmdbMovie.toRadarrMovie()
+                libraryMovie.images.any {
+                    it.coverType == CoverType.FanArt && it.remoteUrl.isNotBlank()
+                } -> libraryMovie
+
+                tmdbMovie.backdropUrl.isNotBlank() -> libraryMovie.copy(
+                    images = libraryMovie.images + RadarrImage(
+                        coverType = CoverType.FanArt,
+                        url = null,
+                        remoteUrl = tmdbMovie.backdropUrl,
+                    )
+                )
+
+                else -> libraryMovie
+            }
+        }
 
     val recommendationError =
         if (seedIds.isNotEmpty() && successfulRecommendations.isEmpty()) {

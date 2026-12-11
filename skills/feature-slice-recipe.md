@@ -240,7 +240,7 @@ Screens that navigate also take `popMainBackStack: () -> Unit` and/or
 `navigateMainTo: (NavKey) -> Unit` from the entry, wired to the navigator in `MainNavigationRoot`
 (see `movieDetailEntry.kt`). A top-level tab passes
 `metadata = topLevelChrome(BottomNavTab.<TAB>)` (defined in
-`feature/navigation/src/androidMain/.../home/HomeNavigationSceneDecorator.kt`) where it is
+`feature/navigation/src/androidMain/.../shell/MainShellNavigationSceneDecorator.kt`) where it is
 registered in `MainNavigationRoot`.
 
 Arguments reach the ViewModel through Koin parameters, not through a nullable screen field:

@@ -72,7 +72,6 @@ dependencies {
     //internal libs
     implementation(projects.core)
     implementation(projects.feature.downloads)
-    implementation(projects.feature.home)
     implementation(projects.feature.movies)
     implementation(projects.feature.navigation)
     implementation(projects.feature.person)

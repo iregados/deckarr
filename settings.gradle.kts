@@ -37,6 +37,5 @@ include(
     ":feature:navigation",
     ":feature:search",
     ":feature:settings",
-    ":feature:home",
     ":feature:image_viewer",
 )

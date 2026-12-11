@@ -1,7 +1,7 @@
 package com.iregados.deckarr.core.domain
 
 import com.iregados.deckarr.api.common.ApiResult
-import com.iregados.deckarr.api.common.dto.TorrentInitialDataImpl
+import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.api.common.interfaces.TorrentActivityResponse
 import com.iregados.deckarr.core.domain.dto.DownloadsDataState
 import com.iregados.deckarr.core.domain.util.TorrentClientOption
@@ -24,7 +24,7 @@ interface DownloadsRepository {
 
     suspend fun refreshUpdate(): ApiResult<Boolean>
 
-    suspend fun getTorrentsAndStats(): ApiResult<TorrentInitialDataImpl>
+    suspend fun getTorrents(): ApiResult<List<Torrent>>
 
     suspend fun getTorrentsUpdate(): ApiResult<TorrentActivityResponse?>
 

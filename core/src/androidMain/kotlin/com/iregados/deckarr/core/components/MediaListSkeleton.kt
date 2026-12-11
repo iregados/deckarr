@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,11 +35,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val SkeletonBarShape = RoundedCornerShape(4.dp)
+private val MediaCardHeight = 120.dp
+private val MediaCardWidth = 200.dp
+private val MediaCardSpacing = 8.dp
 
 @Composable
 fun MediaListSkeleton(
     modifier: Modifier = Modifier,
     itemCount: Int = 3,
+    rows: Int = 1,
 ) {
     val transition = rememberInfiniteTransition(label = "mediaSkeletonShimmer")
     val shimmerOffsetState = transition.animateFloat(
@@ -55,20 +61,44 @@ fun MediaListSkeleton(
         listOf(baseColor, highlightColor, baseColor)
     }
     val shimmerOffset = remember(shimmerOffsetState) { { shimmerOffsetState.value } }
+    val rowCount = rows.coerceAtLeast(1)
 
-    LazyRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        userScrollEnabled = false
-    ) {
-        items(itemCount) {
-            MediaCardSkeleton(
-                modifier = Modifier
-                    .height(120.dp)
-                    .width(200.dp),
-                shimmerColors = shimmerColors,
-                shimmerOffset = shimmerOffset,
-            )
+    if (rowCount == 1) {
+        LazyRow(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(MediaCardSpacing),
+            userScrollEnabled = false
+        ) {
+            items(itemCount) {
+                MediaCardSkeleton(
+                    modifier = Modifier
+                        .height(MediaCardHeight)
+                        .width(MediaCardWidth),
+                    shimmerColors = shimmerColors,
+                    shimmerOffset = shimmerOffset,
+                )
+            }
+        }
+    } else {
+        val gridHeight = MediaCardHeight * rowCount + MediaCardSpacing * (rowCount - 1)
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(rowCount),
+            modifier = modifier
+                .fillMaxWidth()
+                .height(gridHeight),
+            horizontalArrangement = Arrangement.spacedBy(MediaCardSpacing),
+            verticalArrangement = Arrangement.spacedBy(MediaCardSpacing),
+            userScrollEnabled = false,
+        ) {
+            items(itemCount) {
+                MediaCardSkeleton(
+                    modifier = Modifier
+                        .height(MediaCardHeight)
+                        .width(MediaCardWidth),
+                    shimmerColors = shimmerColors,
+                    shimmerOffset = shimmerOffset,
+                )
+            }
         }
     }
 }

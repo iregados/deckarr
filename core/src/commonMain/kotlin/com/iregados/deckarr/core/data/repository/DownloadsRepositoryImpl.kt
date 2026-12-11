@@ -2,7 +2,6 @@ package com.iregados.deckarr.core.data.repository
 
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.common.dto.TorrentActivityResponseImpl
-import com.iregados.deckarr.api.common.dto.TorrentInitialDataImpl
 import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.api.common.interfaces.TorrentClientApi
 import com.iregados.deckarr.api.common.util.map
@@ -80,13 +79,12 @@ class DownloadsRepositoryImpl(
             }
 
             val startedVersion = _mutationVersion.value
-            val result = getTorrentsAndStats()
-            val data = result.getOrNull()
+            val result = getTorrents()
+            val incoming = result.getOrNull()
 
             if (_mutationVersion.value == startedVersion) {
                 val mutating = _mutatingIds.value
                 _dataState.update { state ->
-                    val incoming = data?.torrentList
                     val torrents = when {
                         incoming == null -> state.torrents
                         mutating.isEmpty() || state.torrents == null -> incoming
@@ -100,7 +98,6 @@ class DownloadsRepositoryImpl(
                     state.copy(
                         isLoading = false,
                         torrents = torrents,
-                        stats = data?.torrentSessionStats ?: state.stats,
                         error = (result as? ApiResult.Error)?.message
                     )
                 }
@@ -169,15 +166,10 @@ class DownloadsRepositoryImpl(
             .use { it.ping() }
     }
 
-    override suspend fun getTorrentsAndStats() = withContext(Dispatchers.IO) {
+    override suspend fun getTorrents(): ApiResult<List<Torrent>> = withContext(Dispatchers.IO) {
         clientProvider.withClient { api ->
-            api.getTorrentListAndStats()
-                .map { data ->
-                    TorrentInitialDataImpl(
-                        data.torrentList?.sortedByDescending { it.addedDate },
-                        data.torrentSessionStats
-                    )
-                }
+            api.getTorrentList()
+                .map { torrents -> torrents.sortedByDescending { it.addedDate } }
         }
     }
 

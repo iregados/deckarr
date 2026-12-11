@@ -42,7 +42,7 @@ fun SeriesCard(
                 modifier = Modifier
                     .fillMaxHeight()
                     .aspectRatio(0.667f),
-                model = series.images.first { it.coverType == CoverType.Poster }.remoteUrl,
+                model = series.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl.orEmpty(),
                 contentDescription = series.title,
             )
             Column(
