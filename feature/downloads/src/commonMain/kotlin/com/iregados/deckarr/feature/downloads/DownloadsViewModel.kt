@@ -116,8 +116,6 @@ class DownloadsViewModel(
         needsConfiguration = data.needsConfiguration,
         torrents = data.torrents?.filterTorrents(selectedFilter, query),
         hasTorrents = !data.torrents.isNullOrEmpty(),
-        totalDownloadSpeed = data.torrents?.sumOf { it.rateDownload ?: 0 } ?: 0,
-        totalUploadSpeed = data.torrents?.sumOf { it.rateUpload ?: 0 } ?: 0,
     )
 
     private fun updateTorrent(

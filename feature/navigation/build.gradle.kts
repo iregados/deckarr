@@ -16,6 +16,7 @@ kotlin {
             implementation(projects.api.tmdb)
             implementation(projects.feature.downloads)
             implementation(projects.feature.imageViewer)
+            implementation(projects.feature.library)
             implementation(projects.feature.movies)
             implementation(projects.feature.person)
             implementation(projects.feature.search)

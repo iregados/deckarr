@@ -86,6 +86,8 @@ val darkScheme = darkColorScheme(
 
 expect val ColorScheme.successGreen: Color
 expect val ColorScheme.warningYellow: Color
+val ColorScheme.onScrim: Color
+    get() = onScrimColor
 
 @Composable
 expect fun DeckarrTheme(

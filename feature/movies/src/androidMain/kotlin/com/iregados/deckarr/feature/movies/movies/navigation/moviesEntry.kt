@@ -7,11 +7,13 @@ import com.iregados.deckarr.feature.movies.movies.navigation.keys.MoviesKey
 
 fun EntryProviderScope<NavKey>.moviesEntry(
     navigateMainTo: (NavKey) -> Unit,
+    onAvailableMoviesClick: () -> Unit,
     metadata: Map<String, Any> = emptyMap(),
 ) {
     entry<MoviesKey>(metadata = metadata) {
         MoviesScreen(
-            navigateMainTo = navigateMainTo
+            navigateMainTo = navigateMainTo,
+            onAvailableMoviesClick = onAvailableMoviesClick,
         )
     }
 }

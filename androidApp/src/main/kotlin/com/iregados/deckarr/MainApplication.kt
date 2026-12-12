@@ -4,6 +4,7 @@ import android.app.Application
 import com.iregados.deckarr.core.di.apiModule
 import com.iregados.deckarr.core.di.repositoryModule
 import com.iregados.deckarr.feature.downloads.di.downloadsModule
+import com.iregados.deckarr.feature.library.di.libraryModule
 import com.iregados.deckarr.feature.movies.di.moviesModule
 import com.iregados.deckarr.feature.navigation.di.navigationModule
 import com.iregados.deckarr.feature.person.di.personModule
@@ -29,6 +30,7 @@ class MainApplication : Application() {
                 apiModule,
                 repositoryModule,
                 downloadsModule,
+                libraryModule,
                 moviesModule,
                 navigationModule,
                 personModule,

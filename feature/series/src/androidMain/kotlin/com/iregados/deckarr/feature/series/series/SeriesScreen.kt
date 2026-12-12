@@ -1,8 +1,5 @@
 package com.iregados.deckarr.feature.series.series
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Tv
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Tv
 import com.iregados.deckarr.api.common.dto.CoverType
 import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
@@ -40,6 +39,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SeriesScreen(
     navigateMainTo: (NavKey) -> Unit,
+    onAvailableSeriesClick: () -> Unit,
     seriesViewModel: SeriesViewModel = koinViewModel(),
 ) {
     val uiState by seriesViewModel.uiState.collectAsStateWithLifecycle()
@@ -110,16 +110,9 @@ fun SeriesScreen(
         item(key = "available_series_header") {
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 MediaListHeader(
-                    title = "Available series",
+                    title = "Sonarr series",
                     enabled = availableSeries.isNotEmpty(),
-                    onClick = {
-                        navigateMainTo(
-                            SeriesListKey(
-                                series = availableSeries,
-                                title = "Available series"
-                            )
-                        )
-                    }
+                    onClick = onAvailableSeriesClick
                 )
             }
         }

@@ -27,11 +27,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.api.common.interfaces.Torrent
+import com.iregados.deckarr.core.components.FilterBar
 import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.SmartSnackBar
-import com.iregados.deckarr.feature.downloads.components.DownloadsFilterBar
 import com.iregados.deckarr.feature.downloads.components.DownloadsList
-import com.iregados.deckarr.feature.downloads.components.DownloadsSpeedHeader
 import com.iregados.deckarr.feature.downloads.components.RemoveTorrentDialog
 import com.iregados.deckarr.feature.downloads.components.TrackersDialog
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -121,14 +120,13 @@ fun DownloadsScreen(
         Column(
             modifier = Modifier.fillMaxSize(),
         ) {
-            DownloadsSpeedHeader(
-                totalDownloadSpeed = uiState.totalDownloadSpeed,
-                totalUploadSpeed = uiState.totalUploadSpeed,
-            )
-
-            DownloadsFilterBar(
+            FilterBar(
                 queryState = queryState,
+                filters = DownloadsFilter.entries,
                 selectedFilter = uiState.selectedFilter,
+                defaultFilter = DownloadsFilter.All,
+                filterLabel = { it.label },
+                filterContentDescription = "Filter torrents",
                 onFilterSelected = { filter ->
                     downloadsViewModel.onEvent(DownloadsEvent.SetSelectedFilter(filter))
                 },

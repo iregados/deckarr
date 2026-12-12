@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ fun SeriesDetailHeader(
     val topPadding = paddingValues.calculateTopPadding()
     val height = topPadding + 210.dp
     val posterUrl = series.images.firstOrNull { it.coverType == CoverType.Poster }?.remoteUrl.orEmpty()
+    val backgroundColor = MaterialTheme.colorScheme.background
 
     Box(
         modifier = modifier
@@ -44,24 +46,25 @@ fun SeriesDetailHeader(
             .height(height)
     ) {
         CustomAsyncImage(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.778f),
+            modifier = Modifier.fillMaxSize(),
             model = series.images.firstOrNull { it.coverType == CoverType.FanArt }?.remoteUrl ?: "",
             contentDescription = series.title,
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop
         )
 
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.778f)
+                .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = .2f),
-                            MaterialTheme.colorScheme.surface
-                        )
+                        0.0f to backgroundColor.copy(alpha = 0f),
+                        0.30f to backgroundColor.copy(alpha = 0f),
+                        0.45f to backgroundColor.copy(alpha = 0.06f),
+                        0.62f to backgroundColor.copy(alpha = 0.26f),
+                        0.76f to backgroundColor.copy(alpha = 0.60f),
+                        0.88f to backgroundColor.copy(alpha = 0.90f),
+                        0.97f to backgroundColor,
+                        1.0f to backgroundColor,
                     )
                 )
         )

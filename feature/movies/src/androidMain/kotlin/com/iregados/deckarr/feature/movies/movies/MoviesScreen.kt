@@ -1,8 +1,5 @@
 package com.iregados.deckarr.feature.movies.movies
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Movie
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
 import com.iregados.deckarr.api.common.dto.CoverType
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
@@ -41,6 +40,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun MoviesScreen(
     navigateMainTo: (NavKey) -> Unit,
+    onAvailableMoviesClick: () -> Unit,
     moviesViewModel: MoviesViewModel = koinViewModel(),
 ) {
     val uiState by moviesViewModel.uiState.collectAsStateWithLifecycle()
@@ -111,16 +111,9 @@ fun MoviesScreen(
         item(key = "available_movies_header") {
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 MediaListHeader(
-                    title = "Available movies",
+                    title = "Radarr movies",
                     enabled = availableMovies.isNotEmpty(),
-                    onClick = {
-                        navigateMainTo(
-                            MoviesListKey(
-                                movies = availableMovies,
-                                title = "Available movies"
-                            )
-                        )
-                    }
+                    onClick = onAvailableMoviesClick
                 )
             }
         }

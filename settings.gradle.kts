@@ -31,6 +31,7 @@ include(
     ":api:qbittorrent",
     ":api:tmdb",
     ":feature:downloads",
+    ":feature:library",
     ":feature:movies",
     ":feature:person",
     ":feature:series",

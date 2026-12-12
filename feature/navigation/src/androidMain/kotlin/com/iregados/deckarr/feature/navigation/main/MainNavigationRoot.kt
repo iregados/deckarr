@@ -17,6 +17,9 @@ import com.iregados.deckarr.core.util.LocalSharedTransitionScope
 import com.iregados.deckarr.feature.downloads.navigation.downloadsEntry
 import com.iregados.deckarr.feature.image_viewer.navigation.imageViewerEntry
 import com.iregados.deckarr.feature.image_viewer.navigation.keys.ImageViewerKey
+import com.iregados.deckarr.feature.library.LibraryMediaType
+import com.iregados.deckarr.feature.library.navigation.keys.LibraryKey
+import com.iregados.deckarr.feature.library.navigation.libraryEntry
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.movieDetailEntry
@@ -56,6 +59,7 @@ fun MainNavigationRoot(
         onNavigate = { navigator.navigate(it) },
         notificationFlow = shellViewModel.notificationFlow,
         refreshingTabs = shellViewModel.refreshingTabs,
+        downloadsSpeedSummary = shellViewModel.downloadsSpeedSummary,
         onRefresh = { tab -> shellViewModel.refresh(tab) },
     )
 
@@ -63,14 +67,30 @@ fun MainNavigationRoot(
         entryProvider {
             moviesEntry(
                 navigateMainTo = { navigator.navigate(it) },
+                onAvailableMoviesClick = { navigator.navigate(LibraryKey(LibraryMediaType.Movies)) },
                 metadata = topLevelChrome(BottomNavTab.MOVIES),
             )
             seriesEntry(
                 navigateMainTo = { navigator.navigate(it) },
+                onAvailableSeriesClick = { navigator.navigate(LibraryKey(LibraryMediaType.Series)) },
                 metadata = topLevelChrome(BottomNavTab.SERIES),
             )
             downloadsEntry(
                 metadata = topLevelChrome(BottomNavTab.DOWNLOADS),
+            )
+
+            libraryEntry(
+                popMainBackStack = { navigator.goBack() },
+                onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie.tmdbId)) },
+                onSeriesClick = { series ->
+                    navigator.navigate(
+                        SeriesDetailKey(
+                            tvdbId = series.tvdbId,
+                            tmdbId = series.tmdbId,
+                            title = series.title,
+                        )
+                    )
+                },
             )
 
             settingsEntry(popMainBackStack = { navigator.goBack() })

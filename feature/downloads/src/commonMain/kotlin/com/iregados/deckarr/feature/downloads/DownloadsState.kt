@@ -8,8 +8,6 @@ data class DownloadsState(
     val needsConfiguration: Boolean = false,
     val torrents: List<Torrent>? = null,
     val hasTorrents: Boolean = false,
-    val totalDownloadSpeed: Int = 0,
-    val totalUploadSpeed: Int = 0,
     val selectedFilter: DownloadsFilter = DownloadsFilter.All,
     val query: String = "",
 )

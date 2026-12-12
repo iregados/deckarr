@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Arrow_back
 import com.composables.icons.materialsymbols.outlinedfilled.Close
+import com.iregados.deckarr.core.util.extension.sharedSearchBarBounds
 
 @Composable
 fun SearchTopBar(
@@ -76,6 +77,7 @@ fun SearchTopBar(
     ) {
         Surface(
             modifier = Modifier
+                .sharedSearchBarBounds()
                 .fillMaxWidth()
                 .height(56.dp),
             shape = CircleShape,

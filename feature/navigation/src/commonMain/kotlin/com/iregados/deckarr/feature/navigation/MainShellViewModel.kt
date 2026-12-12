@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,6 +39,25 @@ class MainShellViewModel(
     private val inFlightTabs = mutableSetOf<BottomNavTab>()
     private val _refreshingTabs = MutableStateFlow<Set<BottomNavTab>>(emptySet())
     val refreshingTabs: StateFlow<Set<BottomNavTab>> = _refreshingTabs.asStateFlow()
+
+    val downloadsSpeedSummary: StateFlow<DownloadsSpeedSummary> = downloadsRepository.dataState
+        .map { data ->
+            val torrents = data.torrents
+            if (data.needsConfiguration || torrents == null) {
+                DownloadsSpeedSummary(isVisible = false)
+            } else {
+                DownloadsSpeedSummary(
+                    isVisible = true,
+                    totalDownloadSpeed = torrents.sumOf { it.rateDownload ?: 0 },
+                    totalUploadSpeed = torrents.sumOf { it.rateUpload ?: 0 },
+                )
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = DownloadsSpeedSummary(),
+        )
 
     fun refresh(currentTab: BottomNavTab) {
         viewModelScope.launch {

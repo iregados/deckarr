@@ -16,6 +16,7 @@ import androidx.navigation3.scene.SceneDecoratorStrategyScope
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.feature.navigation.BottomNavTab
+import com.iregados.deckarr.feature.navigation.DownloadsSpeedSummary
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -31,18 +32,20 @@ fun rememberMainShellNavigationSceneDecoratorStrategy(
     onNavigate: (NavKey) -> Unit,
     notificationFlow: SharedFlow<Notification>,
     refreshingTabs: StateFlow<Set<BottomNavTab>>,
+    downloadsSpeedSummary: StateFlow<DownloadsSpeedSummary>,
     onRefresh: (BottomNavTab) -> Unit,
 ): SceneDecoratorStrategy<NavKey> {
     val currentOnTabSelect by rememberUpdatedState(onTabSelect)
     val currentOnNavigate by rememberUpdatedState(onNavigate)
     val currentOnRefresh by rememberUpdatedState(onRefresh)
 
-    return remember(notificationFlow, refreshingTabs) {
+    return remember(notificationFlow, refreshingTabs, downloadsSpeedSummary) {
         MainShellNavigationSceneDecoratorStrategy(
             onTabSelect = { currentOnTabSelect(it) },
             onNavigate = { currentOnNavigate(it) },
             notificationFlow = notificationFlow,
             refreshingTabs = refreshingTabs,
+            downloadsSpeedSummary = downloadsSpeedSummary,
             onRefresh = { currentOnRefresh(it) },
         )
     }
@@ -53,6 +56,7 @@ private class MainShellNavigationSceneDecoratorStrategy(
     private val onNavigate: (NavKey) -> Unit,
     private val notificationFlow: SharedFlow<Notification>,
     private val refreshingTabs: StateFlow<Set<BottomNavTab>>,
+    private val downloadsSpeedSummary: StateFlow<DownloadsSpeedSummary>,
     private val onRefresh: (BottomNavTab) -> Unit,
 ) : SceneDecoratorStrategy<NavKey> {
     override fun SceneDecoratorStrategyScope<NavKey>.decorateScene(
@@ -68,6 +72,7 @@ private class MainShellNavigationSceneDecoratorStrategy(
             onNavigate = onNavigate,
             notificationFlow = notificationFlow,
             refreshingTabs = refreshingTabs,
+            downloadsSpeedSummary = downloadsSpeedSummary,
             onRefresh = onRefresh,
         )
     }
@@ -80,6 +85,7 @@ private class MainShellChromeScene<T : Any>(
     private val onNavigate: (NavKey) -> Unit,
     private val notificationFlow: SharedFlow<Notification>,
     private val refreshingTabs: StateFlow<Set<BottomNavTab>>,
+    private val downloadsSpeedSummary: StateFlow<DownloadsSpeedSummary>,
     private val onRefresh: (BottomNavTab) -> Unit,
 ) : Scene<T> by scene {
     override val key: Any = scene::class to scene.key
@@ -88,11 +94,17 @@ private class MainShellChromeScene<T : Any>(
         val animatedContentScope = LocalNavAnimatedContentScope.current
         val isTarget = animatedContentScope.transition.targetState == EnterExitState.Visible
         val currentRefreshingTabs by refreshingTabs.collectAsStateWithLifecycle()
+        val currentDownloadsSpeed = if (sceneTab == BottomNavTab.DOWNLOADS) {
+            downloadsSpeedSummary.collectAsStateWithLifecycle().value
+        } else {
+            DownloadsSpeedSummary()
+        }
 
         MainShellNavigationRoot(
             activeTab = sceneTab,
             showSnackbar = isTarget,
             isRefreshing = sceneTab in currentRefreshingTabs,
+            downloadsSpeedSummary = currentDownloadsSpeed,
             onTabSelect = onTabSelect,
             onNavigate = onNavigate,
             notificationFlow = notificationFlow,

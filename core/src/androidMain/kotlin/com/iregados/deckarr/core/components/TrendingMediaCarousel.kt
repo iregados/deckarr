@@ -20,8 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iregados.deckarr.core.theme.onScrim
 
 private val CarouselHeight = 210.dp
 
@@ -57,14 +59,28 @@ fun <T> TrendingMediaCarousel(
     if (items.isEmpty()) return
 
     val carouselState = rememberCarouselState { items.size }
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val scrimBrush = remember(surfaceColor) {
+    val scrimColor = MaterialTheme.colorScheme.scrim
+    val scrimBrush = remember(scrimColor) {
         Brush.verticalGradient(
             colorStops = arrayOf(
-                0.4f to Color.Transparent,
-                0.75f to surfaceColor.copy(alpha = 0.7f),
-                1f to surfaceColor.copy(alpha = 0.92f),
+                0.0f to scrimColor.copy(alpha = 0f),
+                0.28f to scrimColor.copy(alpha = 0f),
+                0.45f to scrimColor.copy(alpha = 0.16f),
+                0.60f to scrimColor.copy(alpha = 0.48f),
+                0.75f to scrimColor.copy(alpha = 0.74f),
+                0.88f to scrimColor.copy(alpha = 0.86f),
+                1.0f to scrimColor.copy(alpha = 0.90f),
             )
+        )
+    }
+    val baseTitleStyle = MaterialTheme.typography.titleLargeEmphasized
+    val titleStyle = remember(baseTitleStyle, scrimColor) {
+        baseTitleStyle.copy(
+            shadow = Shadow(
+                color = scrimColor.copy(alpha = 0.55f),
+                offset = Offset(0f, 2f),
+                blurRadius = 8f,
+            ),
         )
     }
 
@@ -106,8 +122,8 @@ fun <T> TrendingMediaCarousel(
 
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = titleStyle,
+                color = MaterialTheme.colorScheme.onScrim,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -155,7 +171,8 @@ private fun Modifier.carouselItemClickable(
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                val moved = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                val moved =
+                    (change.position - down.position).getDistance() > viewConfiguration.touchSlop
                 if (moved || event.changes.count { it.pressed } > 1) break
                 if (change.changedToUpIgnoreConsumed()) {
                     onClick()

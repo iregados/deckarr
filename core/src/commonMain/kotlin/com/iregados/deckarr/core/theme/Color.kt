@@ -81,3 +81,6 @@ val surfaceContainerHighDark = Color(0xFF282A2F)
 val surfaceContainerHighestDark = Color(0xFF33353A)
 val successGreenDark = Color(0xFF64D767)
 val warningYellowDark = Color(0xFFEECE80)
+
+// Shared
+val onScrimColor = Color(0xFFFFFFFF)
