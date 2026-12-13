@@ -1,13 +1,13 @@
 package com.iregados.deckarr.feature.series.series_detail.components
 
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Check_circle
-import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
-import com.composables.icons.materialsymbols.outlinedfilled.Expand_less
+import com.composables.icons.materialsymbols.outlined.Visibility_off
 import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
 import com.composables.icons.materialsymbols.outlinedfilled.Search
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,178 +16,202 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import com.iregados.deckarr.api.sonarr.dto.Episode
+import com.iregados.deckarr.api.sonarr.dto.Season
+import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.theme.successGreen
-import com.iregados.deckarr.core.theme.warningYellow
-import com.iregados.deckarr.core.util.extension.hasDatePassed
+import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseKey
 import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseParams
 
 @Composable
 fun EpisodeBySeasonList(
-    episodes: List<com.iregados.deckarr.api.sonarr.dto.Episode>,
+    episodes: List<Episode>,
+    seasons: List<Season> = emptyList(),
     navigateMainTo: (NavKey) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    // Group episodes by season number
-    val episodesBySeason = episodes
-        .sortedByDescending { it.seasonNumber }
-        .groupBy { it.seasonNumber }
-    // Track expanded/collapsed state for each season
+    if (episodes.isEmpty()) return
+
+    val episodesBySeason = remember(episodes) {
+        episodes
+            .sortedByDescending { it.seasonNumber }
+            .groupBy { it.seasonNumber }
+    }
+    val seasonsByNumber = remember(seasons) {
+        seasons.associateBy { it.seasonNumber }
+    }
     val expandedSeasons = remember { mutableStateMapOf<Long, Boolean>() }
 
-    episodesBySeason.forEach { (seasonNumber, seasonEpisodes) ->
-        val expanded = expandedSeasons[seasonNumber] ?: false
-        val totalEpisodes = seasonEpisodes.size
-        val downloadedEpisodes = seasonEpisodes.count { it.hasFile }
-
-        Column(
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            Text(
+                text = "Seasons",
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "${episodesBySeason.size} ${if (episodesBySeason.size == 1) "season" else "seasons"}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        episodesBySeason.forEach { (seasonNumber, seasonEpisodes) ->
+            val expanded = expandedSeasons[seasonNumber] ?: false
+            val seasonInfo = seasonsByNumber[seasonNumber]
+            val totalEpisodes = seasonEpisodes.size
+            val downloadedEpisodes = seasonEpisodes.count { it.hasFile }
+            val isSeasonComplete = totalEpisodes > 0 && downloadedEpisodes >= totalEpisodes
+            val chevronRotation by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                label = "seasonChevronRotation",
+            )
+
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
-                    .clickable {
-                        expandedSeasons[seasonNumber] = !expanded
-                    }
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (seasonNumber == 0L) "Specials" else "S$seasonNumber",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "$downloadedEpisodes/$totalEpisodes",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.align(Alignment.Top)
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            navigateMainTo(
-                                SearchSeriesReleaseKey(
-                                    SearchSeriesReleaseParams.BySeriesAndSeason(
-                                        seasonEpisodes[0].seriesId,
-                                        seasonNumber
-                                    )
-                                )
-                            )
-                        }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandedSeasons[seasonNumber] = !expanded }
+                            .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = MaterialSymbols.OutlinedFilled.Search,
-                            contentDescription = "Search"
-                        )
-                    }
-                    Icon(
-                        imageVector = if (expanded) MaterialSymbols.OutlinedFilled.Expand_less else MaterialSymbols.OutlinedFilled.Expand_more,
-                        contentDescription = if (expanded) "Collapse" else "Expand"
-                    )
-                }
-            }
-            AnimatedVisibility(
-                modifier = Modifier,
-                visible = expanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(start = 32.dp)
-                ) {
-                    seasonEpisodes.sortedBy { it.episodeNumber }.forEach { episode ->
-                        Row(
-                            modifier = Modifier
-                                .height(56.dp)
-                                .fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            Text(
+                                text = if (seasonNumber == 0L) "Specials" else "Season $seasonNumber",
+                                style = MaterialTheme.typography.titleSmallEmphasized,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             Row(
-                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = "S${episode.seasonNumber}E${episode.episodeNumber}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier,
-                                    maxLines = 1
+                                MediaSpecPill(
+                                    text = "$downloadedEpisodes/$totalEpisodes",
+                                    containerColor = when {
+                                        isSeasonComplete ->
+                                            MaterialTheme.colorScheme.successGreen.copy(alpha = 0.16f)
+                                        downloadedEpisodes > 0 ->
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                    },
+                                    contentColor = when {
+                                        isSeasonComplete -> MaterialTheme.colorScheme.successGreen
+                                        downloadedEpisodes > 0 ->
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 )
-                                Text(
-                                    text = episode.title ?: "Untitled",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier
-                                        .padding(end = 8.dp)
-                                        .weight(1f),
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 1
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (episode.hasFile) {
-                                    Icon(
-                                        imageVector = MaterialSymbols.Outlined.Check_circle,
-                                        contentDescription = "Downloaded",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.successGreen
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = MaterialSymbols.Outlined.Do_not_disturb_on,
-                                        contentDescription = "Downloaded",
-                                        modifier = Modifier.size(16.dp),
-                                        tint = if (episode.airDate.hasDatePassed()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.warningYellow
+                                val seasonSize = seasonInfo?.statistics?.sizeOnDisk ?: 0L
+                                if (seasonSize > 0L) {
+                                    MediaSpecPill(text = seasonSize.toFormatedSize())
+                                }
+                                if (seasonInfo?.monitored == false) {
+                                    MediaSpecPill(
+                                        text = "Unmonitored",
+                                        icon = MaterialSymbols.Outlined.Visibility_off,
                                     )
                                 }
-                                IconButton(
-                                    onClick = {
+                            }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = {
+                                    seasonEpisodes.firstOrNull()?.seriesId?.let { seriesId ->
                                         navigateMainTo(
                                             SearchSeriesReleaseKey(
-                                                SearchSeriesReleaseParams.ByEpisode(
-                                                    episode.id
+                                                SearchSeriesReleaseParams.BySeriesAndSeason(
+                                                    seriesId = seriesId,
+                                                    seasonNumber = seasonNumber,
                                                 )
                                             )
                                         )
                                     }
-                                ) {
-                                    Icon(
-                                        imageVector = MaterialSymbols.OutlinedFilled.Search,
-                                        contentDescription = "Search"
-                                    )
-                                }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.OutlinedFilled.Search,
+                                    contentDescription = "Search season releases",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = MaterialSymbols.OutlinedFilled.Expand_more,
+                                contentDescription = if (expanded) "Collapse" else "Expand",
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .rotate(chevronRotation),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = expanded,
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                            expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                            shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(bottom = 4.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                            )
+                            seasonEpisodes.sortedBy { it.episodeNumber }.forEach { episode ->
+                                SeasonEpisodeRow(
+                                    episode = episode,
+                                    onSearchClick = {
+                                        navigateMainTo(
+                                            SearchSeriesReleaseKey(
+                                                SearchSeriesReleaseParams.ByEpisode(episode.id)
+                                            )
+                                        )
+                                    },
+                                )
                             }
                         }
                     }

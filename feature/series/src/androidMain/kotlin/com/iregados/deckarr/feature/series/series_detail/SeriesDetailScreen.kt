@@ -6,6 +6,9 @@ import com.composables.icons.materialsymbols.outlined.Tv
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,19 +33,27 @@ import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
+import com.iregados.deckarr.core.components.MediaOverviewSection
+import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.SeriesCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.util.extension.toHourAndMinute
 import com.iregados.deckarr.feature.series.series_detail.components.AddSeriesDialog
 import com.iregados.deckarr.feature.series.series_detail.components.EpisodeBySeasonList
 import com.iregados.deckarr.feature.series.series_detail.components.RemoveSeriesDialog
+import com.iregados.deckarr.feature.series.series_detail.components.SeriesAirDatesSection
+import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailActionsRow
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailHeader
-import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailInfoSection
+import com.iregados.deckarr.feature.series.series_detail.components.SeriesHighlightsSection
+import com.iregados.deckarr.feature.series.series_detail.components.SeriesLibraryCard
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
+import com.iregados.deckarr.feature.series.series_detail.utils.formatSonarrStatus
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeriesDetailScreen(
     seriesKey: SeriesDetailKey,
@@ -108,7 +118,42 @@ fun SeriesDetailScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            SeriesDetailInfoSection(
+                            val qualityProfileName = remember(
+                                series.qualityProfileId,
+                                uiState.sonarrQualityProfiles,
+                            ) {
+                                uiState.sonarrQualityProfiles
+                                    ?.firstOrNull { it.id == series.qualityProfileId }
+                                    ?.name
+                                    ?.takeIf { it.isNotBlank() }
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (series.year > 0L) {
+                                    MediaSpecPill(text = series.year.toString())
+                                }
+                                if (series.runtime > 0L) {
+                                    MediaSpecPill(text = series.runtime.toHourAndMinute())
+                                }
+                                if (series.status.isNotBlank()) {
+                                    MediaSpecPill(
+                                        text = formatSonarrStatus(series.status),
+                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    )
+                                }
+                                series.certification?.takeIf { it.isNotBlank() }?.let { cert ->
+                                    MediaSpecPill(text = cert)
+                                }
+                                series.genres.take(3).forEach { genre ->
+                                    MediaSpecPill(text = genre)
+                                }
+                            }
+
+                            SeriesDetailActionsRow(
                                 series = series,
                                 isAdding = uiState.isAdding,
                                 isRemoving = uiState.isRemoving,
@@ -116,13 +161,28 @@ fun SeriesDetailScreen(
                                 onRemoveClick = { showRemoveSeriesDialog = true },
                             )
 
-                            uiState.episodes?.let { episodes ->
-                                Card {
-                                    EpisodeBySeasonList(
-                                        episodes = episodes,
-                                        navigateMainTo = navigateMainTo
-                                    )
-                                }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SeriesHighlightsSection(series = series)
+                                SeriesAirDatesSection(series = series)
+                            }
+
+                            SeriesLibraryCard(
+                                series = series,
+                                episodes = uiState.episodes,
+                                qualityProfileName = qualityProfileName,
+                            )
+
+                            MediaOverviewSection(
+                                overview = series.overview.orEmpty(),
+                                contentKey = series.tvdbId.takeIf { it != 0L } ?: series.tmdbId,
+                            )
+
+                            uiState.episodes?.takeIf { it.isNotEmpty() }?.let { episodes ->
+                                EpisodeBySeasonList(
+                                    episodes = episodes,
+                                    seasons = series.seasons,
+                                    navigateMainTo = navigateMainTo,
+                                )
                             }
 
                             CastSection(
@@ -167,6 +227,10 @@ fun SeriesDetailScreen(
                                         },
                                     )
                                 },
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(paddingValues.calculateBottomPadding())
                             )
                         }
                     }

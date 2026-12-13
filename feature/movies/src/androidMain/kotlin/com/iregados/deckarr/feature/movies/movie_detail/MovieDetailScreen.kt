@@ -1,12 +1,11 @@
 package com.iregados.deckarr.feature.movies.movie_detail
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Movie
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,26 +26,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Movie
 import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
+import com.iregados.deckarr.core.components.MediaOverviewSection
+import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.MovieCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
-import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
-import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movie_detail.components.AddMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailActionsRow
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailHeader
-import com.iregados.deckarr.feature.movies.movie_detail.components.MovieFileCard
+import com.iregados.deckarr.feature.movies.movie_detail.components.MovieLibraryCard
+import com.iregados.deckarr.feature.movies.movie_detail.components.MovieRatingsSection
+import com.iregados.deckarr.feature.movies.movie_detail.components.MovieReleaseDatesSection
 import com.iregados.deckarr.feature.movies.movie_detail.components.RemoveMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
+import com.iregados.deckarr.feature.movies.movie_detail.utils.formatRadarrStatus
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieDetailScreen(
     tmdbId: Long,
@@ -111,23 +117,49 @@ fun MovieDetailScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            val qualityProfileName = remember(
+                                movie.qualityProfileId,
+                                uiState.radarrQualityProfiles,
                             ) {
-                                Text(
-                                    movie.year.toString(),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    movie.genres.take(2).joinToString(", "),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    movie.runtime.toHourAndMinute(),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
+                                uiState.radarrQualityProfiles
+                                    ?.firstOrNull { it.id == movie.qualityProfileId }
+                                    ?.name
+                                    ?.takeIf { it.isNotBlank() }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (movie.year > 0L) {
+                                        MediaSpecPill(text = movie.year.toString())
+                                    }
+                                    if (movie.runtime > 0L) {
+                                        MediaSpecPill(text = movie.runtime.toHourAndMinute())
+                                    }
+                                    if (movie.status.isNotBlank()) {
+                                        MediaSpecPill(
+                                            text = formatRadarrStatus(movie.status),
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        )
+                                    }
+                                    movie.genres.take(3).forEach { genre ->
+                                        MediaSpecPill(text = genre)
+                                    }
+                                }
+
+                                val originalTitle = movie.originalTitle?.takeIf {
+                                    it.isNotBlank() && !it.equals(movie.title, ignoreCase = true)
+                                }
+                                if (originalTitle != null) {
+                                    Text(
+                                        text = "Original title: $originalTitle",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
 
                             MovieDetailActionsRow(
@@ -141,60 +173,19 @@ fun MovieDetailScreen(
                                 onRemoveClick = { showRemoveMovieDialog = true },
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        "Cinema release",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text(
-                                        movie.inCinemas.toFormattedDate(),
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        "Digital release",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text(
-                                        movie.digitalRelease.toFormattedDate(),
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                MovieRatingsSection(ratings = movie.ratings)
+                                MovieReleaseDatesSection(movie = movie)
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        "IMDB",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    Text(
-                                        "${movie.ratings?.imdb?.value ?: "Unknown"}",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
-                            }
+                            MovieLibraryCard(
+                                movie = movie,
+                                qualityProfileName = qualityProfileName,
+                            )
 
-                            MovieFileCard(movie = movie)
-
-                            Text(
-                                movie.overview,
-                                style = MaterialTheme.typography.bodyMedium
+                            MediaOverviewSection(
+                                overview = movie.overview,
+                                contentKey = movie.tmdbId,
                             )
 
                             CastSection(
@@ -233,6 +224,10 @@ fun MovieDetailScreen(
                                         },
                                     )
                                 },
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(paddingValues.calculateBottomPadding())
                             )
                         }
                     }

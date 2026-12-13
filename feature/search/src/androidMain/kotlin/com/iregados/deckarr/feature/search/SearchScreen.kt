@@ -1,6 +1,7 @@
 package com.iregados.deckarr.feature.search
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -27,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Movie
 import com.composables.icons.materialsymbols.outlinedfilled.Settings
@@ -39,11 +41,10 @@ import com.iregados.deckarr.feature.search.components.SearchStatusPlaceholder
 import com.iregados.deckarr.feature.search.components.SearchTopBar
 import com.iregados.deckarr.feature.search.components.SearchTopSelector
 import com.iregados.deckarr.feature.search.components.SeriesListResult
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.time.Duration.Companion.milliseconds
 
 private enum class SearchContentState {
     NeedsConfiguration,
@@ -68,6 +69,7 @@ fun SearchScreen(
     val queryState = rememberTextFieldState(uiState.query)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val navAnimatedContentScope = LocalNavAnimatedContentScope.current
 
     LaunchedEffect(queryState) {
         snapshotFlow { queryState.text.toString() }
@@ -78,10 +80,15 @@ fun SearchScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (uiState.query.isEmpty()) {
-            delay(150.milliseconds)
-            focusRequester.requestFocus()
-            keyboardController?.show()
+        if (queryState.text.isEmpty()) {
+            snapshotFlow {
+                !navAnimatedContentScope.transition.isRunning &&
+                    navAnimatedContentScope.transition.currentState == EnterExitState.Visible
+            }.first { it }
+            if (queryState.text.isEmpty()) {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
         }
     }
 
@@ -113,8 +120,12 @@ fun SearchScreen(
             SearchTopBar(
                 state = queryState,
                 placeholder = if (isMovies) "Search movies" else "Search series",
+                sharedKey = initialSearchType.name,
                 focusRequester = focusRequester,
-                onBackClick = popMainBackStack,
+                onBackClick = {
+                    keyboardController?.hide()
+                    popMainBackStack()
+                },
                 onClearClick = {
                     queryState.clearText()
                     focusRequester.requestFocus()
@@ -129,7 +140,7 @@ fun SearchScreen(
             SearchTopSelector(
                 searchType = uiState.searchType,
                 onSelect = { searchViewModel.onEvent(SearchEvent.SetSearchType(it)) },
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
             )
 
             AnimatedContent(

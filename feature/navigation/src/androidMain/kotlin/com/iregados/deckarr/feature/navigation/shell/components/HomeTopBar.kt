@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -49,6 +50,7 @@ import com.iregados.deckarr.core.util.extension.sharedSearchBarBounds
 import com.iregados.deckarr.core.util.extension.toFormatedSpeed
 import com.iregados.deckarr.feature.navigation.BottomNavTab
 import com.iregados.deckarr.feature.navigation.DownloadsSpeedSummary
+import com.iregados.deckarr.feature.search.SearchType
 import kotlin.math.roundToInt
 
 private val BarRowHeight = 56.dp
@@ -119,12 +121,14 @@ fun HomeTopBar(
             when (activeTab) {
                 BottomNavTab.MOVIES -> HomeSearchPill(
                     placeholder = "Search movies",
+                    sharedKey = SearchType.Movies.name,
                     onClick = onSearchClick,
                     modifier = Modifier.weight(1f),
                 )
 
                 BottomNavTab.SERIES -> HomeSearchPill(
                     placeholder = "Search series",
+                    sharedKey = SearchType.Series.name,
                     onClick = onSearchClick,
                     modifier = Modifier.weight(1f),
                 )
@@ -155,21 +159,24 @@ fun HomeTopBar(
 @Composable
 private fun HomeSearchPill(
     placeholder: String,
+    sharedKey: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier
-            .sharedSearchBarBounds()
-            .height(BarRowHeight),
-        shape = CircleShape,
+            .height(BarRowHeight)
+            .clip(CircleShape)
+            .sharedSearchBarBounds(sharedKey),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .wrapContentHeight(align = Alignment.Bottom, unbounded = true)
+                .height(BarRowHeight)
                 .padding(start = 16.dp, end = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
