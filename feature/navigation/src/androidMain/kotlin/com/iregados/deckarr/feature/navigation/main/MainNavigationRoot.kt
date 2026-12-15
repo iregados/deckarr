@@ -45,7 +45,7 @@ import com.iregados.deckarr.feature.series.series_detail.navigation.seriesDetail
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import com.iregados.deckarr.feature.series.series_list.navigation.seriesListEntry
 import com.iregados.deckarr.feature.settings.navigation.settingsEntry
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun MainNavigationRoot(

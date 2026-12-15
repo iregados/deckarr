@@ -13,26 +13,29 @@ import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
 import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.core.domain.TorrentClientFactory
-import org.koin.core.qualifier.named
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val repositoryModule = module {
+    includes(platformCoreModule)
+
     //LOCAL
-    single { DataStoreDao() }
-    single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
+    singleOf(::DataStoreDao)
+    singleOf(::PreferencesRepositoryImpl) bind PreferencesRepository::class
 
     //REMOTE
-    single<TorrentClientFactory> { TorrentClientFactoryImpl() }
+    singleOf(::TorrentClientFactoryImpl) bind TorrentClientFactory::class
     single<RadarrRepository> {
         RadarrRepositoryImpl(
-            get(named("RadarrApiProvider")),
-            get(named("AppScope"))
+            get(KoinQualifiers.RadarrApiProvider),
+            get(KoinQualifiers.AppScope)
         )
     }
     single<SonarrRepository> {
         SonarrRepositoryImpl(
-            get(named("SonarrApiProvider")),
-            get(named("AppScope"))
+            get(KoinQualifiers.SonarrApiProvider),
+            get(KoinQualifiers.AppScope)
         )
     }
     single<TmdbRepository> {
@@ -40,13 +43,13 @@ val repositoryModule = module {
             get(),
             get(),
             get(),
-            get(named("AppScope"))
+            get(KoinQualifiers.AppScope)
         )
     }
     single<DownloadsRepository> {
         DownloadsRepositoryImpl(
-            get(named("TorrentClientProvider")),
-            get(named("AppScope"))
+            get(KoinQualifiers.TorrentClientProvider),
+            get(KoinQualifiers.AppScope)
         )
     }
 }

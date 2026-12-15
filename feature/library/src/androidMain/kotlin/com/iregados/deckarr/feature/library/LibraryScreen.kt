@@ -36,7 +36,7 @@ import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.feature.library.components.LibraryGrid
 import kotlinx.coroutines.flow.distinctUntilChanged
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable

@@ -48,7 +48,7 @@ import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormattedAge
 import com.iregados.deckarr.feature.series.search_series_release.components.DownloadSeriesReleaseDialog
 import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseParams
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable

@@ -20,12 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.feature.settings.SettingsEvent
 import com.iregados.deckarr.feature.settings.SettingsViewModel
-import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun GeneralComponent(
     modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = koinViewModel()
+    settingsViewModel: SettingsViewModel
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }

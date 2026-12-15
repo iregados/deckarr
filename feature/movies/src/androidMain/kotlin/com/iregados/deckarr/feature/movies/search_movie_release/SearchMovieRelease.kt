@@ -48,7 +48,7 @@ import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormattedAge
 import com.iregados.deckarr.feature.movies.search_movie_release.components.DownloadMovieReleaseDialog
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable

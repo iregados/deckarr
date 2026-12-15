@@ -50,7 +50,7 @@ import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDet
 import com.iregados.deckarr.feature.movies.movie_detail.utils.formatRadarrStatus
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalLayoutApi::class)

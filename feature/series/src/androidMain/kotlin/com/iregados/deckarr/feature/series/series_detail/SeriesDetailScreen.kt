@@ -50,7 +50,7 @@ import com.iregados.deckarr.feature.series.series_detail.components.SeriesLibrar
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_detail.utils.formatSonarrStatus
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalLayoutApi::class)

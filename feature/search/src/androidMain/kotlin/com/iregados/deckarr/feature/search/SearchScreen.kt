@@ -43,7 +43,7 @@ import com.iregados.deckarr.feature.search.components.SearchTopSelector
 import com.iregados.deckarr.feature.search.components.SeriesListResult
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private enum class SearchContentState {

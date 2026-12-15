@@ -6,13 +6,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.iregados.deckarr.core.data.createDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class DataStoreDao() {
-    private var dataStore: DataStore<Preferences> =
-        createDataStore()
+class DataStoreDao(
+    private val dataStore: DataStore<Preferences>
+) {
 
     suspend fun saveString(key: String, data: String) {
         val prefKey = stringPreferencesKey(key)

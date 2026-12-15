@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.feature.settings.SettingsEvent
 import com.iregados.deckarr.feature.settings.SettingsViewModel
 import kotlinx.coroutines.launch
-import org.koin.androidx.compose.koinViewModel
 
 private enum class ServiceSheet {
     Radarr,
@@ -35,7 +34,7 @@ private enum class ServiceSheet {
 @Composable
 fun ServicesComponent(
     modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = koinViewModel()
+    settingsViewModel: SettingsViewModel
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,

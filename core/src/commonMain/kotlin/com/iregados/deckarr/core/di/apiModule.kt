@@ -11,17 +11,16 @@ import com.iregados.deckarr.core.domain.TorrentClientFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-val apiModule = module {
-    single(named("AppScope")) { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+fun apiModule(tmdbAccessToken: String) = module {
+    single(KoinQualifiers.AppScope) { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
 
-    single(named("RadarrApiProvider")) {
+    single(KoinQualifiers.RadarrApiProvider) {
         val preferencesRepository: PreferencesRepository = get()
         ApiClientProvider(
             settingsFlow = preferencesRepository.getRadarrSettings(),
-            scope = get(named("AppScope")),
+            scope = get(KoinQualifiers.AppScope),
         ) { settings ->
             val address = ConnectionAddress.parse(settings.connectionAddress)
             RadarrApi(
@@ -33,11 +32,11 @@ val apiModule = module {
         }
     }
 
-    single(named("SonarrApiProvider")) {
+    single(KoinQualifiers.SonarrApiProvider) {
         val preferencesRepository: PreferencesRepository = get()
         ApiClientProvider(
             settingsFlow = preferencesRepository.getSonarrSettings(),
-            scope = get(named("AppScope")),
+            scope = get(KoinQualifiers.AppScope),
         ) { settings ->
             val address = ConnectionAddress.parse(settings.connectionAddress)
             SonarrApi(
@@ -52,17 +51,17 @@ val apiModule = module {
     single {
         TmdbApi(
             config = TmdbApiConfig(
-                accessToken = getProperty("tmdb.accessToken", "")
+                accessToken = tmdbAccessToken
             )
         )
     }
 
-    single(named("TorrentClientProvider")) {
+    single(KoinQualifiers.TorrentClientProvider) {
         val preferencesRepository: PreferencesRepository = get()
         val torrentClientFactory: TorrentClientFactory = get()
         ApiClientProvider(
             settingsFlow = preferencesRepository.getDownloadsSettings(),
-            scope = get(named("AppScope")),
+            scope = get(KoinQualifiers.AppScope),
             factory = torrentClientFactory::create,
         )
     }

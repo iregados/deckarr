@@ -34,7 +34,7 @@ import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.feature.person.components.PersonDetailHeader
 import com.iregados.deckarr.feature.person.components.PersonDetailInfoSection
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable

@@ -14,20 +14,19 @@ import com.iregados.deckarr.feature.settings.di.settingsModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
+import org.koin.core.logger.Level
 
 class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         startKoin {
             // Log Koin into Android logger
-            androidLogger()
+            androidLogger(if (BuildConfig.DEBUG) Level.INFO else Level.ERROR)
             // Reference Android context
             androidContext(this@MainApplication)
-            // Getting api key from buildConfig
-            properties(mapOf("tmdb.accessToken" to BuildConfig.TMDB_ACCESS_TOKEN))
             // Load modules
             modules(
-                apiModule,
+                apiModule(tmdbAccessToken = BuildConfig.TMDB_ACCESS_TOKEN),
                 repositoryModule,
                 downloadsModule,
                 libraryModule,

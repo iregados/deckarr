@@ -31,7 +31,6 @@ class ComposeLibraryConventionPlugin : Plugin<Project> {
                     implementation(libs.androidx.compose.ui.tooling)
                     implementation(libs.androidx.activity.compose)
                     implementation(libs.koin.android)
-                    implementation(libs.koin.android.compose)
                 }
                 jvmMain.dependencies {
                     implementation(libs.kotlinx.coroutinesSwing)

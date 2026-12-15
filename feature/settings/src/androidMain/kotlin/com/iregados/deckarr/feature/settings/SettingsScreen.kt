@@ -15,10 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.iregados.deckarr.feature.settings.components.GeneralComponent
 import com.iregados.deckarr.feature.settings.components.ServicesComponent
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
+    settingsViewModel: SettingsViewModel = koinViewModel(),
     popMainBackStack: () -> Unit,
 ) {
     Scaffold(
@@ -44,8 +46,8 @@ fun SettingsScreen(
             modifier = modifier
                 .padding(paddingValues)
         ) {
-            GeneralComponent()
-            ServicesComponent()
+            GeneralComponent(settingsViewModel = settingsViewModel)
+            ServicesComponent(settingsViewModel = settingsViewModel)
         }
     }
 }
