@@ -59,4 +59,9 @@ interface SonarrRepository {
     suspend fun getRootFolders(): ApiResult<List<SonarrRootFolder>>
 
     suspend fun lookupSeries(query: String): ApiResult<List<Series>>
+
+    suspend fun setSeriesMonitored(
+        seriesId: Long,
+        monitored: Boolean,
+    ): ApiResult<Boolean>
 }

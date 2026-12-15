@@ -32,6 +32,7 @@ import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
+import com.iregados.deckarr.core.components.MediaGenresRow
 import com.iregados.deckarr.core.components.MediaOverviewSection
 import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.MovieCard
@@ -127,38 +128,45 @@ fun MovieDetailScreen(
                                     ?.takeIf { it.isNotBlank() }
                             }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (movie.year > 0L) {
-                                        MediaSpecPill(text = movie.year.toString())
+                            val hasSpecPills = movie.year > 0L ||
+                                movie.runtime > 0L ||
+                                movie.status.isNotBlank()
+                            val hasGenres = movie.genres.any { it.isNotBlank() }
+                            val originalTitle = movie.originalTitle?.takeIf {
+                                it.isNotBlank() && !it.equals(movie.title, ignoreCase = true)
+                            }
+                            if (hasSpecPills || hasGenres || originalTitle != null) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (hasSpecPills) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            if (movie.year > 0L) {
+                                                MediaSpecPill(text = movie.year.toString())
+                                            }
+                                            if (movie.runtime > 0L) {
+                                                MediaSpecPill(text = movie.runtime.toHourAndMinute())
+                                            }
+                                            if (movie.status.isNotBlank()) {
+                                                MediaSpecPill(
+                                                    text = formatRadarrStatus(movie.status),
+                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                )
+                                            }
+                                        }
                                     }
-                                    if (movie.runtime > 0L) {
-                                        MediaSpecPill(text = movie.runtime.toHourAndMinute())
-                                    }
-                                    if (movie.status.isNotBlank()) {
-                                        MediaSpecPill(
-                                            text = formatRadarrStatus(movie.status),
-                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+
+                                    MediaGenresRow(genres = movie.genres)
+
+                                    if (originalTitle != null) {
+                                        Text(
+                                            text = "Original title: $originalTitle",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    movie.genres.take(3).forEach { genre ->
-                                        MediaSpecPill(text = genre)
-                                    }
-                                }
-
-                                val originalTitle = movie.originalTitle?.takeIf {
-                                    it.isNotBlank() && !it.equals(movie.title, ignoreCase = true)
-                                }
-                                if (originalTitle != null) {
-                                    Text(
-                                        text = "Original title: $originalTitle",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
                                 }
                             }
 
@@ -181,6 +189,10 @@ fun MovieDetailScreen(
                             MovieLibraryCard(
                                 movie = movie,
                                 qualityProfileName = qualityProfileName,
+                                isUpdatingMonitored = uiState.isUpdatingMonitored,
+                                onToggleMonitored = {
+                                    movieDetailViewModel.onEvent(MovieDetailEvent.ToggleMonitored)
+                                },
                             )
 
                             MediaOverviewSection(

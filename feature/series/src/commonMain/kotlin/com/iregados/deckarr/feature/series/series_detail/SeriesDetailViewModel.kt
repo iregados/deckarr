@@ -43,11 +43,7 @@ class SeriesDetailViewModel(
 
     fun loadData() {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                )
-            }
+            _uiState.update { it.copy(isLoading = true) }
 
             val qualityProfilesDeferred = async { sonarrRepository.getQualityProfiles() }
             val rootFoldersDeferred = async { sonarrRepository.getRootFolders() }
@@ -148,6 +144,8 @@ class SeriesDetailViewModel(
                 addToExclusionList = event.addToExclusionList,
                 deleteFiles = event.deleteFiles,
             )
+
+            SeriesDetailEvent.ToggleMonitored -> toggleMonitored()
         }
     }
 
@@ -166,11 +164,7 @@ class SeriesDetailViewModel(
             preferencesRepository.setSonarrRootFolderPath(rootFolderPath)
             preferencesRepository.setSonarrQualityProfileId(qualityProfileId)
 
-            _uiState.update {
-                it.copy(
-                    isAdding = true
-                )
-            }
+            _uiState.update { it.copy(isAdding = true) }
 
             when (
                 val result = sonarrRepository.addSeries(
@@ -203,11 +197,7 @@ class SeriesDetailViewModel(
                 }
 
                 is ApiResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isAdding = false,
-                        )
-                    }
+                    _uiState.update { it.copy(isAdding = false) }
                     _notificationFlow.emitError("Error adding series: ${result.message}")
                 }
             }
@@ -226,38 +216,21 @@ class SeriesDetailViewModel(
                 return@launch
             }
 
-            _uiState.update {
-                it.copy(
-                    isRemoving = true,
-                )
+            _uiState.update { it.copy(isRemoving = true) }
+
+            val removeResult = sonarrRepository.removeSeriesById(
+                seriesId = oldId,
+                deleteFiles = deleteFiles,
+                addImportExclusion = addToExclusionList
+            )
+            val removeError = when (removeResult) {
+                is ApiResult.Error -> "Error removing series: ${removeResult.message}"
+                is ApiResult.Success -> if (!removeResult.data) "Error removing series" else null
             }
-
-            when (
-                val removeResult = sonarrRepository.removeSeriesById(
-                    seriesId = oldId,
-                    deleteFiles = deleteFiles,
-                    addImportExclusion = addToExclusionList
-                )
-            ) {
-                is ApiResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isRemoving = false,
-                        )
-                    }
-                    _notificationFlow.emitError("Error removing series: ${removeResult.message}")
-                    return@launch
-                }
-
-                is ApiResult.Success -> if (!removeResult.data) {
-                    _uiState.update {
-                        it.copy(
-                            isRemoving = false,
-                        )
-                    }
-                    _notificationFlow.emitError("Error removing series")
-                    return@launch
-                }
+            if (removeError != null) {
+                _uiState.update { it.copy(isRemoving = false) }
+                _notificationFlow.emitError(removeError)
+                return@launch
             }
 
             when (
@@ -275,15 +248,40 @@ class SeriesDetailViewModel(
                 }
 
                 is ApiResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isRemoving = false,
-                        )
-                    }
+                    _uiState.update { it.copy(isRemoving = false) }
                     _notificationFlow.emitError(
                         "Series was removed, but its new details could not be loaded: " +
                                 seriesDetailResult.message
                     )
+                }
+            }
+        }
+    }
+
+    private fun toggleMonitored() {
+        val state = _uiState.value
+        val series = state.series
+        val seriesId = series?.id
+        if (state.isUpdatingMonitored || state.isRemoving || seriesId == null) return
+
+        _uiState.update { it.copy(isUpdatingMonitored = true) }
+
+        viewModelScope.launch {
+            when (val result = sonarrRepository.setSeriesMonitored(seriesId, !series.monitored)) {
+                is ApiResult.Success -> _uiState.update { current ->
+                    current.copy(
+                        isUpdatingMonitored = false,
+                        series = if (current.series?.id == seriesId) {
+                            current.series.copy(monitored = result.data)
+                        } else {
+                            current.series
+                        },
+                    )
+                }
+
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isUpdatingMonitored = false) }
+                    _notificationFlow.emitError("Error updating monitored status: ${result.message}")
                 }
             }
         }

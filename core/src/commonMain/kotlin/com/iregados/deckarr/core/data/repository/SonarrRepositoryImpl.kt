@@ -15,6 +15,7 @@ import com.iregados.deckarr.api.sonarr.methods.getRootFolders
 import com.iregados.deckarr.api.sonarr.methods.getSeries
 import com.iregados.deckarr.api.sonarr.methods.lookupSeries
 import com.iregados.deckarr.api.sonarr.methods.removeSeriesById
+import com.iregados.deckarr.api.sonarr.methods.setSeriesMonitored
 import com.iregados.deckarr.api.sonarr.methods.systemStatus
 import com.iregados.deckarr.core.data.ApiClientProvider
 import com.iregados.deckarr.core.domain.SonarrRepository
@@ -206,4 +207,23 @@ class SonarrRepositoryImpl(
 
     override suspend fun lookupSeries(query: String) =
         sonarrApiProvider.withClient { it.lookupSeries(query) }
+
+    override suspend fun setSeriesMonitored(
+        seriesId: Long,
+        monitored: Boolean,
+    ): ApiResult<Boolean> {
+        val result = sonarrApiProvider.withClient { api ->
+            api.setSeriesMonitored(seriesId, monitored)
+        }
+        if (result is ApiResult.Success) {
+            _libraryState.update { state ->
+                state.copy(
+                    series = state.series?.map { series ->
+                        if (series.id == seriesId) series.copy(monitored = result.data) else series
+                    }
+                )
+            }
+        }
+        return result
+    }
 }

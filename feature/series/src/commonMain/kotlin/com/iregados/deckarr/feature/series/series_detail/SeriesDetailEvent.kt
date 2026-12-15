@@ -11,4 +11,6 @@ sealed class SeriesDetailEvent {
         val addToExclusionList: Boolean,
         val deleteFiles: Boolean,
     ) : SeriesDetailEvent()
+
+    data object ToggleMonitored : SeriesDetailEvent()
 }

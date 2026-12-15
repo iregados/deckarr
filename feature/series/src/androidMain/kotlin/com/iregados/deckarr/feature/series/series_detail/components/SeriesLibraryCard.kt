@@ -1,11 +1,5 @@
 package com.iregados.deckarr.feature.series.series_detail.components
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
-import com.composables.icons.materialsymbols.outlined.Visibility
-import com.composables.icons.materialsymbols.outlined.Visibility_off
-import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -19,12 +13,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,9 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
+import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
 import com.iregados.deckarr.api.sonarr.dto.Episode
 import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.MediaSpecPill
+import com.iregados.deckarr.core.components.MonitoredToggleButton
 import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.theme.warningYellow
 import com.iregados.deckarr.core.util.extension.toFormatedSize
@@ -49,15 +45,17 @@ fun SeriesLibraryCard(
     series: Series,
     episodes: List<Episode>?,
     qualityProfileName: String?,
+    isUpdatingMonitored: Boolean,
+    onToggleMonitored: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
         visible = series.id != null,
         modifier = modifier,
         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-            expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-            shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
     ) {
         val regularEpisodes = episodes?.filter { it.seasonNumber > 0L }
         val episodeCount = series.statistics.episodeCount
@@ -88,7 +86,6 @@ fun SeriesLibraryCard(
         val addedLabel = series.added.toFormattedDate()
             .takeIf { it != "Unknown" }
             ?.let { "Added $it" }
-        val subtitle = listOfNotNull(episodeStatusLabel, addedLabel).joinToString(" · ")
 
         val resolvedQuality = qualityProfileName
             ?: series.qualityProfileId.takeIf { it > 0L }?.let { "Profile #$it" }
@@ -140,42 +137,23 @@ fun SeriesLibraryCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = subtitle,
+                            text = episodeStatusLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        addedLabel?.let { added ->
+                            Text(
+                                text = added,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
 
-                    MediaSpecPill(
-                        text = if (series.monitored) "Monitored" else "Unmonitored",
-                        icon = if (series.monitored) {
-                            MaterialSymbols.Outlined.Visibility
-                        } else {
-                            MaterialSymbols.Outlined.Visibility_off
-                        },
-                        containerColor = if (series.monitored) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        contentColor = if (series.monitored) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-
-                if (episodeCount > 0L) {
-                    LinearProgressIndicator(
-                        progress = {
-                            (episodeFileCount.toFloat() / episodeCount.toFloat()).coerceIn(0f, 1f)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp),
-                        color = if (isComplete) successColor else MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    MonitoredToggleButton(
+                        monitored = series.monitored,
+                        isLoading = isUpdatingMonitored,
+                        onClick = onToggleMonitored,
                     )
                 }
 

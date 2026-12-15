@@ -62,9 +62,9 @@ fun MovieRatingsSection(
     } else {
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
             val cardWidth = (
-                (maxWidth - RATING_CARD_SPACING * MAX_STATIC_RATING_CARDS) /
-                    VISIBLE_SCROLLABLE_RATING_CARDS
-                ).coerceAtLeast(MIN_SCROLLABLE_RATING_CARD_WIDTH)
+                    (maxWidth - RATING_CARD_SPACING * MAX_STATIC_RATING_CARDS) /
+                            VISIBLE_SCROLLABLE_RATING_CARDS
+                    ).coerceAtLeast(MIN_SCROLLABLE_RATING_CARD_WIDTH)
 
             Row(
                 modifier = Modifier
@@ -165,7 +165,7 @@ private fun formatRatingSupportingText(
 
     return when (type.trim().lowercase()) {
         "critic" -> "Critics"
-        "user" -> "Users"
+        "user" -> "Rating"
         else -> "Rating"
     }
 }

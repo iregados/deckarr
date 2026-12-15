@@ -1,8 +1,5 @@
 package com.iregados.deckarr.feature.series.series_detail
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Tv
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,10 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Tv
 import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
+import com.iregados.deckarr.core.components.MediaGenresRow
 import com.iregados.deckarr.core.components.MediaOverviewSection
 import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.SeriesCard
@@ -128,28 +128,35 @@ fun SeriesDetailScreen(
                                     ?.takeIf { it.isNotBlank() }
                             }
 
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (series.year > 0L) {
-                                    MediaSpecPill(text = series.year.toString())
-                                }
-                                if (series.runtime > 0L) {
-                                    MediaSpecPill(text = series.runtime.toHourAndMinute())
-                                }
-                                if (series.status.isNotBlank()) {
-                                    MediaSpecPill(
-                                        text = formatSonarrStatus(series.status),
-                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    )
-                                }
-                                series.certification?.takeIf { it.isNotBlank() }?.let { cert ->
-                                    MediaSpecPill(text = cert)
-                                }
-                                series.genres.take(3).forEach { genre ->
-                                    MediaSpecPill(text = genre)
+                            val hasSpecPills = series.year > 0L ||
+                                    series.runtime > 0L ||
+                                    series.status.isNotBlank() ||
+                                    !series.certification.isNullOrBlank()
+                            val hasGenres = series.genres.any { it.isNotBlank() }
+                            if (hasSpecPills || hasGenres) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (hasSpecPills) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            if (series.year > 0L) {
+                                                MediaSpecPill(text = series.year.toString())
+                                            }
+                                            if (series.runtime > 0L) {
+                                                MediaSpecPill(text = series.runtime.toHourAndMinute())
+                                            }
+                                            if (series.status.isNotBlank()) {
+                                                MediaSpecPill(
+                                                    text = formatSonarrStatus(series.status),
+                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    MediaGenresRow(genres = series.genres)
                                 }
                             }
 
@@ -170,6 +177,10 @@ fun SeriesDetailScreen(
                                 series = series,
                                 episodes = uiState.episodes,
                                 qualityProfileName = qualityProfileName,
+                                isUpdatingMonitored = uiState.isUpdatingMonitored,
+                                onToggleMonitored = {
+                                    seriesDetailViewModel.onEvent(SeriesDetailEvent.ToggleMonitored)
+                                },
                             )
 
                             MediaOverviewSection(

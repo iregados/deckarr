@@ -11,6 +11,7 @@ data class MovieDetailState(
     val isLoadingCast: Boolean = false,
     val isAdding: Boolean = false,
     val isRemoving: Boolean = false,
+    val isUpdatingMonitored: Boolean = false,
     val movie: Movie? = null,
     val similarMovies: List<Movie>? = null,
     val cast: List<TmdbCastMember>? = null,

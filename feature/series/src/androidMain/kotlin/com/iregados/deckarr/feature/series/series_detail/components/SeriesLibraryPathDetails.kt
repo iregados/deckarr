@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.MediaSpecPill
-import com.iregados.deckarr.feature.series.series_detail.utils.formatSonarrStatus
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -41,13 +40,11 @@ fun SeriesLibraryPathDetails(
     modifier: Modifier = Modifier,
 ) {
     val path = series.path?.takeIf { it.isNotBlank() }
-    val rootFolder = series.rootFolderPath?.takeIf { it.isNotBlank() && it != path }
-    val monitorNew = series.monitorNewItems.takeIf { it.isNotBlank() }
     val releaseGroups = remember(series.statistics.releaseGroups) {
         series.statistics.releaseGroups.orEmpty().filter { it.isNotBlank() }.distinct()
     }
 
-    if (path == null && rootFolder == null && monitorNew == null && releaseGroups.isEmpty()) {
+    if (path == null && releaseGroups.isEmpty()) {
         return
     }
 
@@ -108,19 +105,6 @@ fun SeriesLibraryPathDetails(
                     path?.let {
                         SeriesDetailRow(label = "Path", value = it)
                     }
-                    rootFolder?.let {
-                        SeriesDetailRow(label = "Root Folder", value = it)
-                    }
-                    monitorNew?.let {
-                        SeriesDetailRow(
-                            label = "Monitor New Items",
-                            value = formatSonarrStatus(it),
-                        )
-                    }
-                    SeriesDetailRow(
-                        label = "Season Folders",
-                        value = if (series.seasonFolder) "Enabled" else "Disabled",
-                    )
                     if (releaseGroups.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(

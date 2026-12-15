@@ -135,6 +135,8 @@ class MovieDetailViewModel(
                 addToExclusionList = event.addToExclusionList,
                 deleteFiles = event.deleteFiles,
             )
+
+            MovieDetailEvent.ToggleMonitored -> toggleMonitored()
         }
     }
 
@@ -235,6 +237,38 @@ class MovieDetailViewModel(
                     _notificationFlow.emitError(
                         "Movie was removed, but its new details could not be loaded: ${movieDetail.message}"
                     )
+                }
+            }
+        }
+    }
+
+    private fun toggleMonitored() {
+        val state = _uiState.value
+        val movie = state.movie
+        val movieId = movie?.id
+        val currentMonitored = movie?.monitored
+        if (state.isUpdatingMonitored || state.isRemoving || movieId == null || currentMonitored == null) {
+            return
+        }
+
+        _uiState.update { it.copy(isUpdatingMonitored = true) }
+
+        viewModelScope.launch {
+            when (val result = radarrRepository.setMovieMonitored(movieId, !currentMonitored)) {
+                is ApiResult.Success -> _uiState.update { current ->
+                    current.copy(
+                        isUpdatingMonitored = false,
+                        movie = if (current.movie?.id == movieId) {
+                            current.movie.copy(monitored = result.data)
+                        } else {
+                            current.movie
+                        },
+                    )
+                }
+
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isUpdatingMonitored = false) }
+                    _notificationFlow.emitError("Error updating monitored status: ${result.message}")
                 }
             }
         }

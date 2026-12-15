@@ -2,8 +2,6 @@ package com.iregados.deckarr.feature.movies.movie_detail.components
 
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
-import com.composables.icons.materialsymbols.outlined.Visibility
-import com.composables.icons.materialsymbols.outlined.Visibility_off
 import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
 
 import androidx.compose.animation.AnimatedVisibility
@@ -34,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.components.MediaSpecPill
+import com.iregados.deckarr.core.components.MonitoredToggleButton
 import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.theme.warningYellow
 import com.iregados.deckarr.core.util.extension.toFormatedSize
@@ -45,6 +44,8 @@ import com.iregados.deckarr.feature.movies.movie_detail.utils.formatResolutionBa
 fun MovieLibraryCard(
     movie: Movie,
     qualityProfileName: String?,
+    isUpdatingMonitored: Boolean,
+    onToggleMonitored: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -68,7 +69,6 @@ fun MovieLibraryCard(
         val addedLabel = movie.added.toFormattedDate()
             .takeIf { it != "Unknown" }
             ?.let { "Added $it" }
-        val subtitle = listOfNotNull(statusLabel, addedLabel).joinToString(" · ")
 
         val resolvedQuality = qualityProfileName
             ?: movie.qualityProfileId?.takeIf { it > 0L }?.let { "Profile #$it" }
@@ -120,30 +120,24 @@ fun MovieLibraryCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = subtitle,
+                            text = statusLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        addedLabel?.let { added ->
+                            Text(
+                                text = added,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
 
                     movie.monitored?.let { monitored ->
-                        MediaSpecPill(
-                            text = if (monitored) "Monitored" else "Unmonitored",
-                            icon = if (monitored) {
-                                MaterialSymbols.Outlined.Visibility
-                            } else {
-                                MaterialSymbols.Outlined.Visibility_off
-                            },
-                            containerColor = if (monitored) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                            contentColor = if (monitored) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                        MonitoredToggleButton(
+                            monitored = monitored,
+                            isLoading = isUpdatingMonitored,
+                            onClick = onToggleMonitored,
                         )
                     }
                 }

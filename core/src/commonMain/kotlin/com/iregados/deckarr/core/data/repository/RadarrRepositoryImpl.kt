@@ -16,6 +16,7 @@ import com.iregados.deckarr.api.radarr.methods.getReleasesByRadarrId
 import com.iregados.deckarr.api.radarr.methods.getRootFolders
 import com.iregados.deckarr.api.radarr.methods.lookupMovies
 import com.iregados.deckarr.api.radarr.methods.removeMovieById
+import com.iregados.deckarr.api.radarr.methods.setMovieMonitored
 import com.iregados.deckarr.api.radarr.methods.systemStatus
 import com.iregados.deckarr.core.data.ApiClientProvider
 import com.iregados.deckarr.core.domain.RadarrRepository
@@ -196,4 +197,23 @@ class RadarrRepositoryImpl(
 
     override suspend fun lookupMovies(query: String) =
         radarrApiProvider.withClient { it.lookupMovies(query) }
+
+    override suspend fun setMovieMonitored(
+        movieId: Long,
+        monitored: Boolean,
+    ): ApiResult<Boolean> {
+        val result = radarrApiProvider.withClient { api ->
+            api.setMovieMonitored(movieId, monitored)
+        }
+        if (result is ApiResult.Success) {
+            _libraryState.update { state ->
+                state.copy(
+                    movies = state.movies?.map { movie ->
+                        if (movie.id == movieId) movie.copy(monitored = result.data) else movie
+                    }
+                )
+            }
+        }
+        return result
+    }
 }

@@ -1,10 +1,5 @@
 package com.iregados.deckarr.feature.series.series_detail.components
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Visibility_off
-import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
-import com.composables.icons.materialsymbols.outlinedfilled.Search
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
+import com.composables.icons.materialsymbols.outlinedfilled.Search
 import com.iregados.deckarr.api.sonarr.dto.Episode
 import com.iregados.deckarr.api.sonarr.dto.Season
 import com.iregados.deckarr.core.components.MediaSpecPill
@@ -82,7 +79,7 @@ fun EpisodeBySeasonList(
             )
         }
 
-        episodesBySeason.forEach { (seasonNumber, seasonEpisodes) ->
+        episodesBySeason.forEach { [seasonNumber, seasonEpisodes] ->
             val expanded = expandedSeasons[seasonNumber] ?: false
             val seasonInfo = seasonsByNumber[seasonNumber]
             val totalEpisodes = seasonEpisodes.size
@@ -128,26 +125,23 @@ fun EpisodeBySeasonList(
                                     containerColor = when {
                                         isSeasonComplete ->
                                             MaterialTheme.colorScheme.successGreen.copy(alpha = 0.16f)
+
                                         downloadedEpisodes > 0 ->
                                             MaterialTheme.colorScheme.primaryContainer
+
                                         else -> MaterialTheme.colorScheme.surfaceContainerHighest
                                     },
                                     contentColor = when {
                                         isSeasonComplete -> MaterialTheme.colorScheme.successGreen
                                         downloadedEpisodes > 0 ->
                                             MaterialTheme.colorScheme.onPrimaryContainer
+
                                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                 )
                                 val seasonSize = seasonInfo?.statistics?.sizeOnDisk ?: 0L
                                 if (seasonSize > 0L) {
                                     MediaSpecPill(text = seasonSize.toFormatedSize())
-                                }
-                                if (seasonInfo?.monitored == false) {
-                                    MediaSpecPill(
-                                        text = "Unmonitored",
-                                        icon = MaterialSymbols.Outlined.Visibility_off,
-                                    )
                                 }
                             }
                         }
@@ -186,10 +180,8 @@ fun EpisodeBySeasonList(
 
                     AnimatedVisibility(
                         visible = expanded,
-                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                            expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                            shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
                     ) {
                         Column(
                             modifier = Modifier
@@ -197,10 +189,6 @@ fun EpisodeBySeasonList(
                                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(bottom = 4.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            )
                             seasonEpisodes.sortedBy { it.episodeNumber }.forEach { episode ->
                                 SeasonEpisodeRow(
                                     episode = episode,

@@ -61,17 +61,6 @@ fun MovieFilePathDetails(
                     value = movieFile.path,
                 )
             }
-            val originalPath = movieFile.originalFilePath?.takeIf {
-                it.isNotBlank() &&
-                    it != movieFile.path &&
-                    it != movieFile.relativePath
-            }
-            if (originalPath != null) {
-                FileDetailRow(
-                    label = "Original Path",
-                    value = originalPath,
-                )
-            }
         }
     }
 }

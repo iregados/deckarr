@@ -20,9 +20,11 @@ import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 
+private const val MISSING_DATE_PLACEHOLDER = "—"
+
 private data class ReleaseDateEntry(
     val label: String,
-    val value: String,
+    val value: String?,
 )
 
 @Composable
@@ -34,7 +36,6 @@ fun MovieReleaseDatesSection(
         movie.inCinemas,
         movie.digitalRelease,
         movie.physicalRelease,
-        movie.releaseDate,
     ) {
         buildReleaseDateEntries(movie)
     }
@@ -72,9 +73,13 @@ fun MovieReleaseDatesSection(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = entry.value,
+                        text = entry.value ?: MISSING_DATE_PLACEHOLDER,
                         style = MaterialTheme.typography.labelMediumEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = if (entry.value != null) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -84,22 +89,11 @@ fun MovieReleaseDatesSection(
     }
 }
 
-private fun buildReleaseDateEntries(movie: Movie): List<ReleaseDateEntry> {
-    val primary = listOf(
-        ReleaseDateEntry("In Cinemas", movie.inCinemas.toFormattedDate()),
-        ReleaseDateEntry("Digital", movie.digitalRelease.toFormattedDate()),
-        ReleaseDateEntry("Physical", movie.physicalRelease.toFormattedDate()),
-    ).filter { it.value != "Unknown" }
+private fun buildReleaseDateEntries(movie: Movie): List<ReleaseDateEntry> = listOf(
+    ReleaseDateEntry("In Cinemas", movie.inCinemas.toFormattedDateOrNull()),
+    ReleaseDateEntry("Digital", movie.digitalRelease.toFormattedDateOrNull()),
+    ReleaseDateEntry("Physical", movie.physicalRelease.toFormattedDateOrNull()),
+)
 
-    if (primary.isNotEmpty()) return primary
-
-    val fallback = movie.releaseDate.toFormattedDate()
-    if (fallback != "Unknown") {
-        return listOf(ReleaseDateEntry("Release", fallback))
-    }
-
-    return listOf(
-        ReleaseDateEntry("In Cinemas", "TBA"),
-        ReleaseDateEntry("Digital", "TBA"),
-    )
-}
+private fun String?.toFormattedDateOrNull(): String? =
+    toFormattedDate().takeIf { it != "Unknown" }

@@ -11,4 +11,6 @@ sealed class MovieDetailEvent {
         val addToExclusionList: Boolean,
         val deleteFiles: Boolean,
     ) : MovieDetailEvent()
+
+    data object ToggleMonitored : MovieDetailEvent()
 }

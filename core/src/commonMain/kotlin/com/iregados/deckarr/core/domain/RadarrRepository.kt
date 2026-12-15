@@ -47,4 +47,9 @@ interface RadarrRepository {
     suspend fun addRelease(radarrRelease: RadarrRelease): ApiResult<RadarrRelease>
 
     suspend fun lookupMovies(query: String): ApiResult<List<Movie>>
+
+    suspend fun setMovieMonitored(
+        movieId: Long,
+        monitored: Boolean,
+    ): ApiResult<Boolean>
 }

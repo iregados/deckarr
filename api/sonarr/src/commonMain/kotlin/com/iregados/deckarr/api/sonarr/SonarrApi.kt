@@ -15,6 +15,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +105,24 @@ class SonarrApi(
             throw e
         } catch (e: Exception) {
             log.e("apiPost error: ${e.message ?: "Unknown error"}")
+            ApiResult.Error(e.toApiError())
+        }
+    }
+
+    internal suspend inline fun <reified Req, reified Res> apiPut(
+        path: String,
+        body: Req
+    ): ApiResult<Res> = withContext(Dispatchers.IO) {
+        try {
+            val response = client.put("$basePath$path") {
+                header("Content-Type", "application/json")
+                setBody(body)
+            }
+            ApiResult.Success(response.body())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.e("apiPut error: ${e.message ?: "Unknown error"}")
             ApiResult.Error(e.toApiError())
         }
     }

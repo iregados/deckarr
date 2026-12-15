@@ -8,9 +8,28 @@ conflict and agree on an exception **before** writing code.
 
 ## Agent skills
 
-Every agent working in this repository reads the matching skill in `skills/` before starting a task.
-Start with `skills/SKILL.md` when adding or changing a feature slice; skills assume this file has
-already been read.
+Reading the required skills in `skills/` is **mandatory** before starting any task. Read this file
+first (all skills assume `AGENTS.md` has already been read), then read every skill that applies:
+
+- **`skills/caveman.md` (`caveman`) — mandatory on every task:** Enforces terse, answer-first chat
+  responses with no filler or ceremony while keeping code, paths, commands, errors, and negations
+  verbatim. Persisted files (code, comments, docs, commits, PRs) and safety/clarifying prompts still
+  use plain prose. Active for every task unless the user explicitly disables it.
+- **`skills/ponytail.md` (`ponytail`) — mandatory on every task:** Enforces minimalist senior-dev
+  engineering (`full` level by default): deliver the smallest complete diff that solves the task,
+  reuse existing codebase helpers and components first, avoid unrequested abstractions or features,
+  preserve full caller/test/error-handling completeness, and close each reply with 1–2 lines listing
+  anything skipped or unchecked and any risk. Active for every task unless the user explicitly
+  disables it.
+- **`skills/SKILL.md` (`deckarr-feature`) — mandatory when adding or changing features, UI, or API
+  code:** Step-by-step workflow for implementing a Deckarr feature slice (screens, tabs,
+  sub-features, dialogs, State/Event/ViewModel, Koin DI, Navigation 3 keys/entries, repositories,
+  and service API methods), including the `commonMain`/`androidMain` split, UI/Kotlin rules, and
+  verification checklist. Pair it with its two reference files:
+    - `skills/exemplars.md` — Lookup table of existing reference files to mirror for each pattern,
+      plus counter-examples not to copy.
+    - `skills/feature-slice-recipe.md` — Copy-ready Kotlin skeletons for State, Event, ViewModel,
+      Screen, NavKey, NavEntry, Koin module, and API method.
 
 ## Project overview
 
@@ -82,6 +101,30 @@ idioms. When unsure how something is done, ask or study the closest existing exa
     - **Null safety & error handling:** use Kotlin's type system properly, avoid `!!`, and surface
       errors cleanly through `ApiResult` and `emitError(...)`.
 
+## Rule 5 — Do not read generated files, search the web, or run commands without permission
+
+- **Never read generated files:** do not read, search, or inspect build outputs or generated
+  directories/files (e.g., `build/`, `.gradle/`, `.idea/`, generated Compose/KSP/Gradle sources,
+  compiled artifacts) unless the user explicitly asks you to.
+- **Never search the web without permission:** do not perform web searches, fetch external URLs, or
+  look up online resources without first asking the user and receiving explicit approval.
+- **Never run commands without permission:** do not execute shell, terminal, CLI, or Gradle
+  commands (including builds, tests, or scripts) without first asking the user and receiving
+  explicit approval.
+
+## Rule 6 — Never pass mutable state to external functions to mutate
+
+- **Single state owner:** never pass a ViewModel's `MutableStateFlow`, `MutableSharedFlow`, or
+  other private mutable state container to an external function or helper (especially in `utils/`)
+  so that function can mutate state or emit notifications. Only the owning ViewModel updates
+  `_uiState` and emits to `_notificationFlow`.
+- **How to split a large ViewModel instead:** extract stateless data/repository orchestration
+  helpers that return results (e.g., `loadEpisodesWhenReady`) or pure state-mapping functions
+  `(State, Result) -> State`, and apply the state update inside the ViewModel.
+- **Allowed narrow exceptions:** one-line receiver helpers that wrap a single call on the flow
+  itself (`emitError`, `emitSuccess`) and same-file Compose state-holder constructors (like
+  `NavigationState` created by `rememberNavigationState`).
+
 ### Code patterns
 
 - **One primary declaration per file**, file name matches the declaration (`DownloadsScreen.kt`
@@ -131,7 +174,8 @@ idioms. When unsure how something is done, ask or study the closest existing exa
   `Destructive` for confirm, `Text` for dismiss).
 - **Error display** — `SmartSnackBar(viewModel.notificationFlow)`; don't invent new toast/snackbar
   mechanisms.
-- **Loading** — use `LoadingContent` (centered `ContainedLoadingIndicator` with optional caption) for
+- **Loading** — use `LoadingContent` (centered `ContainedLoadingIndicator` with optional caption)
+  for
   screen/section loading states, `DeckarrButton(isLoading = true)` for button loading,
   `LoadingIndicator` for compact inline/image loading, and
   `PullToRefreshDefaults.LoadingIndicator` for pull-to-refresh.
@@ -141,17 +185,6 @@ idioms. When unsure how something is done, ask or study the closest existing exa
   `DownloadsPager.kt`).
 - **Theming** — everything must work in both light and dark; theme selection via `ThemeOption` /
   `ThemeSelectionComponent`.
-
-## Rule 5 — Do not read generated files, search the web, or run commands without permission
-
-- **Never read generated files:** do not read, search, or inspect build outputs or generated
-  directories/files (e.g., `build/`, `.gradle/`, `.idea/`, generated Compose/KSP/Gradle sources,
-  compiled artifacts) unless the user explicitly asks you to.
-- **Never search the web without permission:** do not perform web searches, fetch external URLs, or
-  look up online resources without first asking the user and receiving explicit approval.
-- **Never run commands without permission:** do not execute shell, terminal, CLI, or Gradle
-  commands (including builds, tests, or scripts) without first asking the user and receiving
-  explicit approval.
 
 ---
 
@@ -181,8 +214,11 @@ Before finishing a task, verify:
 - [ ] All buttons use `DeckarrButton` with the appropriate `DeckarrButtonStyle` (no raw Material 3
   `Button`, `FilledTonalButton`, `ElevatedButton`, `OutlinedButton`, or `TextButton`).
 - [ ] No unrelated files were touched; no new dependencies were added silently.
-- [ ] No new duplicated file pair (grep the feature name in the other feature module before writing).
+- [ ] No new duplicated file pair (grep the feature name in the other feature module before
+  writing).
 - [ ] Every State field is either set from a repository result or read by a screen.
 - [ ] The nav key (and its serializer) used by a list screen carries ids/filters, not a whole DTO
-      collection.
+  collection.
+- [ ] No ViewModel passes `_uiState`, `_notificationFlow`, or other mutable state containers to
+  external helpers to mutate.
 - [ ] Changes compile and pass relevant checks/tests with no unintended side effects.
