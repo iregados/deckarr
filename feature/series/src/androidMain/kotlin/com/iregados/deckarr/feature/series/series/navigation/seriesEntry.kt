@@ -8,12 +8,14 @@ import com.iregados.deckarr.feature.series.series.navigation.keys.SeriesKey
 fun EntryProviderScope<NavKey>.seriesEntry(
     navigateMainTo: (NavKey) -> Unit,
     onAvailableSeriesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     metadata: Map<String, Any> = emptyMap(),
 ) {
     entry<SeriesKey>(metadata = metadata) {
         SeriesScreen(
             navigateMainTo = navigateMainTo,
             onAvailableSeriesClick = onAvailableSeriesClick,
+            onSettingsClick = onSettingsClick,
         )
     }
 }

@@ -26,7 +26,7 @@ fun SeriesListResult(
         emptyItemLabel = "series",
         error = error,
         onRetry = onRetry,
-        itemKey = { item -> item.tvdbId },
+        itemKey = { item -> item.tvdbId.takeIf { it != 0L } ?: -item.tmdbId },
         itemContent = { item, shape ->
             val metadata = listOfNotNull(
                 item.year.takeIf { it > 0L }?.toString(),

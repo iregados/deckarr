@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.core.components.FilterBar
 import com.iregados.deckarr.core.components.LoadingContent
+import com.iregados.deckarr.core.components.ServiceSetupBanner
 import com.iregados.deckarr.core.components.SmartSnackBar
 import com.iregados.deckarr.feature.downloads.components.DownloadsList
 import com.iregados.deckarr.feature.downloads.components.RemoveTorrentDialog
@@ -38,7 +39,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun DownloadsScreen(
-    downloadsViewModel: DownloadsViewModel = koinViewModel()
+    onSettingsClick: () -> Unit,
+    downloadsViewModel: DownloadsViewModel = koinViewModel(),
 ) {
     val uiState by downloadsViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -86,12 +88,12 @@ fun DownloadsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Text(
-                text = "Please set up your Torrent server",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+            ServiceSetupBanner(
+                message = "Connect a torrent client for downloads",
+                onClick = onSettingsClick,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
         return

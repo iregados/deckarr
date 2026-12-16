@@ -4,7 +4,6 @@ import com.iregados.deckarr.api.sonarr.dto.Series
 
 data class SonarrLibraryState(
     val isLoading: Boolean = true,
-    val isConfigLoaded: Boolean = false,
     val needsConfiguration: Boolean = false,
     val error: String? = null,
     val series: List<Series>? = null,

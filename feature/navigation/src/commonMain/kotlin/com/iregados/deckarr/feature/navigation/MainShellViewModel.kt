@@ -90,11 +90,15 @@ class MainShellViewModel(
     private fun hasDataForTab(tab: BottomNavTab): Boolean = when (tab) {
         BottomNavTab.MOVIES ->
             radarrRepository.libraryState.value.movies != null ||
-                tmdbRepository.movieDiscoveryState.value.recommendedMovies != null
+                tmdbRepository.movieDiscoveryState.value.let {
+                    it.recommendedMovies != null || it.popularMovies != null || it.trendingMovies != null
+                }
 
         BottomNavTab.SERIES ->
             sonarrRepository.libraryState.value.series != null ||
-                tmdbRepository.seriesDiscoveryState.value.recommendedSeries != null
+                tmdbRepository.seriesDiscoveryState.value.let {
+                    it.recommendedSeries != null || it.popularSeries != null || it.trendingSeries != null
+                }
 
         BottomNavTab.DOWNLOADS ->
             downloadsRepository.dataState.value.torrents != null

@@ -68,10 +68,6 @@ fun LibraryScreen(
         LibraryMediaType.Movies -> "Loading movies..."
         LibraryMediaType.Series -> "Loading series..."
     }
-    val configurationMessage = when (uiState.mediaType) {
-        LibraryMediaType.Movies -> "Please set up your Radarr server"
-        LibraryMediaType.Series -> "Please set up your Sonarr server"
-    }
     val defaultErrorMessage = when (uiState.mediaType) {
         LibraryMediaType.Movies -> "Error while loading movies"
         LibraryMediaType.Series -> "Error while loading series"
@@ -118,22 +114,6 @@ fun LibraryScreen(
         ) {
             if (uiState.isLoading && uiState.items == null) {
                 LoadingContent(message = loadingMessage)
-                return@Box
-            }
-
-            if (uiState.needsConfiguration) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = configurationMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
                 return@Box
             }
 

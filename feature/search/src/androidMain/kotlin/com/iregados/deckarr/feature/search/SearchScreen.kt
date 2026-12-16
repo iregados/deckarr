@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Movie
-import com.composables.icons.materialsymbols.outlinedfilled.Settings
 import com.composables.icons.materialsymbols.outlinedfilled.Tv
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.api.sonarr.dto.Series
@@ -47,7 +46,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private enum class SearchContentState {
-    NeedsConfiguration,
     Idle,
     Loading,
     MoviesResults,
@@ -93,14 +91,8 @@ fun SearchScreen(
     }
 
     val isMovies = uiState.searchType == SearchType.Movies
-    val needsConfiguration = if (isMovies) {
-        uiState.radarrNeedsConfiguration
-    } else {
-        uiState.sonarrNeedsConfiguration
-    }
 
     val contentState = when {
-        needsConfiguration -> SearchContentState.NeedsConfiguration
         uiState.query.isBlank() -> SearchContentState.Idle
         uiState.isLoading -> SearchContentState.Loading
         isMovies -> SearchContentState.MoviesResults
@@ -154,23 +146,6 @@ fun SearchScreen(
                 label = "SearchContentState",
             ) { state ->
                 when (state) {
-                    SearchContentState.NeedsConfiguration -> {
-                        SearchStatusPlaceholder(
-                            icon = MaterialSymbols.OutlinedFilled.Settings,
-                            title = if (isMovies) {
-                                "Radarr is not configured"
-                            } else {
-                                "Sonarr is not configured"
-                            },
-                            subtitle = if (isMovies) {
-                                "Please set up your Radarr server in Settings to search movies."
-                            } else {
-                                "Please set up your Sonarr server in Settings to search series."
-                            },
-                            isError = true,
-                        )
-                    }
-
                     SearchContentState.Idle -> {
                         SearchStatusPlaceholder(
                             icon = if (isMovies) {

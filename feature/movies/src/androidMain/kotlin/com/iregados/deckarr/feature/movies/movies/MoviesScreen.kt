@@ -30,6 +30,7 @@ import com.iregados.deckarr.core.components.MediaHorizontalGrid
 import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.MovieCard
+import com.iregados.deckarr.core.components.ServiceSetupBanner
 import com.iregados.deckarr.core.components.TrendingMediaCarousel
 import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
@@ -41,27 +42,12 @@ import org.koin.compose.viewmodel.koinViewModel
 fun MoviesScreen(
     navigateMainTo: (NavKey) -> Unit,
     onAvailableMoviesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     moviesViewModel: MoviesViewModel = koinViewModel(),
 ) {
     val uiState by moviesViewModel.uiState.collectAsStateWithLifecycle()
 
-    if (uiState.needsConfiguration) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Please set up your Radarr server",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-        return
-    }
-
-    if (!uiState.isLoading && uiState.movies == null) {
+    if (!uiState.needsConfiguration && !uiState.isLoading && uiState.movies == null) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -108,87 +94,97 @@ fun MoviesScreen(
             }
         }
 
-        item(key = "available_movies_header") {
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                MediaListHeader(
-                    title = "Radarr movies",
-                    enabled = availableMovies.isNotEmpty(),
-                    onClick = onAvailableMoviesClick
+        if (uiState.needsConfiguration) {
+            item(key = "radarr_setup_banner") {
+                ServiceSetupBanner(
+                    message = "Connect Radarr for your library",
+                    onClick = onSettingsClick,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-        }
-
-        when {
-            uiState.isLoading && availableMovies.isEmpty() -> item(key = "available_movies_loading") {
-                MediaListSkeleton(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    itemCount = 6,
-                    rows = 2,
-                )
-            }
-
-            availableMovies.isEmpty() -> item(key = "available_movies_empty") {
-                EmptyListPlaceholder(
-                    message = "No available movies",
-                    icon = MaterialSymbols.Outlined.Movie,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-
-            else -> item(key = "available_movies_grid") {
-                MediaHorizontalGrid(
-                    items = availableMovies,
-                    key = { it.tmdbId },
-                ) { movie ->
-                    MovieCard(
-                        modifier = Modifier
-                            .height(120.dp)
-                            .width(200.dp),
-                        movie = movie,
-                        onClick = { navigateMainTo(MovieDetailKey(movie.tmdbId)) },
+        } else {
+            item(key = "available_movies_header") {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    MediaListHeader(
+                        title = "Radarr movies",
+                        enabled = availableMovies.isNotEmpty(),
+                        onClick = onAvailableMoviesClick
                     )
                 }
             }
-        }
 
-        item(key = "recommended_header") {
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                MediaListHeader(
-                    title = "Recommended",
-                    enabled = recommendedMovies.isNotEmpty(),
-                    onClick = {
-                        navigateMainTo(
-                            MoviesListKey(
-                                movies = recommendedMovies,
-                                title = "Recommended"
-                            )
-                        )
-                    }
-                )
-            }
-        }
-
-        when {
-            (uiState.isLoading || uiState.isLoadingDiscovery) && recommendedMovies.isEmpty() ->
-                item(key = "recommended_loading") {
-                    MediaListSkeleton(modifier = Modifier.padding(horizontal = 16.dp))
+            when {
+                uiState.isLoading && availableMovies.isEmpty() -> item(key = "available_movies_loading") {
+                    MediaListSkeleton(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        itemCount = 6,
+                        rows = 2,
+                    )
                 }
 
-            recommendedMovies.isEmpty() -> item(key = "recommended_empty") {
-                EmptyListPlaceholder(
-                    message = "No recommended movies available",
-                    icon = MaterialSymbols.Outlined.Movie,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                availableMovies.isEmpty() -> item(key = "available_movies_empty") {
+                    EmptyListPlaceholder(
+                        message = "No available movies",
+                        icon = MaterialSymbols.Outlined.Movie,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+
+                else -> item(key = "available_movies_grid") {
+                    MediaHorizontalGrid(
+                        items = availableMovies,
+                        key = { it.tmdbId },
+                    ) { movie ->
+                        MovieCard(
+                            modifier = Modifier
+                                .height(120.dp)
+                                .width(200.dp),
+                            movie = movie,
+                            onClick = { navigateMainTo(MovieDetailKey(movie.tmdbId)) },
+                        )
+                    }
+                }
             }
 
-            else -> item(key = "recommended_row") {
-                MoviesHorizontalRow(
-                    movies = recommendedMovies,
-                    onMovieClick = { movie ->
-                        navigateMainTo(MovieDetailKey(movie.tmdbId))
-                    },
-                )
+            item(key = "recommended_header") {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    MediaListHeader(
+                        title = "Recommended",
+                        enabled = recommendedMovies.isNotEmpty(),
+                        onClick = {
+                            navigateMainTo(
+                                MoviesListKey(
+                                    movies = recommendedMovies,
+                                    title = "Recommended"
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+
+            when {
+                (uiState.isLoading || uiState.isLoadingDiscovery) && recommendedMovies.isEmpty() ->
+                    item(key = "recommended_loading") {
+                        MediaListSkeleton(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+
+                recommendedMovies.isEmpty() -> item(key = "recommended_empty") {
+                    EmptyListPlaceholder(
+                        message = "No recommended movies available",
+                        icon = MaterialSymbols.Outlined.Movie,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+
+                else -> item(key = "recommended_row") {
+                    MoviesHorizontalRow(
+                        movies = recommendedMovies,
+                        onMovieClick = { movie ->
+                            navigateMainTo(MovieDetailKey(movie.tmdbId))
+                        },
+                    )
+                }
             }
         }
 

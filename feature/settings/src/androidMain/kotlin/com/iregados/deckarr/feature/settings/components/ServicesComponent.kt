@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iregados.deckarr.core.domain.dto.RadarrSettings
+import com.iregados.deckarr.core.domain.dto.SonarrSettings
 import com.iregados.deckarr.feature.settings.SettingsEvent
 import com.iregados.deckarr.feature.settings.SettingsViewModel
 import kotlinx.coroutines.launch
@@ -34,8 +38,9 @@ private enum class ServiceSheet {
 @Composable
 fun ServicesComponent(
     modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
 ) {
+    val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -52,7 +57,13 @@ fun ServicesComponent(
         settingsViewModel.onEvent(event)
     }
 
-    fun dismissSheet() {
+    fun openSheet(sheet: ServiceSheet) {
+        resetSheetStatus(sheet)
+        activeSheet = sheet
+    }
+
+    fun dismissSheet(sheet: ServiceSheet) {
+        resetSheetStatus(sheet)
         coroutineScope.launch {
             sheetState.hide()
         }.invokeOnCompletion {
@@ -68,23 +79,86 @@ fun ServicesComponent(
             onDismissRequest = {
                 resetSheetStatus(sheet)
                 activeSheet = null
-            }
+            },
         ) {
-            when (sheet) {
-                ServiceSheet.Radarr -> RadarrConfigurationComponent(
-                    onDismiss = ::dismissSheet,
-                    settingsViewModel = settingsViewModel
-                )
+            key(sheet) {
+                when (sheet) {
+                    ServiceSheet.Radarr -> ArrServiceConfigurationComponent(
+                        title = "Radarr Configuration",
+                        serviceName = "Radarr",
+                        savedAddress = uiState.radarr.savedConfig.connectionAddress,
+                        savedApiKey = uiState.radarr.savedConfig.apiKey,
+                        testedAddress = uiState.radarr.testedConfig?.connectionAddress,
+                        testedApiKey = uiState.radarr.testedConfig?.apiKey,
+                        isTesting = uiState.radarr.isTesting,
+                        isSaved = uiState.radarr.isSaved,
+                        notificationFlow = settingsViewModel.notificationFlow,
+                        onTest = { address, apiKey ->
+                            settingsViewModel.onEvent(
+                                SettingsEvent.TestRadarrConnection(RadarrSettings(address, apiKey))
+                            )
+                        },
+                        onSave = { address, apiKey ->
+                            settingsViewModel.onEvent(
+                                SettingsEvent.SaveRadarrSettings(RadarrSettings(address, apiKey))
+                            )
+                        },
+                        onRemove = {
+                            settingsViewModel.onEvent(SettingsEvent.RemoveRadarrSettings)
+                        },
+                        onResetStatus = {
+                            settingsViewModel.onEvent(SettingsEvent.ResetRadarrStatus)
+                        },
+                        onDismiss = { dismissSheet(ServiceSheet.Radarr) },
+                    )
 
-                ServiceSheet.Sonarr -> SonarrConfigurationComponent(
-                    onDismiss = ::dismissSheet,
-                    settingsViewModel = settingsViewModel
-                )
+                    ServiceSheet.Sonarr -> ArrServiceConfigurationComponent(
+                        title = "Sonarr Configuration",
+                        serviceName = "Sonarr",
+                        savedAddress = uiState.sonarr.savedConfig.connectionAddress,
+                        savedApiKey = uiState.sonarr.savedConfig.apiKey,
+                        testedAddress = uiState.sonarr.testedConfig?.connectionAddress,
+                        testedApiKey = uiState.sonarr.testedConfig?.apiKey,
+                        isTesting = uiState.sonarr.isTesting,
+                        isSaved = uiState.sonarr.isSaved,
+                        notificationFlow = settingsViewModel.notificationFlow,
+                        onTest = { address, apiKey ->
+                            settingsViewModel.onEvent(
+                                SettingsEvent.TestSonarrConnection(SonarrSettings(address, apiKey))
+                            )
+                        },
+                        onSave = { address, apiKey ->
+                            settingsViewModel.onEvent(
+                                SettingsEvent.SaveSonarrSettings(SonarrSettings(address, apiKey))
+                            )
+                        },
+                        onRemove = {
+                            settingsViewModel.onEvent(SettingsEvent.RemoveSonarrSettings)
+                        },
+                        onResetStatus = {
+                            settingsViewModel.onEvent(SettingsEvent.ResetSonarrStatus)
+                        },
+                        onDismiss = { dismissSheet(ServiceSheet.Sonarr) },
+                    )
 
-                ServiceSheet.Downloads -> DownloadsConfigurationComponent(
-                    onDismiss = ::dismissSheet,
-                    settingsViewModel = settingsViewModel
-                )
+                    ServiceSheet.Downloads -> DownloadsConfigurationComponent(
+                        state = uiState.downloads,
+                        notificationFlow = settingsViewModel.notificationFlow,
+                        onTest = { settings ->
+                            settingsViewModel.onEvent(SettingsEvent.TestDownloadsConnection(settings))
+                        },
+                        onSave = { settings ->
+                            settingsViewModel.onEvent(SettingsEvent.SaveDownloadsSettings(settings))
+                        },
+                        onRemove = {
+                            settingsViewModel.onEvent(SettingsEvent.RemoveDownloadsSettings)
+                        },
+                        onResetStatus = {
+                            settingsViewModel.onEvent(SettingsEvent.ResetDownloadsStatus)
+                        },
+                        onDismiss = { dismissSheet(ServiceSheet.Downloads) },
+                    )
+                }
             }
         }
     }
@@ -96,25 +170,24 @@ fun ServicesComponent(
             .padding(16.dp)
             .padding(start = 16.dp),
         text = "Services",
-        style = MaterialTheme.typography.titleMedium
+        style = MaterialTheme.typography.titleMedium,
     )
 
     Card(
-        modifier = modifier
-            .padding(horizontal = 16.dp)
+        modifier = modifier.padding(horizontal = 16.dp),
     ) {
         Column {
             ServiceRow(
                 label = "Radarr",
-                onClick = { activeSheet = ServiceSheet.Radarr }
+                onClick = { openSheet(ServiceSheet.Radarr) },
             )
             ServiceRow(
                 label = "Sonarr",
-                onClick = { activeSheet = ServiceSheet.Sonarr }
+                onClick = { openSheet(ServiceSheet.Sonarr) },
             )
             ServiceRow(
                 label = "Downloads",
-                onClick = { activeSheet = ServiceSheet.Downloads }
+                onClick = { openSheet(ServiceSheet.Downloads) },
             )
         }
     }
@@ -131,11 +204,11 @@ private fun ServiceRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(start = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge,
         )
     }
 }

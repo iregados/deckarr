@@ -8,12 +8,15 @@ import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
-import kotlinx.coroutines.async
+import com.iregados.deckarr.feature.movies.movie_detail.utils.loadMovieDetailData
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,55 +42,52 @@ class MovieDetailViewModel(
     val notificationFlow = _notificationFlow.asSharedFlow()
 
     init {
-        loadData()
+        observeRadarrConfig()
         loadSimilarMovies()
         loadCast()
     }
 
-    fun loadData() {
+    private fun observeRadarrConfig() {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                )
-            }
+            radarrRepository.libraryState
+                .filter { !it.isLoading }
+                .map { it.needsConfiguration }
+                .distinctUntilChanged()
+                .collectLatest { needsConfig ->
+                    loadData(needsConfig)
+                }
+        }
+    }
 
-            val qualityProfilesDeferred = async { radarrRepository.getQualityProfiles() }
-            val rootFoldersDeferred = async { radarrRepository.getRootFolders() }
-            val movieDetailDeferred = async { radarrRepository.getMovieDetail(tmdbId) }
+    private suspend fun loadData(radarrNeedsConfiguration: Boolean) {
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                radarrNeedsConfiguration = radarrNeedsConfiguration,
+            )
+        }
 
-            val qualityProfilesResult = qualityProfilesDeferred.await()
-            val rootFoldersResult = rootFoldersDeferred.await()
-            val movieDetailResult = movieDetailDeferred.await()
+        val loaded = loadMovieDetailData(
+            radarrNeedsConfiguration = radarrNeedsConfiguration,
+            tmdbId = tmdbId,
+            radarrRepository = radarrRepository,
+            tmdbRepository = tmdbRepository,
+            preferencesRepository = preferencesRepository,
+        )
 
-            val qualityProfiles = qualityProfilesResult.getOrNull()
-            val rootFolders = rootFoldersResult.getOrNull()
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                movie = loaded.movie,
+                radarrQualityProfiles = loaded.qualityProfiles,
+                radarrRootFolders = loaded.rootFolders,
+                selectedQualityProfileId = loaded.selectedQualityProfileId,
+                selectedRootFolderPath = loaded.selectedRootFolderPath,
+            )
+        }
 
-            val selectedQualityProfileId =
-                preferencesRepository.getRadarrQualityProfileId().firstOrNull()
-                    ?: qualityProfiles?.last()?.id
-            val selectedRootFolderPath =
-                preferencesRepository.getRadarrRootFolderPath().firstOrNull()
-                    ?: rootFolders?.first()?.path
-
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    movie = movieDetailResult.getOrNull(),
-                    radarrQualityProfiles = qualityProfiles,
-                    radarrRootFolders = rootFolders,
-                    selectedQualityProfileId = selectedQualityProfileId,
-                    selectedRootFolderPath = selectedRootFolderPath
-                )
-            }
-
-            val error = (movieDetailResult as? ApiResult.Error)
-                ?: (rootFoldersResult as? ApiResult.Error)
-                ?: (qualityProfilesResult as? ApiResult.Error)
-
-            if (error != null) {
-                _notificationFlow.emitError("Error loading movie details: ${error.message}")
-            }
+        loaded.errorMessage?.let { message ->
+            _notificationFlow.emitError("Error loading movie details: $message")
         }
     }
 

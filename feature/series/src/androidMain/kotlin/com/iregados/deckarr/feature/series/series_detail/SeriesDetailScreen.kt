@@ -3,8 +3,6 @@ package com.iregados.deckarr.feature.series.series_detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,28 +30,24 @@ import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
-import com.iregados.deckarr.core.components.MediaGenresRow
 import com.iregados.deckarr.core.components.MediaOverviewSection
-import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.SeriesCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
-import com.iregados.deckarr.core.util.extension.toHourAndMinute
 import com.iregados.deckarr.feature.series.series_detail.components.AddSeriesDialog
 import com.iregados.deckarr.feature.series.series_detail.components.EpisodeBySeasonList
 import com.iregados.deckarr.feature.series.series_detail.components.RemoveSeriesDialog
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesAirDatesSection
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailActionsRow
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailHeader
+import com.iregados.deckarr.feature.series.series_detail.components.SeriesDetailSpecsSection
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesHighlightsSection
 import com.iregados.deckarr.feature.series.series_detail.components.SeriesLibraryCard
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
-import com.iregados.deckarr.feature.series.series_detail.utils.formatSonarrStatus
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeriesDetailScreen(
     seriesKey: SeriesDetailKey,
@@ -128,40 +122,11 @@ fun SeriesDetailScreen(
                                     ?.takeIf { it.isNotBlank() }
                             }
 
-                            val hasSpecPills = series.year > 0L ||
-                                    series.runtime > 0L ||
-                                    series.status.isNotBlank() ||
-                                    !series.certification.isNullOrBlank()
-                            val hasGenres = series.genres.any { it.isNotBlank() }
-                            if (hasSpecPills || hasGenres) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (hasSpecPills) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            if (series.year > 0L) {
-                                                MediaSpecPill(text = series.year.toString())
-                                            }
-                                            if (series.runtime > 0L) {
-                                                MediaSpecPill(text = series.runtime.toHourAndMinute())
-                                            }
-                                            if (series.status.isNotBlank()) {
-                                                MediaSpecPill(
-                                                    text = formatSonarrStatus(series.status),
-                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    MediaGenresRow(genres = series.genres)
-                                }
-                            }
+                            SeriesDetailSpecsSection(series = series)
 
                             SeriesDetailActionsRow(
                                 series = series,
+                                isSonarrConfigured = !uiState.sonarrNeedsConfiguration,
                                 isAdding = uiState.isAdding,
                                 isRemoving = uiState.isRemoving,
                                 onAddClick = { showAddNewSeriesDialog = true },
@@ -257,21 +222,26 @@ fun SeriesDetailScreen(
         }
     }
 
-    AddSeriesDialog(
-        showDialog = showAddNewSeriesDialog,
-        uiState = uiState,
-        onAddSeries = { qualityProfileId, rootFolderPath, shouldMonitor ->
-            showAddNewSeriesDialog = false
-            seriesDetailViewModel.onEvent(
-                SeriesDetailEvent.AddSeries(
-                    qualityProfileId = qualityProfileId,
-                    rootFolderPath = rootFolderPath,
-                    shouldMonitor = shouldMonitor,
+    if (!uiState.sonarrNeedsConfiguration &&
+        uiState.sonarrQualityProfiles != null &&
+        uiState.sonarrRootFolders != null
+    ) {
+        AddSeriesDialog(
+            showDialog = showAddNewSeriesDialog,
+            uiState = uiState,
+            onAddSeries = { qualityProfileId, rootFolderPath, shouldMonitor ->
+                showAddNewSeriesDialog = false
+                seriesDetailViewModel.onEvent(
+                    SeriesDetailEvent.AddSeries(
+                        qualityProfileId = qualityProfileId,
+                        rootFolderPath = rootFolderPath,
+                        shouldMonitor = shouldMonitor,
+                    )
                 )
-            )
-        },
-        onDismiss = { showAddNewSeriesDialog = false }
-    )
+            },
+            onDismiss = { showAddNewSeriesDialog = false }
+        )
+    }
 
     RemoveSeriesDialog(
         showDialog = showRemoveSeriesDialog,

@@ -54,21 +54,15 @@ class RadarrRepositoryImpl(
             radarrApiProvider.clientFlow.filterNotNull().collectLatest { api ->
                 val apiConfig = api.config
                 if (apiConfig.host.isEmpty() || apiConfig.apiKey.isEmpty()) {
-                    _libraryState.update {
-                        RadarrLibraryState(
-                            isLoading = false,
-                            isConfigLoaded = true,
-                            needsConfiguration = true,
-                        )
-                    }
+                    _libraryState.value = RadarrLibraryState(
+                        isLoading = false,
+                        needsConfiguration = true,
+                    )
                 } else {
-                    _libraryState.update {
-                        it.copy(
-                            isLoading = true,
-                            isConfigLoaded = true,
-                            needsConfiguration = false,
-                        )
-                    }
+                    _libraryState.value = RadarrLibraryState(
+                        isLoading = true,
+                        needsConfiguration = false,
+                    )
                     refresh()
                 }
             }

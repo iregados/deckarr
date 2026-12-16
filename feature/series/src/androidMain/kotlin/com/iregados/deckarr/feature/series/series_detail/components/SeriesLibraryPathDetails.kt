@@ -1,9 +1,5 @@
 package com.iregados.deckarr.feature.series.series_detail.components
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlinedfilled.Expand_less
-import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -12,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,10 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlinedfilled.Expand_less
+import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
 import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.MediaSpecPill
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeriesLibraryPathDetails(
     series: Series,
@@ -89,9 +86,9 @@ fun SeriesLibraryPathDetails(
         AnimatedVisibility(
             visible = expanded,
             enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),

@@ -10,12 +10,17 @@ import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_detail.utils.loadEpisodesWhenReady
+import com.iregados.deckarr.feature.series.series_detail.utils.loadSeriesDetailData
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,69 +43,59 @@ class SeriesDetailViewModel(
     val notificationFlow = _notificationFlow.asSharedFlow()
 
     init {
-        loadData()
+        observeSonarrConfig()
     }
 
-    fun loadData() {
+    private fun observeSonarrConfig() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            sonarrRepository.libraryState
+                .filter { !it.isLoading }
+                .map { it.needsConfiguration }
+                .distinctUntilChanged()
+                .collectLatest { needsConfig ->
+                    loadData(needsConfig)
+                }
+        }
+    }
 
-            val qualityProfilesDeferred = async { sonarrRepository.getQualityProfiles() }
-            val rootFoldersDeferred = async { sonarrRepository.getRootFolders() }
-            val seriesDetailDeferred = async {
-                sonarrRepository.getSeriesDetail(
-                    tvdbId = seriesKey.tvdbId,
-                    tmdbId = seriesKey.tmdbId,
-                    title = seriesKey.title,
-                )
-            }
+    private suspend fun loadData(sonarrNeedsConfiguration: Boolean) = coroutineScope {
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                sonarrNeedsConfiguration = sonarrNeedsConfiguration,
+            )
+        }
 
-            val seriesDetailResult = seriesDetailDeferred.await()
-            val resolvedSeries = seriesDetailResult.getOrNull()
-            val resolvedTmdbId = resolvedSeries?.tmdbId?.takeIf { it != 0L } ?: seriesKey.tmdbId
-            val similarSeriesDeferred =
-                resolvedTmdbId.takeIf { it != 0L }?.let { async { loadSimilarSeries(it) } }
-            val castDeferred =
-                resolvedTmdbId.takeIf { it != 0L }?.let { async { loadCast(it) } }
-            val episodesResult = resolvedSeries?.id?.let { sonarrId ->
-                sonarrRepository.getEpisodesBySonarrId(sonarrId)
-            }
-            val qualityProfilesResult = qualityProfilesDeferred.await()
-            val rootFoldersResult = rootFoldersDeferred.await()
+        val loaded = loadSeriesDetailData(
+            sonarrNeedsConfiguration = sonarrNeedsConfiguration,
+            seriesKey = seriesKey,
+            sonarrRepository = sonarrRepository,
+            tmdbRepository = tmdbRepository,
+            preferencesRepository = preferencesRepository,
+        )
 
-            val qualityProfiles = qualityProfilesResult.getOrNull()
-            val rootFolders = rootFoldersResult.getOrNull()
+        val similarSeriesDeferred = loaded.resolvedTmdbId.takeIf { it != 0L }
+            ?.let { async { loadSimilarSeries(it) } }
+        val castDeferred = loaded.resolvedTmdbId.takeIf { it != 0L }
+            ?.let { async { loadCast(it) } }
 
-            val selectedQualityProfileId =
-                preferencesRepository.getSonarrQualityProfileId().firstOrNull()
-                    ?: qualityProfiles?.last()?.id
-            val selectedRootFolderPath =
-                preferencesRepository.getSonarrRootFolderPath().firstOrNull()
-                    ?: rootFolders?.first()?.path
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                series = loaded.series,
+                episodes = loaded.episodes,
+                sonarrQualityProfiles = loaded.qualityProfiles,
+                sonarrRootFolders = loaded.rootFolders,
+                selectedQualityProfileId = loaded.selectedQualityProfileId,
+                selectedRootFolderPath = loaded.selectedRootFolderPath,
+            )
+        }
 
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    series = seriesDetailResult.getOrNull(),
-                    episodes = episodesResult?.getOrNull(),
-                    sonarrQualityProfiles = qualityProfiles,
-                    sonarrRootFolders = rootFolders,
-                    selectedQualityProfileId = selectedQualityProfileId,
-                    selectedRootFolderPath = selectedRootFolderPath
-                )
-            }
+        similarSeriesDeferred?.await()
+        castDeferred?.await()
 
-            similarSeriesDeferred?.await()
-            castDeferred?.await()
-
-            val error = (seriesDetailResult as? ApiResult.Error)
-                ?: (episodesResult as? ApiResult.Error)
-                ?: (qualityProfilesResult as? ApiResult.Error)
-                ?: (rootFoldersResult as? ApiResult.Error)
-
-            if (error != null) {
-                _notificationFlow.emitError("Error loading series details: ${error.message}")
-            }
+        loaded.errorMessage?.let { message ->
+            _notificationFlow.emitError("Error loading series details: $message")
         }
     }
 

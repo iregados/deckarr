@@ -50,7 +50,6 @@ class DownloadsRepositoryImpl(
                     _dataState.update {
                         DownloadsDataState(
                             isLoading = false,
-                            isConfigLoaded = true,
                             needsConfiguration = true,
                         )
                     }
@@ -58,7 +57,6 @@ class DownloadsRepositoryImpl(
                     _dataState.update {
                         DownloadsDataState(
                             isLoading = true,
-                            isConfigLoaded = true,
                             needsConfiguration = false,
                         )
                     }

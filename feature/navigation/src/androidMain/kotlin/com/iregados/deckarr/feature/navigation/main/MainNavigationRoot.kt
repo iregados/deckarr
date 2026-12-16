@@ -44,6 +44,7 @@ import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesD
 import com.iregados.deckarr.feature.series.series_detail.navigation.seriesDetailEntry
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import com.iregados.deckarr.feature.series.series_list.navigation.seriesListEntry
+import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
 import com.iregados.deckarr.feature.settings.navigation.settingsEntry
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -68,14 +69,17 @@ fun MainNavigationRoot(
             moviesEntry(
                 navigateMainTo = { navigator.navigate(it) },
                 onAvailableMoviesClick = { navigator.navigate(LibraryKey(LibraryMediaType.Movies)) },
+                onSettingsClick = { navigator.navigate(SettingsKey) },
                 metadata = topLevelChrome(BottomNavTab.MOVIES),
             )
             seriesEntry(
                 navigateMainTo = { navigator.navigate(it) },
                 onAvailableSeriesClick = { navigator.navigate(LibraryKey(LibraryMediaType.Series)) },
+                onSettingsClick = { navigator.navigate(SettingsKey) },
                 metadata = topLevelChrome(BottomNavTab.SERIES),
             )
             downloadsEntry(
+                onSettingsClick = { navigator.navigate(SettingsKey) },
                 metadata = topLevelChrome(BottomNavTab.DOWNLOADS),
             )
 

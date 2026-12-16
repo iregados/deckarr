@@ -1,50 +1,47 @@
 package com.iregados.deckarr.feature.settings
 
-import com.iregados.deckarr.core.domain.util.TorrentClientOption
+import com.iregados.deckarr.core.domain.dto.DownloadsSettings
+import com.iregados.deckarr.core.domain.dto.RadarrSettings
+import com.iregados.deckarr.core.domain.dto.SonarrSettings
 
-sealed class SettingsEvent() {
+sealed class SettingsEvent {
     data class TestRadarrConnection(
-        val connectionAddress: String,
-        val apiKey: String
+        val settings: RadarrSettings,
     ) : SettingsEvent()
 
     data class SaveRadarrSettings(
-        val connectionAddress: String,
-        val apiKey: String
+        val settings: RadarrSettings,
     ) : SettingsEvent()
 
-    object ResetRadarrStatus : SettingsEvent()
+    data object ResetRadarrStatus : SettingsEvent()
 
+    data object RemoveRadarrSettings : SettingsEvent()
 
     data class TestSonarrConnection(
-        val connectionAddress: String,
-        val apiKey: String
+        val settings: SonarrSettings,
     ) : SettingsEvent()
 
     data class SaveSonarrSettings(
-        val connectionAddress: String,
-        val apiKey: String
+        val settings: SonarrSettings,
     ) : SettingsEvent()
 
-    object ResetSonarrStatus : SettingsEvent()
+    data object ResetSonarrStatus : SettingsEvent()
+
+    data object RemoveSonarrSettings : SettingsEvent()
 
     data class TestDownloadsConnection(
-        val selectedClient: TorrentClientOption,
-        val connectionAddress: String,
-        val username: String,
-        val password: String
+        val settings: DownloadsSettings,
     ) : SettingsEvent()
 
     data class SaveDownloadsSettings(
-        val selectedClient: TorrentClientOption,
-        val connectionAddress: String,
-        val username: String,
-        val password: String
+        val settings: DownloadsSettings,
     ) : SettingsEvent()
 
-    object ResetDownloadsStatus : SettingsEvent()
+    data object ResetDownloadsStatus : SettingsEvent()
+
+    data object RemoveDownloadsSettings : SettingsEvent()
 
     data class SetTheme(
-        val theme: String
+        val theme: String,
     ) : SettingsEvent()
 }

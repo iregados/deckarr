@@ -33,4 +33,12 @@ interface TmdbRepository {
     suspend fun getSimilarMovies(tmdbId: Long): ApiResult<List<Movie>>
 
     suspend fun getSimilarSeries(tmdbId: Long): ApiResult<List<Series>>
+
+    suspend fun searchMovies(query: String): ApiResult<List<Movie>>
+
+    suspend fun searchSeries(query: String): ApiResult<List<Series>>
+
+    suspend fun getMovieDetail(tmdbId: Long): ApiResult<Movie>
+
+    suspend fun getSeriesDetail(tmdbId: Long): ApiResult<Series>
 }

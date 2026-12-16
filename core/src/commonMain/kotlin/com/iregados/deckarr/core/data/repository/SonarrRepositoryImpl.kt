@@ -54,21 +54,15 @@ class SonarrRepositoryImpl(
             sonarrApiProvider.clientFlow.filterNotNull().collectLatest { api ->
                 val apiConfig = api.config
                 if (apiConfig.host.isEmpty() || apiConfig.apiKey.isEmpty()) {
-                    _libraryState.update {
-                        SonarrLibraryState(
-                            isLoading = false,
-                            isConfigLoaded = true,
-                            needsConfiguration = true,
-                        )
-                    }
+                    _libraryState.value = SonarrLibraryState(
+                        isLoading = false,
+                        needsConfiguration = true,
+                    )
                 } else {
-                    _libraryState.update {
-                        it.copy(
-                            isLoading = true,
-                            isConfigLoaded = true,
-                            needsConfiguration = false,
-                        )
-                    }
+                    _libraryState.value = SonarrLibraryState(
+                        isLoading = true,
+                        needsConfiguration = false,
+                    )
                     refresh()
                 }
             }

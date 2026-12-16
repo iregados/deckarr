@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
+import com.iregados.deckarr.core.domain.TmdbRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SearchViewModel(
     private val radarrRepository: RadarrRepository,
     private val sonarrRepository: SonarrRepository,
+    private val tmdbRepository: TmdbRepository,
     initialSearchType: SearchType,
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<SearchState> = MutableStateFlow(
@@ -29,17 +31,31 @@ class SearchViewModel(
         sonarrRepository.libraryState,
     ) { state, radarrLibrary, sonarrLibrary ->
         val libraryMoviesByTmdbId = radarrLibrary.movies?.associateBy { it.tmdbId }
-        val librarySeriesByTvdbId = sonarrLibrary.series?.associateBy { it.tvdbId }
+        val librarySeriesByTvdbId = sonarrLibrary.series
+            ?.filter { it.tvdbId != 0L }
+            ?.associateBy { it.tvdbId }
+        val librarySeriesByTmdbId = sonarrLibrary.series
+            ?.filter { it.tmdbId != 0L }
+            ?.associateBy { it.tmdbId }
 
         state.copy(
-            radarrNeedsConfiguration = radarrLibrary.needsConfiguration,
-            sonarrNeedsConfiguration = sonarrLibrary.needsConfiguration,
-            movies = libraryMoviesByTmdbId?.let { byTmdb ->
-                state.movies?.map { movie -> byTmdb[movie.tmdbId] ?: movie.copy(id = null) }
-            } ?: state.movies,
-            series = librarySeriesByTvdbId?.let { byTvdb ->
-                state.series?.map { series -> byTvdb[series.tvdbId] ?: series.copy(id = null) }
-            } ?: state.series,
+            movies = when {
+                radarrLibrary.needsConfiguration -> state.movies?.map { it.copy(id = null) }
+                libraryMoviesByTmdbId != null -> state.movies?.map { movie ->
+                    libraryMoviesByTmdbId[movie.tmdbId] ?: movie.copy(id = null)
+                }
+                else -> state.movies
+            },
+            series = when {
+                sonarrLibrary.needsConfiguration -> state.series?.map { it.copy(id = null) }
+                librarySeriesByTvdbId != null || librarySeriesByTmdbId != null ->
+                    state.series?.map { series ->
+                        series.tvdbId.takeIf { it != 0L }?.let { librarySeriesByTvdbId?.get(it) }
+                            ?: series.tmdbId.takeIf { it != 0L }?.let { librarySeriesByTmdbId?.get(it) }
+                            ?: series.copy(id = null)
+                    }
+                else -> state.series
+            },
         )
     }.stateIn(
         viewModelScope,
@@ -116,10 +132,6 @@ class SearchViewModel(
 
     private fun searchDebounced(query: String) {
         searchJob?.cancel()
-        if (currentNeedsConfiguration()) {
-            _uiState.update { it.copy(isLoading = false, error = null) }
-            return
-        }
 
         _uiState.update {
             it.copy(
@@ -133,26 +145,20 @@ class SearchViewModel(
         }
     }
 
-    private fun currentNeedsConfiguration(): Boolean = when (_uiState.value.searchType) {
-        SearchType.Movies -> radarrRepository.libraryState.value.needsConfiguration
-        SearchType.Series -> sonarrRepository.libraryState.value.needsConfiguration
-    }
-
     private suspend fun performSearch(query: String) {
         when (_uiState.value.searchType) {
             SearchType.Movies -> {
-                if (radarrRepository.libraryState.value.needsConfiguration) {
-                    _uiState.update { it.copy(isLoading = false) }
-                    return
-                }
-
                 _uiState.update {
                     it.copy(
                         isLoading = true,
                         error = null
                     )
                 }
-                val result = radarrRepository.lookupMovies(query)
+                val result = if (radarrRepository.libraryState.value.needsConfiguration) {
+                    tmdbRepository.searchMovies(query)
+                } else {
+                    radarrRepository.lookupMovies(query)
+                }
                 _uiState.update {
                     it.copy(
                         movies = result.getOrNull(),
@@ -163,18 +169,17 @@ class SearchViewModel(
             }
 
             SearchType.Series -> {
-                if (sonarrRepository.libraryState.value.needsConfiguration) {
-                    _uiState.update { it.copy(isLoading = false) }
-                    return
-                }
-
                 _uiState.update {
                     it.copy(
                         isLoading = true,
                         error = null
                     )
                 }
-                val result = sonarrRepository.lookupSeries(query)
+                val result = if (sonarrRepository.libraryState.value.needsConfiguration) {
+                    tmdbRepository.searchSeries(query)
+                } else {
+                    sonarrRepository.lookupSeries(query)
+                }
                 _uiState.update {
                     it.copy(
                         series = result.getOrNull(),

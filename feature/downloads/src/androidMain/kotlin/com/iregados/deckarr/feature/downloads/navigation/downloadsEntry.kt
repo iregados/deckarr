@@ -6,9 +6,12 @@ import com.iregados.deckarr.feature.downloads.DownloadsScreen
 import com.iregados.deckarr.feature.downloads.navigation.keys.DownloadsKey
 
 fun EntryProviderScope<NavKey>.downloadsEntry(
+    onSettingsClick: () -> Unit,
     metadata: Map<String, Any> = emptyMap(),
 ) {
     entry<DownloadsKey>(metadata = metadata) {
-        DownloadsScreen()
+        DownloadsScreen(
+            onSettingsClick = onSettingsClick,
+        )
     }
 }

@@ -30,6 +30,7 @@ import com.iregados.deckarr.core.components.MediaHorizontalGrid
 import com.iregados.deckarr.core.components.MediaListHeader
 import com.iregados.deckarr.core.components.MediaListSkeleton
 import com.iregados.deckarr.core.components.SeriesCard
+import com.iregados.deckarr.core.components.ServiceSetupBanner
 import com.iregados.deckarr.core.components.TrendingMediaCarousel
 import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
@@ -40,27 +41,12 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SeriesScreen(
     navigateMainTo: (NavKey) -> Unit,
     onAvailableSeriesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     seriesViewModel: SeriesViewModel = koinViewModel(),
 ) {
     val uiState by seriesViewModel.uiState.collectAsStateWithLifecycle()
 
-    if (uiState.needsConfiguration) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Please set up your Sonarr server",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-        return
-    }
-
-    if (!uiState.isLoading && uiState.series == null) {
+    if (!uiState.needsConfiguration && !uiState.isLoading && uiState.series == null) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -107,87 +93,97 @@ fun SeriesScreen(
             }
         }
 
-        item(key = "available_series_header") {
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                MediaListHeader(
-                    title = "Sonarr series",
-                    enabled = availableSeries.isNotEmpty(),
-                    onClick = onAvailableSeriesClick
+        if (uiState.needsConfiguration) {
+            item(key = "sonarr_setup_banner") {
+                ServiceSetupBanner(
+                    message = "Connect Sonarr for your library",
+                    onClick = onSettingsClick,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-        }
-
-        when {
-            uiState.isLoading && availableSeries.isEmpty() -> item(key = "available_series_loading") {
-                MediaListSkeleton(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    itemCount = 6,
-                    rows = 2,
-                )
-            }
-
-            availableSeries.isEmpty() -> item(key = "available_series_empty") {
-                EmptyListPlaceholder(
-                    message = "No available series",
-                    icon = MaterialSymbols.Outlined.Tv,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-
-            else -> item(key = "available_series_grid") {
-                MediaHorizontalGrid(
-                    items = availableSeries,
-                    key = { it.stableKey() },
-                ) { item ->
-                    SeriesCard(
-                        modifier = Modifier
-                            .height(120.dp)
-                            .width(200.dp),
-                        series = item,
-                        onClick = { navigateMainTo(item.toDetailKey()) },
+        } else {
+            item(key = "available_series_header") {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    MediaListHeader(
+                        title = "Sonarr series",
+                        enabled = availableSeries.isNotEmpty(),
+                        onClick = onAvailableSeriesClick
                     )
                 }
             }
-        }
 
-        item(key = "recommended_header") {
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                MediaListHeader(
-                    title = "Recommended",
-                    enabled = recommendedSeries.isNotEmpty(),
-                    onClick = {
-                        navigateMainTo(
-                            SeriesListKey(
-                                series = recommendedSeries,
-                                title = "Recommended"
-                            )
-                        )
-                    }
-                )
-            }
-        }
-
-        when {
-            (uiState.isLoading || uiState.isLoadingDiscovery) && recommendedSeries.isEmpty() ->
-                item(key = "recommended_loading") {
-                    MediaListSkeleton(modifier = Modifier.padding(horizontal = 16.dp))
+            when {
+                uiState.isLoading && availableSeries.isEmpty() -> item(key = "available_series_loading") {
+                    MediaListSkeleton(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        itemCount = 6,
+                        rows = 2,
+                    )
                 }
 
-            recommendedSeries.isEmpty() -> item(key = "recommended_empty") {
-                EmptyListPlaceholder(
-                    message = "No recommended series available",
-                    icon = MaterialSymbols.Outlined.Tv,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                availableSeries.isEmpty() -> item(key = "available_series_empty") {
+                    EmptyListPlaceholder(
+                        message = "No available series",
+                        icon = MaterialSymbols.Outlined.Tv,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+
+                else -> item(key = "available_series_grid") {
+                    MediaHorizontalGrid(
+                        items = availableSeries,
+                        key = { it.stableKey() },
+                    ) { item ->
+                        SeriesCard(
+                            modifier = Modifier
+                                .height(120.dp)
+                                .width(200.dp),
+                            series = item,
+                            onClick = { navigateMainTo(item.toDetailKey()) },
+                        )
+                    }
+                }
             }
 
-            else -> item(key = "recommended_row") {
-                SeriesHorizontalRow(
-                    series = recommendedSeries,
-                    onSeriesClick = { item ->
-                        navigateMainTo(item.toDetailKey())
-                    },
-                )
+            item(key = "recommended_header") {
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    MediaListHeader(
+                        title = "Recommended",
+                        enabled = recommendedSeries.isNotEmpty(),
+                        onClick = {
+                            navigateMainTo(
+                                SeriesListKey(
+                                    series = recommendedSeries,
+                                    title = "Recommended"
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+
+            when {
+                (uiState.isLoading || uiState.isLoadingDiscovery) && recommendedSeries.isEmpty() ->
+                    item(key = "recommended_loading") {
+                        MediaListSkeleton(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+
+                recommendedSeries.isEmpty() -> item(key = "recommended_empty") {
+                    EmptyListPlaceholder(
+                        message = "No recommended series available",
+                        icon = MaterialSymbols.Outlined.Tv,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+
+                else -> item(key = "recommended_row") {
+                    SeriesHorizontalRow(
+                        series = recommendedSeries,
+                        onSeriesClick = { item ->
+                            navigateMainTo(item.toDetailKey())
+                        },
+                    )
+                }
             }
         }
 

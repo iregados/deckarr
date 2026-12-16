@@ -3,8 +3,6 @@ package com.iregados.deckarr.feature.movies.movie_detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,28 +30,24 @@ import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
-import com.iregados.deckarr.core.components.MediaGenresRow
 import com.iregados.deckarr.core.components.MediaOverviewSection
-import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.MovieCard
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
-import com.iregados.deckarr.core.util.extension.toHourAndMinute
 import com.iregados.deckarr.feature.movies.movie_detail.components.AddMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailActionsRow
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailHeader
+import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailSpecsSection
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieLibraryCard
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieRatingsSection
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieReleaseDatesSection
 import com.iregados.deckarr.feature.movies.movie_detail.components.RemoveMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
-import com.iregados.deckarr.feature.movies.movie_detail.utils.formatRadarrStatus
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieDetailScreen(
     tmdbId: Long,
@@ -128,50 +122,11 @@ fun MovieDetailScreen(
                                     ?.takeIf { it.isNotBlank() }
                             }
 
-                            val hasSpecPills = movie.year > 0L ||
-                                movie.runtime > 0L ||
-                                movie.status.isNotBlank()
-                            val hasGenres = movie.genres.any { it.isNotBlank() }
-                            val originalTitle = movie.originalTitle?.takeIf {
-                                it.isNotBlank() && !it.equals(movie.title, ignoreCase = true)
-                            }
-                            if (hasSpecPills || hasGenres || originalTitle != null) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (hasSpecPills) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            if (movie.year > 0L) {
-                                                MediaSpecPill(text = movie.year.toString())
-                                            }
-                                            if (movie.runtime > 0L) {
-                                                MediaSpecPill(text = movie.runtime.toHourAndMinute())
-                                            }
-                                            if (movie.status.isNotBlank()) {
-                                                MediaSpecPill(
-                                                    text = formatRadarrStatus(movie.status),
-                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    MediaGenresRow(genres = movie.genres)
-
-                                    if (originalTitle != null) {
-                                        Text(
-                                            text = "Original title: $originalTitle",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
+                            MovieDetailSpecsSection(movie = movie)
 
                             MovieDetailActionsRow(
                                 movie = movie,
+                                isRadarrConfigured = !uiState.radarrNeedsConfiguration,
                                 isAdding = uiState.isAdding,
                                 isRemoving = uiState.isRemoving,
                                 onSearchReleaseClick = {
@@ -255,21 +210,26 @@ fun MovieDetailScreen(
         }
     }
 
-    AddMovieDialog(
-        showDialog = showAddNewMovieDialog,
-        uiState = uiState,
-        onAddMovie = { qualityProfileId, rootFolderPath, shouldMonitor ->
-            showAddNewMovieDialog = false
-            movieDetailViewModel.onEvent(
-                MovieDetailEvent.AddMovie(
-                    qualityProfileId = qualityProfileId,
-                    rootFolderPath = rootFolderPath,
-                    shouldMonitor = shouldMonitor,
+    if (!uiState.radarrNeedsConfiguration &&
+        uiState.radarrQualityProfiles != null &&
+        uiState.radarrRootFolders != null
+    ) {
+        AddMovieDialog(
+            showDialog = showAddNewMovieDialog,
+            uiState = uiState,
+            onAddMovie = { qualityProfileId, rootFolderPath, shouldMonitor ->
+                showAddNewMovieDialog = false
+                movieDetailViewModel.onEvent(
+                    MovieDetailEvent.AddMovie(
+                        qualityProfileId = qualityProfileId,
+                        rootFolderPath = rootFolderPath,
+                        shouldMonitor = shouldMonitor,
+                    )
                 )
-            )
-        },
-        onDismiss = { showAddNewMovieDialog = false }
-    )
+            },
+            onDismiss = { showAddNewMovieDialog = false }
+        )
+    }
 
     RemoveMovieDialog(
         showDialog = showRemoveMovieDialog,

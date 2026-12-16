@@ -1,37 +1,37 @@
 package com.iregados.deckarr.feature.settings
 
+import com.iregados.deckarr.core.domain.dto.DownloadsSettings
+import com.iregados.deckarr.core.domain.dto.RadarrSettings
+import com.iregados.deckarr.core.domain.dto.SonarrSettings
 import com.iregados.deckarr.core.domain.util.TorrentClientOption
 import com.iregados.deckarr.core.util.dto.ThemeOption
 
 data class SettingsState(
     val currentTheme: String = ThemeOption.System,
-    val radarrSettingsState: RadarrSettingsState = RadarrSettingsState(),
-    val sonarrSettingsState: SonarrSettingsState = SonarrSettingsState(),
-    val downloadsSettingsState: DownloadsSettingsState = DownloadsSettingsState(),
-)
+    val radarr: ServiceConfigurationState<RadarrSettings> = ServiceConfigurationState(
+        savedConfig = RadarrSettings(connectionAddress = "", apiKey = ""),
+    ),
+    val sonarr: ServiceConfigurationState<SonarrSettings> = ServiceConfigurationState(
+        savedConfig = SonarrSettings(connectionAddress = "", apiKey = ""),
+    ),
+    val downloads: ServiceConfigurationState<DownloadsSettings> = ServiceConfigurationState(
+        savedConfig = DownloadsSettings(
+            selectedClient = TorrentClientOption.Transmission,
+            connectionAddress = "",
+            username = "",
+            password = "",
+        ),
+    ),
+) {
+    internal fun withRadarr(
+        transform: (ServiceConfigurationState<RadarrSettings>) -> ServiceConfigurationState<RadarrSettings>,
+    ): SettingsState = copy(radarr = transform(radarr))
 
-data class RadarrSettingsState(
-    val connectionAddress: String = "",
-    val apiKey: String = "",
-    val isEnabled: Boolean = false,
-    val isTesting: Boolean = false,
-    val isSaved: Boolean = false,
-)
+    internal fun withSonarr(
+        transform: (ServiceConfigurationState<SonarrSettings>) -> ServiceConfigurationState<SonarrSettings>,
+    ): SettingsState = copy(sonarr = transform(sonarr))
 
-data class SonarrSettingsState(
-    val connectionAddress: String = "",
-    val apiKey: String = "",
-    val isEnabled: Boolean = false,
-    val isTesting: Boolean = false,
-    val isSaved: Boolean = false,
-)
-
-data class DownloadsSettingsState(
-    val selectedClient: TorrentClientOption = TorrentClientOption.Transmission,
-    val connectionAddress: String = "",
-    val username: String = "",
-    val password: String = "",
-    val isEnabled: Boolean = false,
-    val isTesting: Boolean = false,
-    val isSaved: Boolean = false,
-)
+    internal fun withDownloads(
+        transform: (ServiceConfigurationState<DownloadsSettings>) -> ServiceConfigurationState<DownloadsSettings>,
+    ): SettingsState = copy(downloads = transform(downloads))
+}

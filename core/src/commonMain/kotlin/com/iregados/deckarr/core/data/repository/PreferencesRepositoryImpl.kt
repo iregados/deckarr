@@ -80,6 +80,39 @@ class PreferencesRepositoryImpl(
         )
     }
 
+    override suspend fun clearRadarrSettings() {
+        dataStoreDao.removeKeys(
+            stringKeys = listOf(
+                RADARR_CONNECTION_ADDRESS,
+                RADARR_API_KEY,
+                RADARR_ROOT_FOLDER_PATH,
+            ),
+            longKeys = listOf(RADARR_QUALITY_PROFILE_ID),
+        )
+    }
+
+    override suspend fun clearSonarrSettings() {
+        dataStoreDao.removeKeys(
+            stringKeys = listOf(
+                SONARR_CONNECTION_ADDRESS,
+                SONARR_API_KEY,
+                SONARR_ROOT_FOLDER_PATH,
+            ),
+            longKeys = listOf(SONARR_QUALITY_PROFILE_ID),
+        )
+    }
+
+    override suspend fun clearDownloadsSettings() {
+        dataStoreDao.removeKeys(
+            stringKeys = listOf(
+                DOWNLOADS_SELECTED_CLIENT,
+                DOWNLOADS_CONNECTION_ADDRESS,
+                DOWNLOADS_USERNAME,
+                DOWNLOADS_PASSWORD,
+            ),
+        )
+    }
+
     override suspend fun setRadarrRootFolderPath(
         rootFolderPath: String
     ) {

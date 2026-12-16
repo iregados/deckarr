@@ -1,9 +1,5 @@
 package com.iregados.deckarr.feature.movies.movie_detail.components
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
-import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -13,7 +9,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
+import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.MonitoredToggleButton
@@ -39,7 +37,6 @@ import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.feature.movies.movie_detail.utils.formatResolutionBadge
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieLibraryCard(
     movie: Movie,
@@ -52,9 +49,9 @@ fun MovieLibraryCard(
         visible = movie.id != null,
         modifier = modifier,
         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-            expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-            shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
     ) {
         val movieFile = movie.movieFile
         val hasFile = movieFile != null || movie.hasFile == true
@@ -188,7 +185,9 @@ fun MovieLibraryCard(
                         movie.isAvailable?.let { available ->
                             MediaSpecPill(
                                 text = if (available) "Available" else "Waiting",
-                                containerColor = (if (available) successColor else warningColor).copy(alpha = 0.16f),
+                                containerColor = (if (available) successColor else warningColor).copy(
+                                    alpha = 0.16f
+                                ),
                                 contentColor = if (available) successColor else warningColor,
                             )
                         }

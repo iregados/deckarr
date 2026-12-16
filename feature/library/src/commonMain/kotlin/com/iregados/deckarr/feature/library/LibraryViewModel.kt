@@ -71,7 +71,6 @@ class LibraryViewModel(
         val movieFilter = selectedFilter as? MovieLibraryFilter ?: MovieLibraryFilter.All
         return copy(
             isLoading = data.isLoading,
-            needsConfiguration = data.needsConfiguration,
             error = data.error,
             items = data.movies
                 ?.filterLibraryMovies(movieFilter, query)
@@ -84,7 +83,6 @@ class LibraryViewModel(
         val seriesFilter = selectedFilter as? SeriesLibraryFilter ?: SeriesLibraryFilter.All
         return copy(
             isLoading = data.isLoading,
-            needsConfiguration = data.needsConfiguration,
             error = data.error,
             items = data.series
                 ?.filterLibrarySeries(seriesFilter, query)

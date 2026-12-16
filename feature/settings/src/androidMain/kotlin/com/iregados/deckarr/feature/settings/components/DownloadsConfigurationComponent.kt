@@ -1,71 +1,63 @@
 package com.iregados.deckarr.feature.settings.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Visibility
 import com.composables.icons.materialsymbols.outlinedfilled.Visibility_off
-import com.iregados.deckarr.core.components.DeckarrButton
-import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.components.ExpressiveSegmentedButtonGroup
+import com.iregados.deckarr.core.components.ExpressiveSegmentedButtonItem
+import com.iregados.deckarr.core.domain.dto.DownloadsSettings
 import com.iregados.deckarr.core.domain.util.TorrentClientOption
-import com.iregados.deckarr.core.util.dto.RadioOption
-import com.iregados.deckarr.feature.settings.SettingsEvent
-import com.iregados.deckarr.feature.settings.SettingsViewModel
+import com.iregados.deckarr.core.util.dto.Notification
+import com.iregados.deckarr.feature.settings.ServiceConfigurationState
+import com.iregados.deckarr.feature.settings.util.normalized
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 
 @Composable
 fun DownloadsConfigurationComponent(
-    modifier: Modifier = Modifier,
+    state: ServiceConfigurationState<DownloadsSettings>,
+    notificationFlow: SharedFlow<Notification>,
+    onTest: (DownloadsSettings) -> Unit,
+    onSave: (DownloadsSettings) -> Unit,
+    onRemove: () -> Unit,
+    onResetStatus: () -> Unit,
     onDismiss: () -> Unit,
-    settingsViewModel: SettingsViewModel
+    modifier: Modifier = Modifier,
 ) {
-    val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(uiState.downloadsSettingsState.isSaved) {
-        if (uiState.downloadsSettingsState.isSaved) {
-            settingsViewModel.onEvent(SettingsEvent.ResetDownloadsStatus)
-            onDismiss()
-        }
-    }
-
-    val torrentClientOptionList = remember {
-        listOf(
-            RadioOption(label = "QBitTorrent", value = TorrentClientOption.QBitTorrent),
-            RadioOption(label = "Transmission", value = TorrentClientOption.Transmission)
+    val torrentClientItems = remember {
+        listOf<ExpressiveSegmentedButtonItem<TorrentClientOption>>(
+            ExpressiveSegmentedButtonItem(
+                value = TorrentClientOption.QBitTorrent,
+                label = "qBittorrent",
+            ),
+            ExpressiveSegmentedButtonItem(
+                value = TorrentClientOption.Transmission,
+                label = "Transmission",
+            ),
         )
     }
-
 
     val torrentClientSaver = remember {
         Saver<TorrentClientOption, String>(
@@ -80,182 +72,127 @@ fun DownloadsConfigurationComponent(
                     "QBitTorrent" -> TorrentClientOption.QBitTorrent
                     else -> TorrentClientOption.Transmission
                 }
-            }
+            },
         )
     }
 
     var selectedClient by rememberSaveable(
-        uiState.downloadsSettingsState.selectedClient,
-        stateSaver = torrentClientSaver
+        state.savedConfig.selectedClient,
+        stateSaver = torrentClientSaver,
     ) {
-        mutableStateOf(
-            uiState.downloadsSettingsState.selectedClient
-        )
+        mutableStateOf(state.savedConfig.selectedClient)
     }
-    var connectionAddress by rememberSaveable(uiState.downloadsSettingsState.connectionAddress) {
-        mutableStateOf(
-            uiState.downloadsSettingsState.connectionAddress
-        )
-    }
-    var username by rememberSaveable(uiState.downloadsSettingsState.username) {
-        mutableStateOf(
-            uiState.downloadsSettingsState.username
-        )
-    }
-    val passwordState = rememberTextFieldState(uiState.downloadsSettingsState.password)
+    val addressState = rememberTextFieldState(state.savedConfig.connectionAddress)
+    val usernameState = rememberTextFieldState(state.savedConfig.username)
+    val passwordState = rememberTextFieldState(state.savedConfig.password)
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    val currentOnResetStatus by rememberUpdatedState(onResetStatus)
+    val currentIsSaved by rememberUpdatedState(state.isSaved)
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-    ) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                text = "Torrent Configuration",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                torrentClientOptionList.forEach {
-                    val interactionSource = remember { MutableInteractionSource() }
-                    val onSelectClient = {
-                        if (selectedClient != it.value) {
-                            selectedClient = it.value
-                            settingsViewModel.onEvent(SettingsEvent.ResetDownloadsStatus)
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = null,
-                                onClick = onSelectClient
-                            ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            modifier = Modifier,
-                            selected = it.value == selectedClient,
-                            onClick = onSelectClient,
-                            interactionSource = interactionSource
-                        )
-                        Text(
-                            modifier = Modifier,
-                            text = it.label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                value = connectionAddress,
-                onValueChange = {
-                    connectionAddress = it
-                    settingsViewModel.onEvent(
-                        SettingsEvent.ResetDownloadsStatus
-                    )
-                },
-                label = { Text("Connection Address") },
-                singleLine = true
-            )
-
-            OutlinedTextField(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                value = username,
-                onValueChange = {
-                    username = it
-                    settingsViewModel.onEvent(
-                        SettingsEvent.ResetDownloadsStatus
-                    )
-                },
-                label = { Text("Username") },
-                singleLine = true
-            )
-
-            OutlinedSecureTextField(
-                state = passwordState,
-                modifier = Modifier
-                    .fillMaxWidth(),
-                label = { Text("Password") },
-                textObfuscationMode = if (passwordVisible) {
-                    TextObfuscationMode.Visible
-                } else {
-                    TextObfuscationMode.RevealLastTyped
-                },
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(
-                            imageVector = if (passwordVisible) {
-                                MaterialSymbols.OutlinedFilled.Visibility_off
-                            } else {
-                                MaterialSymbols.OutlinedFilled.Visibility
-                            },
-                            contentDescription = if (passwordVisible) {
-                                "Hide password"
-                            } else {
-                                "Show password"
-                            }
-                        )
-                    }
-                }
-            )
-
-            DeckarrButton(
-                modifier = Modifier
-                    .height(48.dp)
-                    .width(120.dp)
-                    .align(Alignment.End),
-                isLoading = uiState.downloadsSettingsState.isTesting,
-                onClick = {
-                    if (uiState.downloadsSettingsState.isEnabled) {
-                        settingsViewModel.onEvent(
-                            SettingsEvent.SaveDownloadsSettings(
-                                selectedClient = selectedClient,
-                                connectionAddress = connectionAddress,
-                                username = username,
-                                password = passwordState.text.toString()
-                            )
-                        )
-                    } else {
-                        settingsViewModel.onEvent(
-                            SettingsEvent.TestDownloadsConnection(
-                                selectedClient = selectedClient,
-                                connectionAddress = connectionAddress,
-                                username = username,
-                                password = passwordState.text.toString()
-                            )
-                        )
-                    }
-                }
-            ) {
-                Text(
-                    if (uiState.downloadsSettingsState.isEnabled) "Save" else "Test"
-                )
-            }
+    LaunchedEffect(state.savedConfig.connectionAddress) {
+        if (addressState.text.toString() != state.savedConfig.connectionAddress) {
+            addressState.setTextAndPlaceCursorAtEnd(state.savedConfig.connectionAddress)
         }
+    }
 
-        SmartSnackBar(
-            settingsViewModel.notificationFlow,
-            modifier = Modifier.align(Alignment.BottomCenter)
+    LaunchedEffect(state.savedConfig.username) {
+        if (usernameState.text.toString() != state.savedConfig.username) {
+            usernameState.setTextAndPlaceCursorAtEnd(state.savedConfig.username)
+        }
+    }
+
+    LaunchedEffect(state.savedConfig.password) {
+        if (passwordState.text.toString() != state.savedConfig.password) {
+            passwordState.setTextAndPlaceCursorAtEnd(state.savedConfig.password)
+        }
+    }
+
+    LaunchedEffect(addressState, usernameState, passwordState) {
+        snapshotFlow {
+            DownloadsSettings(
+                selectedClient = selectedClient,
+                connectionAddress = addressState.text.toString(),
+                username = usernameState.text.toString(),
+                password = passwordState.text.toString(),
+            ).normalized()
+        }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect {
+                if (!currentIsSaved) currentOnResetStatus()
+            }
+    }
+
+    val currentConfig = DownloadsSettings(
+        selectedClient = selectedClient,
+        connectionAddress = addressState.text.toString(),
+        username = usernameState.text.toString(),
+        password = passwordState.text.toString(),
+    ).normalized()
+    val isTested = state.isTestedFor(currentConfig)
+    val canRemove = state.savedConfig.connectionAddress.isNotBlank()
+
+    ServiceConfigurationSheet(
+        title = "Torrent Configuration",
+        serviceName = "Torrent Client",
+        isTesting = state.isTesting,
+        isTested = isTested,
+        isSaved = state.isSaved,
+        canRemove = canRemove,
+        actionEnabled = currentConfig.connectionAddress.isNotBlank(),
+        notificationFlow = notificationFlow,
+        onTest = { onTest(currentConfig) },
+        onSave = { onSave(currentConfig) },
+        onRemove = onRemove,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    ) {
+        ExpressiveSegmentedButtonGroup(
+            items = torrentClientItems,
+            selectedValue = selectedClient,
+            onSelect = { selectedClient = it },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
+            state = addressState,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Connection Address") },
+            lineLimits = TextFieldLineLimits.SingleLine,
+        )
+
+        OutlinedTextField(
+            state = usernameState,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Username") },
+            lineLimits = TextFieldLineLimits.SingleLine,
+        )
+
+        OutlinedSecureTextField(
+            state = passwordState,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Password") },
+            textObfuscationMode = if (passwordVisible) {
+                TextObfuscationMode.Visible
+            } else {
+                TextObfuscationMode.RevealLastTyped
+            },
+            trailingIcon = {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        imageVector = if (passwordVisible) {
+                            MaterialSymbols.OutlinedFilled.Visibility_off
+                        } else {
+                            MaterialSymbols.OutlinedFilled.Visibility
+                        },
+                        contentDescription = if (passwordVisible) {
+                            "Hide password"
+                        } else {
+                            "Show password"
+                        },
+                    )
+                }
+            },
         )
     }
 }

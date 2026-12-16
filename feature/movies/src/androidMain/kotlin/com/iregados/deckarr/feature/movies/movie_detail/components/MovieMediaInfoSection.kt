@@ -3,7 +3,6 @@ package com.iregados.deckarr.feature.movies.movie_detail.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import com.iregados.deckarr.feature.movies.movie_detail.utils.parseMediaLanguage
 
 private const val MAX_COLLAPSED_SUBTITLES = 6
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieMediaInfoSection(
     mediaInfo: MediaInfo,

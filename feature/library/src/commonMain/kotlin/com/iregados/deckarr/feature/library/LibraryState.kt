@@ -3,7 +3,6 @@ package com.iregados.deckarr.feature.library
 data class LibraryState(
     val mediaType: LibraryMediaType,
     val isLoading: Boolean = true,
-    val needsConfiguration: Boolean = false,
     val error: String? = null,
     val items: LibraryItems? = null,
     val hasItems: Boolean = false,

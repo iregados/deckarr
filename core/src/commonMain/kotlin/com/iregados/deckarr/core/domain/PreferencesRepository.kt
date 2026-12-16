@@ -24,6 +24,12 @@ interface PreferencesRepository {
         password: String
     )
 
+    suspend fun clearRadarrSettings()
+
+    suspend fun clearSonarrSettings()
+
+    suspend fun clearDownloadsSettings()
+
     suspend fun setRadarrRootFolderPath(rootFolderPath: String)
 
     suspend fun setRadarrQualityProfileId(qualityProfileId: Long)

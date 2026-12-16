@@ -35,6 +35,20 @@ class DataStoreDao(
         }
     }
 
+    suspend fun removeKeys(
+        stringKeys: Collection<String> = emptyList(),
+        longKeys: Collection<String> = emptyList(),
+    ) {
+        dataStore.edit { preferences ->
+            stringKeys.forEach { key ->
+                preferences.remove(stringPreferencesKey(key))
+            }
+            longKeys.forEach { key ->
+                preferences.remove(longPreferencesKey(key))
+            }
+        }
+    }
+
     fun getString(key: String): Flow<String?> {
         val prefKey = stringPreferencesKey(key)
 
