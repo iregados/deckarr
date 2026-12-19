@@ -133,6 +133,9 @@ uses `alias(libs.plugins.deckarr.api.library)` and adds `implementation(projects
   mutable state container to an external function or `utils/` helper to mutate; extract stateless
   data helpers or pure state-mapping functions instead and keep `_uiState` / `_notificationFlow`
   writes inside the ViewModel.
+- Concurrency without `Mutex` (Rule 7): never use `Mutex` or JVM locks when coroutine primitives
+  (`MutableStateFlow` CAS, single-flight `Deferred`, `Flow.collectLatest`, `Channel`, `Semaphore`)
+  solve the problem; see `skills/coroutines-without-mutex/SKILL.md`.
 - No `!!` on values that can be absent, no magic values, no speculative abstraction, no dead code.
 - Touch only the files the slice needs; leave surrounding code alone even if it looks improvable.
 

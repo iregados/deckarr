@@ -20,6 +20,14 @@ first (all skills assume `AGENTS.md` has already been read), then read every ski
       plus counter-examples not to copy.
     - `skills/feature-slice-recipe.md` — Copy-ready Kotlin skeletons for State, Event, ViewModel,
       Screen, NavKey, NavEntry, Koin module, and API method.
+- **`skills/coroutines-without-mutex/SKILL.md` (`coroutines-without-mutex`) — mandatory when
+  writing concurrent coroutine code, shared state, resource lifecycles, or deduplicated async work:**
+  Guides replacing `Mutex` / locks with idiomatic coroutine primitives (`MutableStateFlow` CAS,
+  single-flight `Deferred`, `Flow.collectLatest`, `Channel`, `Semaphore`).
+- **`skills/deckarr-api/SKILL.md` (`deckarr-api`) — mandatory when creating or modifying `:api:*`
+  modules, `*Api` classes, API auth/lifecycle, or `:core` API wiring:** Documents `BaseApi`,
+  `parentScope`/`AppScope` lifecycle, `execute`/`executeResult`, auth/retry patterns, and
+  `ApiClientProvider` integration.
 
 ## Project overview
 
@@ -115,6 +123,16 @@ idioms. When unsure how something is done, ask or study the closest existing exa
   itself (`emitError`, `emitSuccess`) and same-file Compose state-holder constructors (like
   `NavigationState` created by `rememberNavigationState`).
 
+## Rule 7 — Never use Mutex when coroutines solve the problem
+
+- Do not use `kotlinx.coroutines.sync.Mutex` (or JVM locks such as `synchronized` or
+  `ReentrantLock`) when Kotlin Coroutine primitives solve the requirement (`MutableStateFlow`
+  atomic `update`/`updateAndGet`/`getAndUpdate`, single-flight `Deferred`, `Flow.collectLatest`,
+  single-writer `Channel`, or `Semaphore` for bounded concurrency).
+- Read `skills/coroutines-without-mutex/SKILL.md` before introducing any synchronization.
+- `Mutex` is permitted only as an explicitly justified last resort when none of the coroutine
+  patterns can express the invariant.
+
 ### Code patterns
 
 - **One primary declaration per file**, file name matches the declaration (`DownloadsScreen.kt`
@@ -131,10 +149,11 @@ idioms. When unsure how something is done, ask or study the closest existing exa
   shared bottom-nav model in `feature.navigation.shell`.
 - **Repositories** return `ApiResult<T>` (`Success` / `Error`); call sites map errors to `null` —
   follow this convention.
-- **API layer** (`com.iregados.deckarr.api`) — one `XApi` class per service (implementing
-  `AutoCloseable`) plus its `XApiConfig`; shared torrent behavior behind `common/interfaces/`;
-  internal request builders as `internalXxx.kt` functions under `methods/`; DTOs are
-  `@Serializable data class`es; custom parsing via serializers in `serializers/`.
+- **API layer** (`com.iregados.deckarr.api`) — one `XApi` class per service extending
+  `BaseApi` (with `parentScope: CoroutineScope? = null` wired to `AppScope` from `:core`) plus
+  its `XApiConfig`; shared torrent behavior behind `common/interfaces/`; internal request builders
+  as `internalXxx.kt` functions under `methods/`; DTOs are `@Serializable data class`es; custom
+  parsing via serializers in `serializers/`.
 - **DI** — Koin modules per feature (`moviesModule.kt`, `downloadsModule.kt`, `navigationModule.kt`,
   ...) plus `apiModule.kt` and `repositoryModule.kt` in `core.di`. Register ViewModels,
   repositories and API clients in modules; never construct dependencies manually inside composables.
@@ -211,4 +230,6 @@ Before finishing a task, verify:
   collection.
 - [ ] No ViewModel passes `_uiState`, `_notificationFlow`, or other mutable state containers to
   external helpers to mutate.
+- [ ] No unnecessary `Mutex` or JVM locks — concurrent state and async coordination use idiomatic
+  coroutine primitives (Rule 7).
 - [ ] Changes compile and pass relevant checks/tests with no unintended side effects.

@@ -1,12 +1,8 @@
 package com.iregados.deckarr.api.tmdb
 
-import co.touchlab.kermit.Logger
-import co.touchlab.kermit.NoTagFormatter
-import co.touchlab.kermit.loggerConfigInit
-import co.touchlab.kermit.platformLogWriter
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.BaseApi
 import com.iregados.deckarr.api.common.util.HttpClientFactory
-import com.iregados.deckarr.api.common.util.toApiError
 import com.iregados.deckarr.api.tmdb.dto.TmdbApiConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -16,29 +12,16 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLProtocol
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 
 class TmdbApi(
-    private val config: TmdbApiConfig
-) : AutoCloseable {
-    private val log = Logger(
-        config = loggerConfigInit(
-            platformLogWriter(NoTagFormatter)
-        ),
-        tag = "com.iregados.deckarr.api.tmdb.TmdbApi"
-    )
-    private val clientDelegate = lazy { createClient(config.accessToken) }
-    private val client: HttpClient by clientDelegate
-
-    override fun close() {
-        if (clientDelegate.isInitialized()) {
-            clientDelegate.value.close()
-        }
-    }
-
-    private fun createClient(accessToken: String): HttpClient {
+    val config: TmdbApiConfig,
+    parentScope: CoroutineScope? = null,
+) : BaseApi(
+    logTag = "com.iregados.deckarr.api.tmdb.TmdbApi",
+    parentScope = parentScope,
+) {
+    override fun createClient(): HttpClient {
         return HttpClientFactory.create {
             defaultRequest {
                 url {
@@ -46,8 +29,8 @@ class TmdbApi(
                     host = HOST
                 }
                 header(HttpHeaders.Accept, "application/json")
-                if (accessToken.isNotBlank()) {
-                    header(HttpHeaders.Authorization, "Bearer $accessToken")
+                if (config.accessToken.isNotBlank()) {
+                    header(HttpHeaders.Authorization, "Bearer ${config.accessToken}")
                 }
             }
         }
@@ -56,16 +39,8 @@ class TmdbApi(
     internal suspend inline fun <reified T> apiGet(
         path: String,
         crossinline block: HttpRequestBuilder.() -> Unit = {}
-    ): ApiResult<T> = withContext(Dispatchers.IO) {
-        try {
-            val response = client.get("$BASE_PATH$path", block)
-            ApiResult.Success(response.body())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("apiGet error: ${e.message ?: "Unknown error"}")
-            ApiResult.Error(e.toApiError())
-        }
+    ): ApiResult<T> = execute("apiGet", path) { httpClient ->
+        httpClient.get("$BASE_PATH$path", block).body()
     }
 
     companion object {

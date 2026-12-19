@@ -12,7 +12,7 @@ Open the closest match before writing; these files define the patterns the skill
 | Repository with cached `StateFlow` and `ApiResult` | `core/src/commonMain/.../data/repository/RadarrRepositoryImpl.kt`, interface in `core/src/commonMain/.../domain/RadarrRepository.kt` |
 | Repository bindings | `core/src/commonMain/.../di/repositoryModule.kt`, `core/src/commonMain/.../di/apiModule.kt` |
 | One API method | `api/radarr/src/commonMain/.../methods/getMovies.kt`, `addMovie.kt` |
-| Service API class and config | `api/radarr/src/commonMain/.../RadarrApi.kt`, `dto/RadarrApiConfig.kt` |
+| Service API class and config | `api/common/src/commonMain/.../BaseApi.kt`, `api/radarr/src/commonMain/.../RadarrApi.kt`, `dto/RadarrApiConfig.kt`, `api/qbittorrent/src/commonMain/.../QBitTorrentApi.kt` |
 | Shared UI building blocks | `core/src/androidMain/.../components/CustomAsyncImage.kt`, `DeckarrButton.kt`, `DeckarrButtonStyle.kt`, `SmartSnackBar.kt`, `EmptyListPlaceholder.kt`, `MediaListSkeleton.kt`, `MovieCard.kt`, `SeriesCard.kt`, `ReleaseSearchContent.kt`, `MediaGridListScreen.kt` |
 | ID/filter-based list nav key | `feature/movies/src/commonMain/.../movies_list/navigation/keys/MoviesListKey.kt`, `MoviesListSource.kt`, `MoviesListViewModel.kt` |
 | Notifications | `core/src/commonMain/.../util/dto/Notification.kt`, `core/src/commonMain/.../util/extension/notificationFlow.kt` |

@@ -25,7 +25,9 @@ val repositoryModule = module {
     singleOf(::PreferencesRepositoryImpl) bind PreferencesRepository::class
 
     //REMOTE
-    singleOf(::TorrentClientFactoryImpl) bind TorrentClientFactory::class
+    single<TorrentClientFactory> {
+        TorrentClientFactoryImpl(get(KoinQualifiers.AppScope))
+    }
     single<RadarrRepository> {
         RadarrRepositoryImpl(
             get(KoinQualifiers.RadarrApiProvider),

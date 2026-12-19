@@ -5,7 +5,6 @@ import co.touchlab.kermit.NoTagFormatter
 import co.touchlab.kermit.loggerConfigInit
 import co.touchlab.kermit.platformLogWriter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,11 +13,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.updateAndGet
 import kotlin.coroutines.cancellation.CancellationException
 
 class ApiClientProvider<S, T : AutoCloseable>(
@@ -26,11 +24,15 @@ class ApiClientProvider<S, T : AutoCloseable>(
     scope: CoroutineScope,
     private val factory: (S) -> T,
 ) {
+    private data class HandleState(
+        val activeCalls: Int = 0,
+        val retired: Boolean = false,
+    )
+
     private class ClientHandle<T : AutoCloseable>(
         val client: T,
     ) {
-        var activeCalls: Int = 0
-        var retired: Boolean = false
+        val state = MutableStateFlow(HandleState())
     }
 
     private val log = Logger(
@@ -39,7 +41,6 @@ class ApiClientProvider<S, T : AutoCloseable>(
         ),
         tag = "com.iregados.deckarr.core.data.ApiClientProvider"
     )
-    private val mutex = Mutex()
     private val _handleFlow = MutableStateFlow<ClientHandle<T>?>(null)
     private val _clientFlow = MutableStateFlow<T?>(null)
     val clientFlow: StateFlow<T?> = _clientFlow.asStateFlow()
@@ -69,60 +70,41 @@ class ApiClientProvider<S, T : AutoCloseable>(
         return try {
             block(handle.client)
         } finally {
-            withContext(NonCancellable) {
-                releaseHandle(handle)
-            }
+            releaseHandle(handle)
         }
     }
 
     fun createTransient(settings: S): T = factory(settings)
 
-    private suspend fun swapClient(newClient: T) {
+    private fun swapClient(newClient: T) {
         val newHandle = ClientHandle(newClient)
-        var installed = false
-        val toClose = try {
-            mutex.withLock {
-                val previous = _handleFlow.value
-                _handleFlow.value = newHandle
-                _clientFlow.value = newClient
-                installed = true
-                if (previous != null) {
-                    previous.retired = true
-                    if (previous.activeCalls == 0) previous.client else null
-                } else {
-                    null
-                }
+        val previous = _handleFlow.getAndUpdate { newHandle }
+        _clientFlow.value = newClient
+        if (previous != null) {
+            val previousState = previous.state.updateAndGet { it.copy(retired = true) }
+            if (previousState.activeCalls == 0) {
+                closeQuietly(previous.client)
             }
-        } catch (e: CancellationException) {
-            if (!installed) {
-                closeQuietly(newClient)
-            }
-            throw e
         }
-        closeQuietly(toClose)
     }
 
     private suspend fun acquireHandle(): ClientHandle<T> {
         while (true) {
             val candidate = _handleFlow.filterNotNull().first()
-            val acquired = mutex.withLock {
-                if (!candidate.retired) {
-                    candidate.activeCalls++
-                    true
-                } else {
-                    false
-                }
+            val updated = candidate.state.updateAndGet { current ->
+                if (current.retired) current else current.copy(activeCalls = current.activeCalls + 1)
             }
-            if (acquired) return candidate
+            if (!updated.retired) return candidate
         }
     }
 
-    private suspend fun releaseHandle(handle: ClientHandle<T>) {
-        val toClose = mutex.withLock {
-            handle.activeCalls--
-            if (handle.retired && (handle.activeCalls == 0)) handle.client else null
+    private fun releaseHandle(handle: ClientHandle<T>) {
+        val updated = handle.state.updateAndGet { current ->
+            current.copy(activeCalls = current.activeCalls - 1)
         }
-        closeQuietly(toClose)
+        if (updated.retired && updated.activeCalls == 0) {
+            closeQuietly(handle.client)
+        }
     }
 
     private fun closeQuietly(client: T?) {

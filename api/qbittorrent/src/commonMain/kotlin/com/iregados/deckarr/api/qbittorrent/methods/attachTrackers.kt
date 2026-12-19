@@ -21,7 +21,7 @@ internal suspend fun QBitTorrentApi.attachTrackers(
                 when (val response = internalGetTorrentTrackers(torrent.id)) {
                     is ApiResult.Success -> torrent.copy(trackers = response.data)
                     is ApiResult.Error -> {
-                        log.w("Failed to load trackers for ${torrent.id}: ${response.message}")
+                        logWarning("Failed to load trackers for ${torrent.id}: ${response.message}")
                         torrent
                     }
                 }

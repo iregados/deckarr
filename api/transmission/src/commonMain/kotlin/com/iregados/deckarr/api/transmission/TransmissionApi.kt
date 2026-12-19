@@ -1,11 +1,8 @@
 package com.iregados.deckarr.api.transmission
 
-import co.touchlab.kermit.Logger
-import co.touchlab.kermit.NoTagFormatter
-import co.touchlab.kermit.loggerConfigInit
-import co.touchlab.kermit.platformLogWriter
 import com.iregados.deckarr.api.common.ApiError
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.BaseApi
 import com.iregados.deckarr.api.common.interfaces.TorrentClientApi
 import com.iregados.deckarr.api.common.util.HttpClientFactory
 import com.iregados.deckarr.api.common.util.toApiError
@@ -24,14 +21,12 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.URLProtocol
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.concurrent.Volatile
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -40,14 +35,12 @@ class TransmissionApi(
     host: String,
     username: String,
     password: String,
-    private val basePath: String
-) : TorrentClientApi {
-    internal val log = Logger(
-        config = loggerConfigInit(
-            platformLogWriter(NoTagFormatter)
-        ),
-        tag = "com.iregados.deckarr.api.transmission.TransmissionApi"
-    )
+    private val basePath: String,
+    parentScope: CoroutineScope? = null,
+) : BaseApi(
+    logTag = "com.iregados.deckarr.api.transmission.TransmissionApi",
+    parentScope = parentScope,
+), TorrentClientApi {
     private val json = Json {
         isLenient = true
         ignoreUnknownKeys = true
@@ -55,8 +48,6 @@ class TransmissionApi(
         encodeDefaults = true
     }
 
-    private val clientDelegate = lazy { createClient(protocol, host, username, password) }
-    private val client: HttpClient by clientDelegate
     @Volatile
     private var sessionId: String? = null
     override val config = TransmissionApiConfig(
@@ -66,35 +57,23 @@ class TransmissionApi(
         password
     )
 
-    override fun close() {
-        if (clientDelegate.isInitialized()) {
-            clientDelegate.value.close()
-        }
-    }
-
-
     @OptIn(ExperimentalEncodingApi::class)
-    private fun createClient(
-        protocol: URLProtocol,
-        host: String,
-        username: String,
-        password: String,
-    ): HttpClient {
+    override fun createClient(): HttpClient {
         return HttpClientFactory.create(
             json = json,
             expectSuccess = false
         ) {
             defaultRequest {
                 url {
-                    this.protocol = protocol
-                    this.host = host
+                    this.protocol = config.protocol
+                    this.host = config.host
                 }
                 header("Accept", "application/json")
                 header("Content-Type", "application/json")
-                if (username.isNotEmpty() && password.isNotEmpty()) {
+                if (config.username.isNotEmpty() && config.password.isNotEmpty()) {
                     header(
                         "Authorization",
-                        "Basic " + Base64.encode("$username:$password".encodeToByteArray())
+                        "Basic " + Base64.encode("${config.username}:${config.password}".encodeToByteArray())
                     )
                 }
             }
@@ -121,35 +100,28 @@ class TransmissionApi(
 
     internal suspend inline fun <reified Req, reified Res> rpcCall(
         body: Req
-    ): ApiResult<Res> = withContext(Dispatchers.IO) {
-        try {
-            val response = client.post("$basePath/rpc") {
-                sessionId?.let { header("x-transmission-session-id", it) }
-                setBody(body)
-            }
-            if (response.status.value == 409) {
-                val newSessionId = response.headers["x-transmission-session-id"]
-                if (newSessionId != null) {
-                    sessionId = newSessionId
-                    val retryResponse = client.post("$basePath/rpc") {
-                        header("x-transmission-session-id", newSessionId)
-                        setBody(body)
-                    }
-                    if (!retryResponse.status.isSuccess()) {
-                        return@withContext ApiResult.Error(retryResponse.status.toApiError())
-                    }
-                    return@withContext decodeRpcResponse<Res>(retryResponse.bodyAsText())
-                }
-            }
-            if (!response.status.isSuccess()) {
-                return@withContext ApiResult.Error(response.status.toApiError())
-            }
-            decodeRpcResponse<Res>(response.bodyAsText())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("rpcCall error: ${e.message ?: "Unknown error"}")
-            ApiResult.Error(e.toApiError())
+    ): ApiResult<Res> = executeResult("rpcCall", "$basePath/rpc") { httpClient ->
+        val response = httpClient.post("$basePath/rpc") {
+            sessionId?.let { header("x-transmission-session-id", it) }
+            setBody(body)
         }
+        if (response.status.value == 409) {
+            val newSessionId = response.headers["x-transmission-session-id"]
+            if (newSessionId != null) {
+                sessionId = newSessionId
+                val retryResponse = httpClient.post("$basePath/rpc") {
+                    header("x-transmission-session-id", newSessionId)
+                    setBody(body)
+                }
+                if (!retryResponse.status.isSuccess()) {
+                    return@executeResult ApiResult.Error(retryResponse.status.toApiError())
+                }
+                return@executeResult decodeRpcResponse<Res>(retryResponse.bodyAsText())
+            }
+        }
+        if (!response.status.isSuccess()) {
+            return@executeResult ApiResult.Error(response.status.toApiError())
+        }
+        decodeRpcResponse<Res>(response.bodyAsText())
     }
 }

@@ -1,12 +1,8 @@
 package com.iregados.deckarr.api.radarr
 
-import co.touchlab.kermit.Logger
-import co.touchlab.kermit.NoTagFormatter
-import co.touchlab.kermit.loggerConfigInit
-import co.touchlab.kermit.platformLogWriter
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.BaseApi
 import com.iregados.deckarr.api.common.util.HttpClientFactory
-import com.iregados.deckarr.api.common.util.toApiError
 import com.iregados.deckarr.api.radarr.dto.RadarrApiConfig
 import com.iregados.deckarr.api.radarr.dto.RadarrImage
 import io.ktor.client.HttpClient
@@ -19,43 +15,27 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
-import kotlin.coroutines.cancellation.CancellationException
 
 class RadarrApi(
     protocol: URLProtocol,
     host: String,
     apiKey: String,
     private val basePath: String,
-) : AutoCloseable {
-    private val log = Logger(
-        config = loggerConfigInit(
-            platformLogWriter(NoTagFormatter)
-        ),
-        tag = "com.iregados.deckarr.api.radarr.RadarrApi"
-    )
+    parentScope: CoroutineScope? = null,
+) : BaseApi(
+    logTag = "com.iregados.deckarr.api.radarr.RadarrApi",
+    parentScope = parentScope,
+) {
     val config = RadarrApiConfig(protocol, host, apiKey)
-    private val clientDelegate = lazy { createClient(protocol, host, apiKey) }
-    private val client: HttpClient by clientDelegate
 
-    override fun close() {
-        if (clientDelegate.isInitialized()) {
-            clientDelegate.value.close()
-        }
-    }
-
-    private fun createClient(
-        protocol: URLProtocol,
-        host: String,
-        apiKey: String,
-    ): HttpClient {
+    override fun createClient(): HttpClient {
         return HttpClientFactory.create(
             json = Json {
                 isLenient = true
@@ -64,36 +44,36 @@ class RadarrApi(
                 serializersModule = SerializersModule {
                     contextual(
                         RadarrImage::class,
-                        ImageUrlSerializer("${protocol.name}://${host.substringBefore("/")}$basePath")
+                        ImageUrlSerializer("${config.protocol.name}://${config.host.substringBefore("/")}$basePath")
                     )
                 }
             }
         ) {
             defaultRequest {
                 url {
-                    this.protocol = protocol
-                    this.host = host
+                    this.protocol = config.protocol
+                    this.host = config.host
                 }
                 header("Accept", "application/json")
-                header("X-Api-Key", apiKey)
+                header("X-Api-Key", config.apiKey)
             }
         }
     }
 
     internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
-        execute("apiGet", path) { client.get("$basePath$path").body() }
+        execute("apiGet", path) { httpClient -> httpClient.get("$basePath$path").body() }
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
-        execute("apiDelete", path) {
-            client.delete("$basePath$path")
+        execute("apiDelete", path) { httpClient ->
+            httpClient.delete("$basePath$path")
             true
         }
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req
-    ): ApiResult<Res> = execute("apiPost", path) {
-        client.post("$basePath$path") {
+    ): ApiResult<Res> = execute("apiPost", path) { httpClient ->
+        httpClient.post("$basePath$path") {
             header("Content-Type", "application/json")
             setBody(body)
         }.body()
@@ -102,26 +82,11 @@ class RadarrApi(
     internal suspend inline fun <reified Req, reified Res> apiPut(
         path: String,
         body: Req
-    ): ApiResult<Res> = execute("apiPut", path) {
-        client.put("$basePath$path") {
+    ): ApiResult<Res> = execute("apiPut", path) { httpClient ->
+        httpClient.put("$basePath$path") {
             header("Content-Type", "application/json")
             setBody(body)
         }.body()
-    }
-
-    private suspend inline fun <T> execute(
-        label: String,
-        path: String,
-        crossinline block: suspend () -> T,
-    ): ApiResult<T> = withContext(Dispatchers.IO) {
-        try {
-            ApiResult.Success(block())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("$label $path error: ${e.message ?: "Unknown error"}")
-            ApiResult.Error(e.toApiError())
-        }
     }
 
     private class ImageUrlSerializer(

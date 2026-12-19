@@ -18,9 +18,10 @@ fun apiModule(tmdbAccessToken: String) = module {
 
     single(KoinQualifiers.RadarrApiProvider) {
         val preferencesRepository: PreferencesRepository = get()
+        val appScope: CoroutineScope = get(KoinQualifiers.AppScope)
         ApiClientProvider(
             settingsFlow = preferencesRepository.getRadarrSettings(),
-            scope = get(KoinQualifiers.AppScope),
+            scope = appScope,
         ) { settings ->
             val address = ConnectionAddress.parse(settings.connectionAddress)
             RadarrApi(
@@ -28,15 +29,17 @@ fun apiModule(tmdbAccessToken: String) = module {
                 host = address.host,
                 apiKey = settings.apiKey,
                 basePath = address.path,
+                parentScope = appScope,
             )
         }
     }
 
     single(KoinQualifiers.SonarrApiProvider) {
         val preferencesRepository: PreferencesRepository = get()
+        val appScope: CoroutineScope = get(KoinQualifiers.AppScope)
         ApiClientProvider(
             settingsFlow = preferencesRepository.getSonarrSettings(),
-            scope = get(KoinQualifiers.AppScope),
+            scope = appScope,
         ) { settings ->
             val address = ConnectionAddress.parse(settings.connectionAddress)
             SonarrApi(
@@ -44,6 +47,7 @@ fun apiModule(tmdbAccessToken: String) = module {
                 host = address.host,
                 apiKey = settings.apiKey,
                 basePath = address.path,
+                parentScope = appScope,
             )
         }
     }
@@ -52,7 +56,8 @@ fun apiModule(tmdbAccessToken: String) = module {
         TmdbApi(
             config = TmdbApiConfig(
                 accessToken = tmdbAccessToken
-            )
+            ),
+            parentScope = get(KoinQualifiers.AppScope),
         )
     }
 

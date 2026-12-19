@@ -1,12 +1,8 @@
 package com.iregados.deckarr.api.sonarr
 
-import co.touchlab.kermit.Logger
-import co.touchlab.kermit.NoTagFormatter
-import co.touchlab.kermit.loggerConfigInit
-import co.touchlab.kermit.platformLogWriter
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.api.common.BaseApi
 import com.iregados.deckarr.api.common.util.HttpClientFactory
-import com.iregados.deckarr.api.common.util.toApiError
 import com.iregados.deckarr.api.sonarr.dto.SonarrApiConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -18,37 +14,21 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 
 class SonarrApi(
     protocol: URLProtocol,
     host: String,
     apiKey: String,
     private val basePath: String,
-) : AutoCloseable {
-    private val log = Logger(
-        config = loggerConfigInit(
-            platformLogWriter(NoTagFormatter)
-        ),
-        tag = "com.iregados.deckarr.api.sonarr.SonarrApi"
-    )
+    parentScope: CoroutineScope? = null,
+) : BaseApi(
+    logTag = "com.iregados.deckarr.api.sonarr.SonarrApi",
+    parentScope = parentScope,
+) {
     val config = SonarrApiConfig(protocol, host, apiKey)
-    private val clientDelegate = lazy { createClient(protocol, host, apiKey) }
-    private val client: HttpClient by clientDelegate
 
-    override fun close() {
-        if (clientDelegate.isInitialized()) {
-            clientDelegate.value.close()
-        }
-    }
-
-    private fun createClient(
-        protocol: URLProtocol,
-        host: String,
-        apiKey: String,
-    ): HttpClient {
+    override fun createClient(): HttpClient {
         return HttpClientFactory.create(
             requestTimeoutMillis = 60_000,
             connectTimeoutMillis = 30_000,
@@ -56,29 +36,29 @@ class SonarrApi(
         ) {
             defaultRequest {
                 url {
-                    this.protocol = protocol
-                    this.host = host
+                    this.protocol = config.protocol
+                    this.host = config.host
                 }
                 header("Accept", "application/json")
-                header("X-Api-Key", apiKey)
+                header("X-Api-Key", config.apiKey)
             }
         }
     }
 
     internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
-        execute("apiGet") { client.get("$basePath$path").body() }
+        execute("apiGet", path) { httpClient -> httpClient.get("$basePath$path").body() }
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
-        execute("apiDelete") {
-            client.delete("$basePath$path")
+        execute("apiDelete", path) { httpClient ->
+            httpClient.delete("$basePath$path")
             true
         }
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req
-    ): ApiResult<Res> = execute("apiPost") {
-        client.post("$basePath$path") {
+    ): ApiResult<Res> = execute("apiPost", path) { httpClient ->
+        httpClient.post("$basePath$path") {
             header("Content-Type", "application/json")
             setBody(body)
         }.body()
@@ -87,24 +67,10 @@ class SonarrApi(
     internal suspend inline fun <reified Req, reified Res> apiPut(
         path: String,
         body: Req
-    ): ApiResult<Res> = execute("apiPut") {
-        client.put("$basePath$path") {
+    ): ApiResult<Res> = execute("apiPut", path) { httpClient ->
+        httpClient.put("$basePath$path") {
             header("Content-Type", "application/json")
             setBody(body)
         }.body()
-    }
-
-    private suspend inline fun <T> execute(
-        label: String,
-        crossinline block: suspend () -> T,
-    ): ApiResult<T> = withContext(Dispatchers.IO) {
-        try {
-            ApiResult.Success(block())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("$label error: ${e.message ?: "Unknown error"}")
-            ApiResult.Error(e.toApiError())
-        }
     }
 }
