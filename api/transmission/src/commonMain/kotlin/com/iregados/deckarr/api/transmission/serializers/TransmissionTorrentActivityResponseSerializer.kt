@@ -1,12 +1,13 @@
 package com.iregados.deckarr.api.transmission.serializers
 
+import com.iregados.deckarr.api.common.dto.TorrentStatus
 import com.iregados.deckarr.api.common.dto.TorrentTracker
 import com.iregados.deckarr.api.common.dto.TrackerStatus
 import com.iregados.deckarr.api.transmission.dto.TransmissionActivityResponse
 import com.iregados.deckarr.api.transmission.dto.TransmissionTorrent
 import com.iregados.deckarr.api.transmission.dto.toTorrent
-import com.iregados.deckarr.api.transmission.dto.toTorrentStatus
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -19,13 +20,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.float
-import kotlinx.serialization.json.int
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 
 internal object TransmissionTorrentActivityResponseSerializer :
@@ -52,12 +51,13 @@ internal object TransmissionTorrentActivityResponseSerializer :
                 val values = torrentEntry.jsonArray
                 val torrentMap = fieldNames.zip(values) { name, value -> name to value }.toMap()
                 TransmissionTorrent(
-                    id = torrentMap["id"]?.jsonPrimitive!!.content,
-                    name = torrentMap["name"]?.jsonPrimitive!!.contentOrNull,
-                    addedDate = torrentMap["addedDate"]?.jsonPrimitive!!.longOrNull,
-                    status = torrentMap["status"]?.jsonPrimitive!!.int.toTorrentStatus(),
-                    totalSize = torrentMap["totalSize"]?.jsonPrimitive!!.long,
-                    percentDone = torrentMap["percentDone"]?.jsonPrimitive!!.float,
+                    id = torrentMap["id"]?.jsonPrimitive?.contentOrNull
+                        ?: throw SerializationException("Missing torrent id"),
+                    name = torrentMap["name"]?.jsonPrimitive?.contentOrNull,
+                    addedDate = torrentMap["addedDate"]?.jsonPrimitive?.longOrNull,
+                    status = (torrentMap["status"]?.jsonPrimitive?.intOrNull ?: -1).toTorrentStatus(),
+                    totalSize = torrentMap["totalSize"]?.jsonPrimitive?.longOrNull ?: 0L,
+                    percentDone = torrentMap["percentDone"]?.jsonPrimitive?.floatOrNull ?: 0f,
                     isFinished = torrentMap["isFinished"]?.jsonPrimitive?.booleanOrNull,
                     isStalled = torrentMap["isStalled"]?.jsonPrimitive?.booleanOrNull,
                     rateDownload = torrentMap["rateDownload"]?.jsonPrimitive?.intOrNull,
@@ -151,4 +151,15 @@ internal object TransmissionTorrentActivityResponseSerializer :
 
     private fun JsonElement?.asJsonObjects(): List<JsonObject> =
         (this as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
+
+    private fun Int.toTorrentStatus(): TorrentStatus = when (this) {
+        0 -> TorrentStatus.STOPPED
+        1 -> TorrentStatus.QUEUED_TO_VERIFY_LOCAL_DATA
+        2 -> TorrentStatus.VERIFYING_LOCAL_DATA
+        3 -> TorrentStatus.QUEUED_TO_DOWNLOAD
+        4 -> TorrentStatus.DOWNLOADING
+        5 -> TorrentStatus.QUEUED_TO_SEED
+        6 -> TorrentStatus.SEEDING
+        else -> TorrentStatus.UNKNOWN
+    }
 }

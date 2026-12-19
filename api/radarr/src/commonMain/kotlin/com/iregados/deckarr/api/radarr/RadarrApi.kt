@@ -9,7 +9,6 @@ import com.iregados.deckarr.api.common.util.HttpClientFactory
 import com.iregados.deckarr.api.common.util.toApiError
 import com.iregados.deckarr.api.radarr.dto.RadarrApiConfig
 import com.iregados.deckarr.api.radarr.dto.RadarrImage
-import com.iregados.deckarr.api.radarr.serializers.ImageUrlSerializer
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.defaultRequest
@@ -22,6 +21,10 @@ import io.ktor.client.request.setBody
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlin.coroutines.cancellation.CancellationException
@@ -78,64 +81,61 @@ class RadarrApi(
     }
 
     internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
-        withContext(Dispatchers.IO) {
-            try {
-                val response = client.get("$basePath$path")
-                ApiResult.Success(response.body())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-                ApiResult.Error(e.toApiError())
-            }
-        }
+        execute("apiGet", path) { client.get("$basePath$path").body() }
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
-        withContext(Dispatchers.IO) {
-            try {
-                client.delete("$basePath$path")
-                ApiResult.Success(true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-                ApiResult.Error(e.toApiError())
-            }
+        execute("apiDelete", path) {
+            client.delete("$basePath$path")
+            true
         }
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req
-    ): ApiResult<Res> = withContext(Dispatchers.IO) {
-        try {
-            val response = client.post("$basePath$path") {
-                header("Content-Type", "application/json")
-                setBody(body)
-            }
-            ApiResult.Success(response.body())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-            ApiResult.Error(e.toApiError())
-        }
+    ): ApiResult<Res> = execute("apiPost", path) {
+        client.post("$basePath$path") {
+            header("Content-Type", "application/json")
+            setBody(body)
+        }.body()
     }
 
     internal suspend inline fun <reified Req, reified Res> apiPut(
         path: String,
         body: Req
-    ): ApiResult<Res> = withContext(Dispatchers.IO) {
+    ): ApiResult<Res> = execute("apiPut", path) {
+        client.put("$basePath$path") {
+            header("Content-Type", "application/json")
+            setBody(body)
+        }.body()
+    }
+
+    private suspend inline fun <T> execute(
+        label: String,
+        path: String,
+        crossinline block: suspend () -> T,
+    ): ApiResult<T> = withContext(Dispatchers.IO) {
         try {
-            val response = client.put("$basePath$path") {
-                header("Content-Type", "application/json")
-                setBody(body)
-            }
-            ApiResult.Success(response.body())
+            ApiResult.Success(block())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.e("apiPut $path error: ${e.message ?: "Unknown error"}")
+            log.e("$label $path error: ${e.message ?: "Unknown error"}")
             ApiResult.Error(e.toApiError())
         }
+    }
+
+    private class ImageUrlSerializer(
+        private val base: String
+    ) : KSerializer<RadarrImage> {
+        private val delegate = RadarrImage.serializer()
+        override val descriptor: SerialDescriptor = delegate.descriptor
+
+        override fun deserialize(decoder: Decoder): RadarrImage {
+            val image = delegate.deserialize(decoder)
+            return image.copy(url = image.url?.let { "$base$it" })
+        }
+
+        override fun serialize(encoder: Encoder, value: RadarrImage) =
+            delegate.serialize(encoder, value)
     }
 }

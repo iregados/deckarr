@@ -31,6 +31,7 @@ import com.iregados.deckarr.core.components.FilterBar
 import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.ServiceSetupBanner
 import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.util.dto.SortSelection
 import com.iregados.deckarr.feature.downloads.components.DownloadsList
 import com.iregados.deckarr.feature.downloads.components.RemoveTorrentDialog
 import com.iregados.deckarr.feature.downloads.components.TrackersDialog
@@ -132,6 +133,13 @@ fun DownloadsScreen(
                 onFilterSelected = { filter ->
                     downloadsViewModel.onEvent(DownloadsEvent.SetSelectedFilter(filter))
                 },
+                sortOptions = DownloadsSort.entries,
+                selectedSort = uiState.sort,
+                defaultSort = SortSelection(DownloadsSort.Added),
+                sortContentDescription = "Sort torrents",
+                onSortSelected = { sort ->
+                    downloadsViewModel.onEvent(DownloadsEvent.SetSort(sort))
+                },
             )
 
             HorizontalDivider(
@@ -144,6 +152,7 @@ fun DownloadsScreen(
                 emptyMessage = if (uiState.hasTorrents) "No matching torrents" else "No torrents",
                 updatingTorrentIds = uiState.updatingTorrentIds,
                 selectedFilter = uiState.selectedFilter,
+                sort = uiState.sort,
                 query = uiState.query,
                 onResumeTorrent = { torrent ->
                     downloadsViewModel.onEvent(DownloadsEvent.SetResumeTorrent(torrent.id))

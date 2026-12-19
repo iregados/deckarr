@@ -1,10 +1,5 @@
 package com.iregados.deckarr.feature.series.series_detail.components
 
-import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
-import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
-import com.composables.icons.materialsymbols.outlinedfilled.Search
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,13 +17,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
+import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
+import com.composables.icons.materialsymbols.outlinedfilled.Search
 import com.iregados.deckarr.api.sonarr.dto.Episode
 import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.theme.warningYellow
-import com.iregados.deckarr.core.util.extension.hasDatePassed
 import com.iregados.deckarr.core.util.extension.toFormattedDate
 import com.iregados.deckarr.core.util.extension.toHourAndMinute
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 fun SeasonEpisodeRow(
@@ -127,4 +129,20 @@ fun SeasonEpisodeRow(
             }
         }
     }
+}
+
+private fun String?.hasDatePassed(): Boolean {
+    return this?.let {
+        val instantString = when {
+            it.contains("T") && it.contains("Z") -> it
+            it.contains("T") -> "${it}Z"
+            else -> "${it}T00:00:00Z"
+        }
+        val date = Instant.parse(instantString)
+            .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+            .date
+        val today =
+            Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
+        date < today
+    } ?: false
 }

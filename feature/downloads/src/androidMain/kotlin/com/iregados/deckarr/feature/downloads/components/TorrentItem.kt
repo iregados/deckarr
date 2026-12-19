@@ -39,11 +39,11 @@ import com.iregados.deckarr.core.components.DeckarrButton
 import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.theme.warningYellow
 import com.iregados.deckarr.core.util.extension.round
-import com.iregados.deckarr.core.util.extension.toEtaString
 import com.iregados.deckarr.core.util.extension.toFormatedSize
 import com.iregados.deckarr.core.util.extension.toFormatedSpeed
-import com.iregados.deckarr.core.util.extension.toFormatedStatus
 import com.iregados.deckarr.feature.downloads.utils.mainTracker
+import com.iregados.deckarr.feature.downloads.utils.toEtaString
+import com.iregados.deckarr.feature.downloads.utils.toFormatedStatus
 
 @Composable
 fun TorrentItem(

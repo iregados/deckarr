@@ -23,7 +23,7 @@ import androidx.core.net.toUri
 import com.iregados.deckarr.api.tmdb.dto.TmdbPerson
 import com.iregados.deckarr.core.components.DeckarrButton
 import com.iregados.deckarr.core.components.DeckarrButtonStyle
-import com.iregados.deckarr.core.util.extension.toFormattedLocalDate
+import com.iregados.deckarr.core.util.extension.toFormattedDate
 import deckarr.feature.person.generated.resources.Res
 import deckarr.feature.person.generated.resources.imdb_mono
 import org.jetbrains.compose.resources.vectorResource
@@ -73,7 +73,7 @@ fun PersonDetailInfoSection(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = person.birthday.toFormattedLocalDate(),
+                    text = person.birthday.toFormattedDate(),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -85,7 +85,7 @@ fun PersonDetailInfoSection(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        text = person.deathday.toFormattedLocalDate(),
+                        text = person.deathday.toFormattedDate(),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

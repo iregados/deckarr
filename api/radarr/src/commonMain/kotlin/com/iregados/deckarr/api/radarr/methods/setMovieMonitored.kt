@@ -3,8 +3,7 @@ package com.iregados.deckarr.api.radarr.methods
 import com.iregados.deckarr.api.common.ApiError
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.radarr.RadarrApi
-import com.iregados.deckarr.api.radarr.dto.MovieEditorRequest
-import com.iregados.deckarr.api.radarr.dto.MovieEditorResponse
+import kotlinx.serialization.Serializable
 
 suspend fun RadarrApi.setMovieMonitored(
     movieId: Long,
@@ -31,3 +30,15 @@ suspend fun RadarrApi.setMovieMonitored(
         is ApiResult.Error -> response
     }
 }
+
+@Serializable
+private data class MovieEditorRequest(
+    val movieIds: List<Long>,
+    val monitored: Boolean,
+)
+
+@Serializable
+private data class MovieEditorResponse(
+    val id: Long,
+    val monitored: Boolean,
+)

@@ -9,9 +9,9 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Add
 import com.composables.icons.materialsymbols.outlinedfilled.Delete
 import com.iregados.deckarr.api.sonarr.dto.Series
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.components.ExpressiveActionButtonGroup
 import com.iregados.deckarr.core.components.ExpressiveActionButtonItem
-import com.iregados.deckarr.core.components.ExpressiveActionButtonStyle
 import deckarr.feature.series.generated.resources.Res
 import deckarr.feature.series.generated.resources.imdb_mono
 import org.jetbrains.compose.resources.vectorResource
@@ -53,7 +53,7 @@ fun SeriesDetailActionsRow(
                         icon = MaterialSymbols.OutlinedFilled.Delete,
                         contentDescription = "Delete series",
                         isLoading = isRemoving,
-                        style = ExpressiveActionButtonStyle.Destructive,
+                        style = DeckarrButtonStyle.Destructive,
                         onClick = onRemoveClick,
                     )
                 )
@@ -63,7 +63,7 @@ fun SeriesDetailActionsRow(
                         icon = MaterialSymbols.OutlinedFilled.Add,
                         contentDescription = "Add series",
                         isLoading = isAdding,
-                        style = ExpressiveActionButtonStyle.Primary,
+                        style = DeckarrButtonStyle.Primary,
                         onClick = onAddClick,
                     )
                 )

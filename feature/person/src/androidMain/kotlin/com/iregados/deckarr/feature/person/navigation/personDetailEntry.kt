@@ -10,9 +10,9 @@ import com.iregados.deckarr.feature.person.navigation.keys.PersonDetailKey
 fun EntryProviderScope<NavKey>.personDetailEntry(
     popMainBackStack: () -> Unit,
     onMovieClick: (Movie) -> Unit,
-    onMoviesListClick: (movies: List<Movie>, title: String) -> Unit,
+    onMoviesListClick: (personId: Long, title: String) -> Unit,
     onSeriesClick: (Series) -> Unit,
-    onSeriesListClick: (series: List<Series>, title: String) -> Unit,
+    onSeriesListClick: (personId: Long, title: String) -> Unit,
     onPhotoClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     entry<PersonDetailKey> { key ->

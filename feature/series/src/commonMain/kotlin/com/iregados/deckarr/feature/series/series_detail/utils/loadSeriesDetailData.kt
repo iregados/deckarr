@@ -11,7 +11,12 @@ import com.iregados.deckarr.core.domain.TmdbRepository
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val EPISODES_LOAD_ATTEMPTS = 5
+private val EPISODES_LOAD_RETRY_DELAY = 500.milliseconds
 
 internal data class SeriesDetailLoadResult(
     val series: Series?,
@@ -96,4 +101,18 @@ internal suspend fun loadSeriesDetailData(
         selectedRootFolderPath = selectedRootFolderPath,
         errorMessage = error?.message,
     )
+}
+
+internal suspend fun SonarrRepository.loadEpisodesWhenReady(
+    sonarrId: Long
+): ApiResult<List<Episode>> {
+    var result = getEpisodesBySonarrId(sonarrId)
+    var attempt = 1
+    while (result is ApiResult.Success && result.data.isEmpty()) {
+        if (attempt >= EPISODES_LOAD_ATTEMPTS) break
+        delay(EPISODES_LOAD_RETRY_DELAY)
+        result = getEpisodesBySonarrId(sonarrId)
+        attempt++
+    }
+    return result
 }

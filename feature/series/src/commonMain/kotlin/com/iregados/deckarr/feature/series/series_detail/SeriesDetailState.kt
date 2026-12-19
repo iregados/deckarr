@@ -14,6 +14,7 @@ data class SeriesDetailState(
     val isAdding: Boolean = false,
     val isRemoving: Boolean = false,
     val isUpdatingMonitored: Boolean = false,
+    val resolvedTmdbId: Long = 0L,
     val series: Series? = null,
     val similarSeries: List<Series>? = null,
     val cast: List<TmdbCastMember>? = null,

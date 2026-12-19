@@ -16,7 +16,7 @@ interface RadarrRepository {
 
     suspend fun refresh(): ApiResult<Boolean>
 
-    suspend fun systemStatus(
+    suspend fun testConnection(
         connectionAddress: String,
         apiKey: String
     ): ApiResult<Boolean>

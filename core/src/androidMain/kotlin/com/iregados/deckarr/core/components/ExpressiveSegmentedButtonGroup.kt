@@ -15,14 +15,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+@Immutable
+data class ExpressiveSegmentedButtonItem<T>(
+    val value: T,
+    val label: String,
+    val icon: ImageVector? = null,
+    val selectedIcon: ImageVector? = icon,
+    val enabled: Boolean = true,
+)
 
 @Composable
 fun <T> ExpressiveSegmentedButtonGroup(

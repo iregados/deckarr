@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.interfaces.Torrent
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
 import com.iregados.deckarr.core.util.LocalNavigationBarInset
+import com.iregados.deckarr.core.util.dto.SortSelection
 import com.iregados.deckarr.feature.downloads.DownloadsFilter
+import com.iregados.deckarr.feature.downloads.DownloadsSort
 
 @Composable
 fun DownloadsList(
@@ -31,6 +33,7 @@ fun DownloadsList(
     emptyMessage: String,
     updatingTorrentIds: Set<String>,
     selectedFilter: DownloadsFilter,
+    sort: SortSelection<DownloadsSort>,
     query: String,
     onResumeTorrent: (Torrent) -> Unit,
     onStopTorrent: (Torrent) -> Unit,
@@ -41,7 +44,7 @@ fun DownloadsList(
     var expandedTorrentId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(selectedFilter, query) {
+    LaunchedEffect(selectedFilter, query, sort) {
         expandedTorrentId = null
         if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
             listState.scrollToItem(0)

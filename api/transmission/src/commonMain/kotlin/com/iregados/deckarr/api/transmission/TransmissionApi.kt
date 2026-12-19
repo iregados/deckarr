@@ -27,17 +27,20 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.Base64
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 class TransmissionApi(
-    private var protocol: URLProtocol,
-    private var host: String,
-    private var username: String,
-    private var password: String,
-    private var basePath: String
+    protocol: URLProtocol,
+    host: String,
+    username: String,
+    password: String,
+    private val basePath: String
 ) : TorrentClientApi {
     internal val log = Logger(
         config = loggerConfigInit(
@@ -54,6 +57,7 @@ class TransmissionApi(
 
     private val clientDelegate = lazy { createClient(protocol, host, username, password) }
     private val client: HttpClient by clientDelegate
+    @Volatile
     private var sessionId: String? = null
     override val config = TransmissionApiConfig(
         protocol,
@@ -69,6 +73,7 @@ class TransmissionApi(
     }
 
 
+    @OptIn(ExperimentalEncodingApi::class)
     private fun createClient(
         protocol: URLProtocol,
         host: String,
@@ -89,9 +94,7 @@ class TransmissionApi(
                 if (username.isNotEmpty() && password.isNotEmpty()) {
                     header(
                         "Authorization",
-                        "Basic " + Base64
-                            .getEncoder()
-                            .encodeToString("${username}:${password}".encodeToByteArray())
+                        "Basic " + Base64.encode("$username:$password".encodeToByteArray())
                     )
                 }
             }
@@ -99,11 +102,12 @@ class TransmissionApi(
     }
 
     private inline fun <reified Res> decodeRpcResponse(text: String): ApiResult<Res> {
-        val result = json.parseToJsonElement(text).jsonObject["result"]?.jsonPrimitive?.content
+        val element = json.parseToJsonElement(text)
+        val result = element.jsonObject["result"]?.jsonPrimitive?.content
         return if (result != null && result != "success") {
             ApiResult.Error(ApiError.Unknown(result))
         } else {
-            ApiResult.Success(json.decodeFromString<Res>(text))
+            ApiResult.Success(json.decodeFromJsonElement<Res>(element))
         }
     }
 
@@ -128,7 +132,7 @@ class TransmissionApi(
                 if (newSessionId != null) {
                     sessionId = newSessionId
                     val retryResponse = client.post("$basePath/rpc") {
-                        header("x-transmission-session-id", sessionId!!)
+                        header("x-transmission-session-id", newSessionId)
                         setBody(body)
                     }
                     if (!retryResponse.status.isSuccess()) {

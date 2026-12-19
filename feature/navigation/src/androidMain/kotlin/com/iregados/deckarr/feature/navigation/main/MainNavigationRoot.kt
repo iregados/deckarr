@@ -21,6 +21,7 @@ import com.iregados.deckarr.feature.library.LibraryMediaType
 import com.iregados.deckarr.feature.library.navigation.keys.LibraryKey
 import com.iregados.deckarr.feature.library.navigation.libraryEntry
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListSource
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.movieDetailEntry
 import com.iregados.deckarr.feature.movies.movies.navigation.moviesEntry
@@ -35,6 +36,7 @@ import com.iregados.deckarr.feature.navigation.rememberNavigator
 import com.iregados.deckarr.feature.navigation.toEntries
 import com.iregados.deckarr.feature.person.navigation.keys.PersonDetailKey
 import com.iregados.deckarr.feature.person.navigation.keys.PersonListKey
+import com.iregados.deckarr.feature.person.navigation.keys.PersonListSource
 import com.iregados.deckarr.feature.person.navigation.personDetailEntry
 import com.iregados.deckarr.feature.person.navigation.personListEntry
 import com.iregados.deckarr.feature.search.navigation.searchEntry
@@ -43,6 +45,7 @@ import com.iregados.deckarr.feature.series.series.navigation.seriesEntry
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_detail.navigation.seriesDetailEntry
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
+import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListSource
 import com.iregados.deckarr.feature.series.series_list.navigation.seriesListEntry
 import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
 import com.iregados.deckarr.feature.settings.navigation.settingsEntry
@@ -117,8 +120,13 @@ fun MainNavigationRoot(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
-                onPeopleListClick = { people, title ->
-                    navigator.navigate(PersonListKey(people = people, title = title))
+                onPeopleListClick = { tmdbId, title ->
+                    navigator.navigate(
+                        PersonListKey(
+                            source = PersonListSource.SeriesCast(tmdbId),
+                            title = title,
+                        )
+                    )
                 },
                 onPosterClick = { imageUrl, contentDescription, aspectRatio ->
                     navigator.navigate(
@@ -135,8 +143,13 @@ fun MainNavigationRoot(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
-                onPeopleListClick = { people, title ->
-                    navigator.navigate(PersonListKey(people = people, title = title))
+                onPeopleListClick = { tmdbId, title ->
+                    navigator.navigate(
+                        PersonListKey(
+                            source = PersonListSource.MovieCast(tmdbId),
+                            title = title,
+                        )
+                    )
                 },
                 onPosterClick = { imageUrl, contentDescription, aspectRatio ->
                     navigator.navigate(
@@ -156,8 +169,13 @@ fun MainNavigationRoot(
             personDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 onMovieClick = { movie -> navigator.navigate(MovieDetailKey(movie.tmdbId)) },
-                onMoviesListClick = { movies, title ->
-                    navigator.navigate(MoviesListKey(movies = movies, title = title))
+                onMoviesListClick = { personId, title ->
+                    navigator.navigate(
+                        MoviesListKey(
+                            source = MoviesListSource.ByPerson(personId),
+                            title = title,
+                        )
+                    )
                 },
                 onSeriesClick = { series ->
                     navigator.navigate(
@@ -168,8 +186,13 @@ fun MainNavigationRoot(
                         )
                     )
                 },
-                onSeriesListClick = { series, title ->
-                    navigator.navigate(SeriesListKey(series = series, title = title))
+                onSeriesListClick = { personId, title ->
+                    navigator.navigate(
+                        SeriesListKey(
+                            source = SeriesListSource.ByPerson(personId),
+                            title = title,
+                        )
+                    )
                 },
                 onPhotoClick = { imageUrl, contentDescription, aspectRatio ->
                     navigator.navigate(

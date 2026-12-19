@@ -17,6 +17,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
+enum class DeckarrButtonStyle {
+    Primary,
+    Tonal,
+    Surface,
+    Destructive,
+    Text,
+}
+
 @Composable
 fun DeckarrButton(
     onClick: () -> Unit,

@@ -13,20 +13,12 @@ Open the closest match before writing; these files define the patterns the skill
 | Repository bindings | `core/src/commonMain/.../di/repositoryModule.kt`, `core/src/commonMain/.../di/apiModule.kt` |
 | One API method | `api/radarr/src/commonMain/.../methods/getMovies.kt`, `addMovie.kt` |
 | Service API class and config | `api/radarr/src/commonMain/.../RadarrApi.kt`, `dto/RadarrApiConfig.kt` |
-| Shared UI building blocks | `core/src/androidMain/.../components/CustomAsyncImage.kt`, `DeckarrButton.kt`, `DeckarrButtonStyle.kt`, `SmartSnackBar.kt`, `EmptyListPlaceholder.kt`, `MediaListSkeleton.kt`, `MovieCard.kt`, `SeriesCard.kt` |
+| Shared UI building blocks | `core/src/androidMain/.../components/CustomAsyncImage.kt`, `DeckarrButton.kt`, `DeckarrButtonStyle.kt`, `SmartSnackBar.kt`, `EmptyListPlaceholder.kt`, `MediaListSkeleton.kt`, `MovieCard.kt`, `SeriesCard.kt`, `ReleaseSearchContent.kt`, `MediaGridListScreen.kt` |
+| ID/filter-based list nav key | `feature/movies/src/commonMain/.../movies_list/navigation/keys/MoviesListKey.kt`, `MoviesListSource.kt`, `MoviesListViewModel.kt` |
 | Notifications | `core/src/commonMain/.../util/dto/Notification.kt`, `core/src/commonMain/.../util/extension/notificationFlow.kt` |
 | Persistence | `core/src/commonMain/.../data/dao/DataStoreDao.kt`, `core/src/commonMain/.../domain/util/SettingsKeys.kt` |
 | App entry and Koin start | `androidApp/src/main/kotlin/com/iregados/deckarr/MainApplication.kt` |
 | Module build scripts | `feature/downloads/build.gradle.kts`, `api/radarr/build.gradle.kts`, `build-logic/convention/src/main/kotlin/com/iregados/deckarr/convention/` |
-
-## Do not copy
-
-These are counter-examples: read them to understand the current state, then build the better shape.
-
-| Building | Do not copy |
-| --- | --- |
-| Second-of-a-pair screen | `SearchMovieRelease.kt` / `SearchSeriesRelease.kt` (298 lines each, near-duplicates) — extract the shared part into `core.components` first. |
-| Nav args | `MoviesListKey` / `PersonListKey` (serialized `List<Movie>` / `List<TmdbCastMember>`) — keys carry ids and filters, never DTO lists. |
 
 `feature:series`, `feature:search`, `feature:person`, `feature:settings` and `feature:image_viewer`
 follow the same layout as `feature:movies`; when a request touches one of them, read that module

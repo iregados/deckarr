@@ -3,8 +3,7 @@ package com.iregados.deckarr.api.sonarr.methods
 import com.iregados.deckarr.api.common.ApiError
 import com.iregados.deckarr.api.common.ApiResult
 import com.iregados.deckarr.api.sonarr.SonarrApi
-import com.iregados.deckarr.api.sonarr.dto.SeriesEditorRequest
-import com.iregados.deckarr.api.sonarr.dto.SeriesEditorResponse
+import kotlinx.serialization.Serializable
 
 suspend fun SonarrApi.setSeriesMonitored(
     seriesId: Long,
@@ -31,3 +30,15 @@ suspend fun SonarrApi.setSeriesMonitored(
         is ApiResult.Error -> response
     }
 }
+
+@Serializable
+private data class SeriesEditorRequest(
+    val seriesIds: List<Long>,
+    val monitored: Boolean,
+)
+
+@Serializable
+private data class SeriesEditorResponse(
+    val id: Long,
+    val monitored: Boolean,
+)

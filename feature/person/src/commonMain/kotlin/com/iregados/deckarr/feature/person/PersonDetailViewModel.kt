@@ -8,9 +8,8 @@ import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -19,13 +18,9 @@ class PersonDetailViewModel(
     private val personId: Long,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PersonDetailState())
-    val uiState = _uiState.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        _uiState.value,
-    )
+    val uiState = _uiState.asStateFlow()
 
-    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0)
+    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0, extraBufferCapacity = 4)
     val notificationFlow = _notificationFlow.asSharedFlow()
 
     init {

@@ -26,20 +26,24 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Parameters
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
 class QBitTorrentApi(
-    private var protocol: URLProtocol,
-    private var host: String,
-    private var username: String,
-    private var password: String,
-    private var basePath: String
+    private val protocol: URLProtocol,
+    private val host: String,
+    private val username: String,
+    private val password: String,
+    private val basePath: String
 ) : TorrentClientApi {
     internal val log = Logger(
         config = loggerConfigInit(
@@ -49,6 +53,8 @@ class QBitTorrentApi(
     )
     private val clientDelegate = lazy { createClient(protocol, host) }
     private val client: HttpClient by clientDelegate
+    private val loginMutex = Mutex()
+    @Volatile
     internal var rid: Long = 0
     override val config = QBitTorrentApiConfig(
         protocol,
@@ -102,88 +108,61 @@ class QBitTorrentApi(
     internal suspend inline fun <reified T> apiGet(
         path: String,
         parameters: Map<String, String> = emptyMap(),
-    ): ApiResult<T> = withContext(Dispatchers.IO) {
-        var attempt = 0
-
-        while (true) {
-            try {
-                val response = client.get("$basePath$path") {
-                    parameters.forEach { (key, value) -> parameter(key, value) }
-                }
-
-                if (response.status.value == 403 && attempt == 0) {
-                    if (!login()) {
-                        return@withContext ApiResult.Error(ApiError.Unauthorized())
-                    }
-                    attempt++
-                    continue
-                }
-
-                if (response.status.value != 200) {
-                    return@withContext ApiResult.Error(response.status.toApiError())
-                }
-
-                return@withContext ApiResult.Success(response.body())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e("apiGet $path error: ${e.message ?: "Unknown error"}")
-                return@withContext ApiResult.Error(e.toApiError())
-            }
+    ): ApiResult<T> = executeWithAuth(path, "apiGet") {
+        client.get("$basePath$path") {
+            parameters.forEach { (key, value) -> parameter(key, value) }
         }
-        @Suppress("UNREACHABLE_CODE")
-        ApiResult.Error(ApiError.Unknown("Unreachable"))
     }
-
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req,
-    ): ApiResult<Res> = withContext(Dispatchers.IO) {
-        var attempt = 0
-
-        while (true) {
-            try {
-                val response = client.post("$basePath$path") {
-                    if (body is Map<*, *>) {
-                        val parameters = Parameters.build {
-                            body.forEach { (key, value) ->
-                                if (key is String && value is String) {
-                                    append(key, value)
-                                }
-                            }
+    ): ApiResult<Res> = executeWithAuth(path, "apiPost") {
+        client.post("$basePath$path") {
+            if (body is Map<*, *>) {
+                val parameters = Parameters.build {
+                    body.forEach { (key, value) ->
+                        if (key is String && value is String) {
+                            append(key, value)
                         }
-                        setBody(FormDataContent(parameters))
-                    } else {
-                        setBody(body)
                     }
                 }
+                setBody(FormDataContent(parameters))
+            } else {
+                setBody(body)
+            }
+        }
+    }
 
+    private suspend inline fun <reified Res> executeWithAuth(
+        path: String,
+        label: String,
+        crossinline send: suspend () -> HttpResponse,
+    ): ApiResult<Res> = withContext(Dispatchers.IO) {
+        try {
+            for (attempt in 0..1) {
+                val response = send()
                 if (response.status.value == 403 && attempt == 0) {
                     if (!login()) {
                         return@withContext ApiResult.Error(ApiError.Unauthorized())
                     }
-                    attempt++
                     continue
                 }
-
                 if (response.status.value != 200) {
                     return@withContext ApiResult.Error(response.status.toApiError())
                 }
-
                 return@withContext ApiResult.Success(response.body())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e("apiPost $path error: ${e.message ?: "Unknown error"}")
-                return@withContext ApiResult.Error(e.toApiError())
             }
+            ApiResult.Error(ApiError.Unauthorized())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.e("$label $path error: ${e.message ?: "Unknown error"}")
+            ApiResult.Error(e.toApiError())
         }
-        @Suppress("UNREACHABLE_CODE")
-        ApiResult.Error(ApiError.Unknown("Unreachable"))
     }
 
-    private suspend fun login(): Boolean {
+    private suspend fun login(): Boolean = loginMutex.withLock {
         try {
             val response = client.post("$basePath/api/v2/auth/login") {
                 setBody(FormDataContent(Parameters.build {
@@ -193,13 +172,13 @@ class QBitTorrentApi(
 
                 header("Origin", "${protocol.name}://$host")
             }
-            if (response.status.value !in listOf(200, 204)) return false
-            return response.bodyAsText().trim().equals("Ok.", ignoreCase = true)
+            if (response.status.value !in listOf(200, 204)) return@withLock false
+            response.bodyAsText().trim().equals("Ok.", ignoreCase = true)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.e("Login failed: ${e.message}")
-            return false
+            false
         }
     }
 }

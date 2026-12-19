@@ -11,13 +11,12 @@ import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.feature.movies.movie_detail.utils.loadMovieDetailData
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -28,17 +27,10 @@ class MovieDetailViewModel(
     private val tmdbId: Long
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<MovieDetailState> =
-        MutableStateFlow(
-            MovieDetailState()
-        )
-    val uiState = _uiState
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            _uiState.value
-        )
+        MutableStateFlow(MovieDetailState())
+    val uiState = _uiState.asStateFlow()
 
-    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0)
+    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0, extraBufferCapacity = 4)
     val notificationFlow = _notificationFlow.asSharedFlow()
 
     init {
@@ -145,6 +137,7 @@ class MovieDetailViewModel(
         rootFolderPath: String,
         shouldMonitor: Boolean,
     ) {
+        if (_uiState.value.isAdding) return
         viewModelScope.launch {
             val movie = _uiState.value.movie
             if (movie == null) {
@@ -191,6 +184,7 @@ class MovieDetailViewModel(
         addToExclusionList: Boolean,
         deleteFiles: Boolean,
     ) {
+        if (_uiState.value.isRemoving) return
         viewModelScope.launch {
             val oldId = _uiState.value.movie?.id
             if (oldId == null) {
@@ -209,14 +203,17 @@ class MovieDetailViewModel(
                 deleteFiles = deleteFiles,
                 addImportExclusion = addToExclusionList
             )
-
-            if (removeResult is ApiResult.Error) {
+            val removeError = when (removeResult) {
+                is ApiResult.Error -> "Error removing movie: ${removeResult.message}"
+                is ApiResult.Success -> if (!removeResult.data) "Error removing movie" else null
+            }
+            if (removeError != null) {
                 _uiState.update {
                     it.copy(
                         isRemoving = false,
                     )
                 }
-                _notificationFlow.emitError("Error removing movie: ${removeResult.message}")
+                _notificationFlow.emitError(removeError)
                 return@launch
             }
 

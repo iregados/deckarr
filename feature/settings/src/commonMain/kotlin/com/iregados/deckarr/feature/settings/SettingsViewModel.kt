@@ -67,7 +67,7 @@ class SettingsViewModel(
                 config = event.settings.normalized(),
                 serviceName = "Radarr",
                 updateState = SettingsState::withRadarr,
-                test = { radarrRepository.systemStatus(it.connectionAddress, it.apiKey) },
+                test = { radarrRepository.testConnection(it.connectionAddress, it.apiKey) },
             )
 
             is SettingsEvent.SaveRadarrSettings -> saveService(

@@ -45,9 +45,9 @@ fun PersonDetailScreen(
     ),
     popMainBackStack: () -> Unit,
     onMovieClick: (Movie) -> Unit,
-    onMoviesListClick: (movies: List<Movie>, title: String) -> Unit,
+    onMoviesListClick: (personId: Long, title: String) -> Unit,
     onSeriesClick: (Series) -> Unit,
-    onSeriesListClick: (series: List<Series>, title: String) -> Unit,
+    onSeriesListClick: (personId: Long, title: String) -> Unit,
     onPhotoClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by personDetailViewModel.uiState.collectAsStateWithLifecycle()
@@ -109,7 +109,7 @@ fun PersonDetailScreen(
                                 emptyIcon = MaterialSymbols.Outlined.Movie,
                                 key = { it.tmdbId },
                                 onHeaderClick = {
-                                    onMoviesListClick(movies, "${person.name} - Movies")
+                                    onMoviesListClick(personId, "${person.name} - Movies")
                                 },
                                 itemContent = { movie ->
                                     MovieCard(
@@ -131,7 +131,7 @@ fun PersonDetailScreen(
                                 emptyIcon = MaterialSymbols.Outlined.Tv,
                                 key = { item -> item.tvdbId.takeIf { it != 0L } ?: -item.tmdbId },
                                 onHeaderClick = {
-                                    onSeriesListClick(series, "${person.name} - Series")
+                                    onSeriesListClick(personId, "${person.name} - Series")
                                 },
                                 itemContent = { item ->
                                     SeriesCard(

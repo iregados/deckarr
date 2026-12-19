@@ -5,6 +5,10 @@ sealed class LibraryEvent {
         val filter: LibraryFilter,
     ) : LibraryEvent()
 
+    data class SetSort(
+        val sort: LibrarySort,
+    ) : LibraryEvent()
+
     data class SetQuery(
         val query: String,
     ) : LibraryEvent()

@@ -18,6 +18,10 @@ sealed class DownloadsEvent {
         val filter: DownloadsFilter,
     ) : DownloadsEvent()
 
+    data class SetSort(
+        val sort: DownloadsSort,
+    ) : DownloadsEvent()
+
     data class SetQuery(
         val query: String,
     ) : DownloadsEvent()

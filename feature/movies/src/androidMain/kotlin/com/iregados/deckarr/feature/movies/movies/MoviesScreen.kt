@@ -35,6 +35,7 @@ import com.iregados.deckarr.core.components.TrendingMediaCarousel
 import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListSource
 import org.koin.compose.viewmodel.koinViewModel
 
 
@@ -154,8 +155,8 @@ fun MoviesScreen(
                         onClick = {
                             navigateMainTo(
                                 MoviesListKey(
-                                    movies = recommendedMovies,
-                                    title = "Recommended"
+                                    source = MoviesListSource.Recommended,
+                                    title = "Recommended",
                                 )
                             )
                         }
@@ -196,8 +197,8 @@ fun MoviesScreen(
                     onClick = {
                         navigateMainTo(
                             MoviesListKey(
-                                movies = popularMovies,
-                                title = "Popular"
+                                source = MoviesListSource.Popular,
+                                title = "Popular",
                             )
                         )
                     }

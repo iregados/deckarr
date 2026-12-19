@@ -29,13 +29,16 @@ import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.EmptyListPlaceholder
 import com.iregados.deckarr.core.components.MovieCard
 import com.iregados.deckarr.core.components.SeriesCard
+import com.iregados.deckarr.core.util.dto.SortSelection
 import com.iregados.deckarr.feature.library.LibraryFilter
 import com.iregados.deckarr.feature.library.LibraryItems
+import com.iregados.deckarr.feature.library.LibrarySort
 
 @Composable
 internal fun LibraryGrid(
     items: LibraryItems,
     selectedFilter: LibraryFilter,
+    sort: SortSelection<LibrarySort>,
     query: String,
     emptyMessage: String,
     emptyIcon: ImageVector,
@@ -45,7 +48,7 @@ internal fun LibraryGrid(
 ) {
     val gridState = rememberLazyGridState()
 
-    LaunchedEffect(selectedFilter, query) {
+    LaunchedEffect(selectedFilter, query, sort) {
         if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
             gridState.scrollToItem(0)
         }

@@ -21,8 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.radarr.dto.MediaInfo
 import com.iregados.deckarr.core.components.MediaSpecPill
-import com.iregados.deckarr.core.util.extension.toFormattedBitrate
-import com.iregados.deckarr.feature.movies.movie_detail.utils.parseMediaLanguages
+import com.iregados.deckarr.core.util.extension.round
 
 private const val MAX_COLLAPSED_SUBTITLES = 6
 
@@ -210,4 +209,31 @@ private fun SpecPairItem(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+private fun Long.toFormattedBitrate(): String? {
+    if (this <= 0L) return null
+    return if (this >= 1_000_000L) {
+        "${(this / 1_000_000f).round(1)} Mbps"
+    } else {
+        "${(this / 1_000f).round(0).toInt()} kbps"
+    }
+}
+
+private fun parseMediaLanguages(raw: String?): List<String> {
+    if (raw.isNullOrBlank()) return emptyList()
+
+    return raw.split('/', ',', ';')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase() }
+        .map { token ->
+            if (token.length <= 3) {
+                token.uppercase()
+            } else {
+                token.lowercase().replaceFirstChar { char ->
+                    if (char.isLowerCase()) char.titlecase() else char.toString()
+                }
+            }
+        }
 }

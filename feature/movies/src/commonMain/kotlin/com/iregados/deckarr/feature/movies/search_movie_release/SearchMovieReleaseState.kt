@@ -1,14 +1,13 @@
 package com.iregados.deckarr.feature.movies.search_movie_release
 
-import com.iregados.deckarr.api.radarr.dto.RadarrRelease
+import com.iregados.deckarr.core.util.dto.ReleaseGrabState
+import com.iregados.deckarr.core.util.dto.ReleaseItem
 import com.iregados.deckarr.core.util.dto.ReleaseSortOption
+import com.iregados.deckarr.core.util.dto.SortSelection
 
 data class SearchMovieReleaseState(
     val isLoading: Boolean = true,
-    val radarrReleases: List<RadarrRelease>? = null,
-    val grabbedReleasesIds: List<String> = emptyList(),
-    val errorWhileGrabbingReleasesIds: List<String> = emptyList(),
-    val grabbingReleasesIds: List<String> = emptyList(),
-    val sortOption: ReleaseSortOption = ReleaseSortOption.APPROVED,
-    val sortAscending: Boolean = ReleaseSortOption.APPROVED.defaultAscending,
+    val releases: List<ReleaseItem>? = null,
+    val grabStates: Map<String, ReleaseGrabState> = emptyMap(),
+    val sort: SortSelection<ReleaseSortOption> = SortSelection(ReleaseSortOption.APPROVED),
 )

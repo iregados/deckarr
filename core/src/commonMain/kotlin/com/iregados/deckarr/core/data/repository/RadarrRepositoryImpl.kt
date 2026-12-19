@@ -97,7 +97,7 @@ class RadarrRepositoryImpl(
         }
     }
 
-    override suspend fun systemStatus(
+    override suspend fun testConnection(
         connectionAddress: String,
         apiKey: String
     ): ApiResult<Boolean> = withContext(Dispatchers.IO) {

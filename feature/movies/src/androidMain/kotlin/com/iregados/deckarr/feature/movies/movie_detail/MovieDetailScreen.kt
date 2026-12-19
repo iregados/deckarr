@@ -26,24 +26,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Movie
-import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
+import com.iregados.deckarr.api.common.dto.CoverType
+import com.iregados.deckarr.core.components.AddMediaDialog
 import com.iregados.deckarr.core.components.CastSection
 import com.iregados.deckarr.core.components.DetailTopAppBar
 import com.iregados.deckarr.core.components.LoadingContent
+import com.iregados.deckarr.core.components.MediaDetailHeader
 import com.iregados.deckarr.core.components.MediaOverviewSection
 import com.iregados.deckarr.core.components.MovieCard
+import com.iregados.deckarr.core.components.RemoveMediaDialog
 import com.iregados.deckarr.core.components.SimilarMediaSection
 import com.iregados.deckarr.core.components.SmartSnackBar
-import com.iregados.deckarr.feature.movies.movie_detail.components.AddMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailActionsRow
-import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailHeader
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieDetailSpecsSection
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieLibraryCard
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieRatingsSection
 import com.iregados.deckarr.feature.movies.movie_detail.components.MovieReleaseDatesSection
-import com.iregados.deckarr.feature.movies.movie_detail.components.RemoveMovieDialog
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
+import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListSource
 import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -57,7 +58,7 @@ fun MovieDetailScreen(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
     onPersonClick: (Long) -> Unit,
-    onPeopleListClick: (people: List<TmdbCastMember>, title: String) -> Unit,
+    onPeopleListClick: (tmdbId: Long, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
 ) {
     val uiState by movieDetailViewModel.uiState.collectAsStateWithLifecycle()
@@ -100,9 +101,16 @@ fun MovieDetailScreen(
                             .verticalScroll(scrollState),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        MovieDetailHeader(
-                            modifier = Modifier,
-                            movie = movie,
+                        MediaDetailHeader(
+                            title = movie.title,
+                            posterUrl = movie.images
+                                .firstOrNull { it.coverType == CoverType.Poster }
+                                ?.remoteUrl
+                                .orEmpty(),
+                            fanArtUrl = movie.images
+                                .firstOrNull { it.coverType == CoverType.FanArt }
+                                ?.remoteUrl
+                                .orEmpty(),
                             paddingValues = paddingValues,
                             onPosterClick = onPosterClick,
                         )
@@ -130,7 +138,7 @@ fun MovieDetailScreen(
                                 isAdding = uiState.isAdding,
                                 isRemoving = uiState.isRemoving,
                                 onSearchReleaseClick = {
-                                    navigateMainTo(SearchMovieReleaseKey(movie))
+                                    movie.id?.let { navigateMainTo(SearchMovieReleaseKey(it)) }
                                 },
                                 onAddClick = { showAddNewMovieDialog = true },
                                 onRemoveClick = { showRemoveMovieDialog = true },
@@ -160,7 +168,7 @@ fun MovieDetailScreen(
                                 isLoading = uiState.isLoadingCast,
                                 onPersonClick = onPersonClick,
                                 onHeaderClick = {
-                                    onPeopleListClick(uiState.cast.orEmpty(), "Cast")
+                                    onPeopleListClick(tmdbId, "Cast")
                                 },
                             )
 
@@ -175,7 +183,7 @@ fun MovieDetailScreen(
                                 onHeaderClick = {
                                     navigateMainTo(
                                         MoviesListKey(
-                                            movies = similarMovies,
+                                            source = MoviesListSource.Similar(tmdbId),
                                             title = "Similar Movies",
                                         )
                                     )
@@ -210,14 +218,24 @@ fun MovieDetailScreen(
         }
     }
 
+    val radarrQualityProfiles = uiState.radarrQualityProfiles
+    val radarrRootFolders = uiState.radarrRootFolders
     if (!uiState.radarrNeedsConfiguration &&
-        uiState.radarrQualityProfiles != null &&
-        uiState.radarrRootFolders != null
+        radarrQualityProfiles != null &&
+        radarrRootFolders != null
     ) {
-        AddMovieDialog(
+        AddMediaDialog(
             showDialog = showAddNewMovieDialog,
-            uiState = uiState,
-            onAddMovie = { qualityProfileId, rootFolderPath, shouldMonitor ->
+            title = "Add New Movie",
+            qualityProfiles = radarrQualityProfiles.map {
+                it.id to (it.name ?: it.id.toString())
+            },
+            rootFolders = radarrRootFolders.map {
+                it.path ?: it.id.toString()
+            },
+            initialProfileId = uiState.selectedQualityProfileId,
+            initialFolderPath = uiState.selectedRootFolderPath,
+            onConfirm = { qualityProfileId, rootFolderPath, shouldMonitor ->
                 showAddNewMovieDialog = false
                 movieDetailViewModel.onEvent(
                     MovieDetailEvent.AddMovie(
@@ -227,13 +245,14 @@ fun MovieDetailScreen(
                     )
                 )
             },
-            onDismiss = { showAddNewMovieDialog = false }
+            onDismiss = { showAddNewMovieDialog = false },
         )
     }
 
-    RemoveMovieDialog(
+    RemoveMediaDialog(
         showDialog = showRemoveMovieDialog,
-        onRemoveMovie = { addToExclusionList, deleteFiles ->
+        title = "Remove Movie",
+        onConfirm = { addToExclusionList, deleteFiles ->
             movieDetailViewModel.onEvent(
                 MovieDetailEvent.RemoveMovie(
                     addToExclusionList = addToExclusionList,
@@ -241,6 +260,6 @@ fun MovieDetailScreen(
                 )
             )
         },
-        onDismiss = { showRemoveMovieDialog = false }
+        onDismiss = { showRemoveMovieDialog = false },
     )
 }

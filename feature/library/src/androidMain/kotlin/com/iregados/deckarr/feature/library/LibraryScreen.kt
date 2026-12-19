@@ -34,6 +34,7 @@ import com.iregados.deckarr.api.sonarr.dto.Series
 import com.iregados.deckarr.core.components.FilterBar
 import com.iregados.deckarr.core.components.LoadingContent
 import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.util.dto.SortSelection
 import com.iregados.deckarr.feature.library.components.LibraryGrid
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.compose.viewmodel.koinViewModel
@@ -75,6 +76,10 @@ fun LibraryScreen(
     val filterContentDescription = when (uiState.mediaType) {
         LibraryMediaType.Movies -> "Filter movies"
         LibraryMediaType.Series -> "Filter series"
+    }
+    val sortContentDescription = when (uiState.mediaType) {
+        LibraryMediaType.Movies -> "Sort movies"
+        LibraryMediaType.Series -> "Sort series"
     }
     val emptyMessage = when (uiState.mediaType) {
         LibraryMediaType.Movies -> if (uiState.hasItems) "No matching movies" else "No available movies"
@@ -147,6 +152,13 @@ fun LibraryScreen(
                     onFilterSelected = { filter ->
                         libraryViewModel.onEvent(LibraryEvent.SetSelectedFilter(filter))
                     },
+                    sortOptions = LibrarySort.entries,
+                    selectedSort = uiState.sort,
+                    defaultSort = SortSelection(LibrarySort.Added),
+                    sortContentDescription = sortContentDescription,
+                    onSortSelected = { sort ->
+                        libraryViewModel.onEvent(LibraryEvent.SetSort(sort))
+                    },
                 )
 
                 HorizontalDivider(
@@ -157,6 +169,7 @@ fun LibraryScreen(
                 LibraryGrid(
                     items = items,
                     selectedFilter = uiState.selectedFilter,
+                    sort = uiState.sort,
                     query = uiState.query,
                     emptyMessage = emptyMessage,
                     emptyIcon = emptyIcon,

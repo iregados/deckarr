@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.api.common.dto.TorrentTracker
 import com.iregados.deckarr.api.common.dto.TrackerStatus
 import com.iregados.deckarr.core.theme.successGreen
-import com.iregados.deckarr.core.util.extension.toFormatedTrackerStatus
+import com.iregados.deckarr.feature.downloads.utils.toFormatedTrackerStatus
 
 @Composable
 fun TorrentTrackerRow(

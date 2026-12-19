@@ -5,6 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SeriesListKey(
-    val series: List<com.iregados.deckarr.api.sonarr.dto.Series>,
-    val title: String
+    val source: SeriesListSource,
+    val title: String,
 ) : NavKey

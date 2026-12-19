@@ -15,13 +15,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -33,13 +32,8 @@ class SeriesDetailViewModel(
 ) : ViewModel() {
     private val _uiState: MutableStateFlow<SeriesDetailState> =
         MutableStateFlow(SeriesDetailState())
-    val uiState = _uiState
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            _uiState.value
-        )
-    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0)
+    val uiState = _uiState.asStateFlow()
+    private val _notificationFlow = MutableSharedFlow<Notification>(replay = 0, extraBufferCapacity = 4)
     val notificationFlow = _notificationFlow.asSharedFlow()
 
     init {
@@ -82,6 +76,7 @@ class SeriesDetailViewModel(
         _uiState.update {
             it.copy(
                 isLoading = false,
+                resolvedTmdbId = loaded.resolvedTmdbId,
                 series = loaded.series,
                 episodes = loaded.episodes,
                 sonarrQualityProfiles = loaded.qualityProfiles,
@@ -91,12 +86,12 @@ class SeriesDetailViewModel(
             )
         }
 
-        similarSeriesDeferred?.await()
-        castDeferred?.await()
-
         loaded.errorMessage?.let { message ->
             _notificationFlow.emitError("Error loading series details: $message")
         }
+
+        similarSeriesDeferred?.await()
+        castDeferred?.await()
     }
 
     private suspend fun loadSimilarSeries(tmdbId: Long) {
@@ -149,6 +144,7 @@ class SeriesDetailViewModel(
         rootFolderPath: String,
         shouldMonitor: Boolean,
     ) {
+        if (_uiState.value.isAdding) return
         viewModelScope.launch {
             val series = _uiState.value.series
             if (series == null) {
@@ -203,6 +199,7 @@ class SeriesDetailViewModel(
         addToExclusionList: Boolean,
         deleteFiles: Boolean,
     ) {
+        if (_uiState.value.isRemoving) return
         viewModelScope.launch {
             val currentSeries = _uiState.value.series
             val oldId = currentSeries?.id

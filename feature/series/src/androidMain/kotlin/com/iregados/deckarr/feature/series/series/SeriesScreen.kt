@@ -35,6 +35,7 @@ import com.iregados.deckarr.core.components.TrendingMediaCarousel
 import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
+import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListSource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -153,8 +154,8 @@ fun SeriesScreen(
                         onClick = {
                             navigateMainTo(
                                 SeriesListKey(
-                                    series = recommendedSeries,
-                                    title = "Recommended"
+                                    source = SeriesListSource.Recommended,
+                                    title = "Recommended",
                                 )
                             )
                         }
@@ -195,8 +196,8 @@ fun SeriesScreen(
                     onClick = {
                         navigateMainTo(
                             SeriesListKey(
-                                series = popularSeries,
-                                title = "Popular"
+                                source = SeriesListSource.Popular,
+                                title = "Popular",
                             )
                         )
                     }

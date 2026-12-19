@@ -10,9 +10,9 @@ import com.composables.icons.materialsymbols.outlinedfilled.Add
 import com.composables.icons.materialsymbols.outlinedfilled.Delete
 import com.composables.icons.materialsymbols.outlinedfilled.Search
 import com.iregados.deckarr.api.radarr.dto.Movie
+import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.components.ExpressiveActionButtonGroup
 import com.iregados.deckarr.core.components.ExpressiveActionButtonItem
-import com.iregados.deckarr.core.components.ExpressiveActionButtonStyle
 import deckarr.feature.movies.generated.resources.Res
 import deckarr.feature.movies.generated.resources.imdb_mono
 import deckarr.feature.movies.generated.resources.youtube
@@ -81,7 +81,7 @@ fun MovieDetailActionsRow(
                         icon = MaterialSymbols.OutlinedFilled.Delete,
                         contentDescription = "Delete movie",
                         isLoading = isRemoving,
-                        style = ExpressiveActionButtonStyle.Destructive,
+                        style = DeckarrButtonStyle.Destructive,
                         onClick = onRemoveClick,
                     )
                 )
@@ -91,7 +91,7 @@ fun MovieDetailActionsRow(
                         icon = MaterialSymbols.OutlinedFilled.Add,
                         contentDescription = "Add movie",
                         isLoading = isAdding,
-                        style = ExpressiveActionButtonStyle.Primary,
+                        style = DeckarrButtonStyle.Primary,
                         onClick = onAddClick,
                     )
                 )

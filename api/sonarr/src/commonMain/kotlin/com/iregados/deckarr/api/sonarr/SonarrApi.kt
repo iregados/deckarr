@@ -32,7 +32,7 @@ class SonarrApi(
         config = loggerConfigInit(
             platformLogWriter(NoTagFormatter)
         ),
-        tag = "com.iregados.deckarr.api.common.SonarrApi"
+        tag = "com.iregados.deckarr.api.sonarr.SonarrApi"
     )
     val config = SonarrApiConfig(protocol, host, apiKey)
     private val clientDelegate = lazy { createClient(protocol, host, apiKey) }
@@ -66,63 +66,44 @@ class SonarrApi(
     }
 
     internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
-        withContext(Dispatchers.IO) {
-            try {
-                val response = client.get("$basePath$path")
-                ApiResult.Success(response.body())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e("apiGet error: ${e.message ?: "Unknown error"}")
-                ApiResult.Error(e.toApiError())
-            }
-        }
+        execute("apiGet") { client.get("$basePath$path").body() }
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
-        withContext(Dispatchers.IO) {
-            try {
-                client.delete("$basePath$path")
-                ApiResult.Success(true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e("apiDelete error: ${e.message ?: "Unknown error"}")
-                ApiResult.Error(e.toApiError())
-            }
+        execute("apiDelete") {
+            client.delete("$basePath$path")
+            true
         }
 
     internal suspend inline fun <reified Req, reified Res> apiPost(
         path: String,
         body: Req
-    ): ApiResult<Res> = withContext(Dispatchers.IO) {
-        try {
-            val response = client.post("$basePath$path") {
-                header("Content-Type", "application/json")
-                setBody(body)
-            }
-            ApiResult.Success(response.body())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.e("apiPost error: ${e.message ?: "Unknown error"}")
-            ApiResult.Error(e.toApiError())
-        }
+    ): ApiResult<Res> = execute("apiPost") {
+        client.post("$basePath$path") {
+            header("Content-Type", "application/json")
+            setBody(body)
+        }.body()
     }
 
     internal suspend inline fun <reified Req, reified Res> apiPut(
         path: String,
         body: Req
-    ): ApiResult<Res> = withContext(Dispatchers.IO) {
+    ): ApiResult<Res> = execute("apiPut") {
+        client.put("$basePath$path") {
+            header("Content-Type", "application/json")
+            setBody(body)
+        }.body()
+    }
+
+    private suspend inline fun <T> execute(
+        label: String,
+        crossinline block: suspend () -> T,
+    ): ApiResult<T> = withContext(Dispatchers.IO) {
         try {
-            val response = client.put("$basePath$path") {
-                header("Content-Type", "application/json")
-                setBody(body)
-            }
-            ApiResult.Success(response.body())
+            ApiResult.Success(block())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.e("apiPut error: ${e.message ?: "Unknown error"}")
+            log.e("$label error: ${e.message ?: "Unknown error"}")
             ApiResult.Error(e.toApiError())
         }
     }

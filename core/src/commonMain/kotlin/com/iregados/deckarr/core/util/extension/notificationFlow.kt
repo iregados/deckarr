@@ -7,7 +7,3 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 suspend fun MutableSharedFlow<Notification>.emitError(message: String) {
     emit(Notification(message, NotificationType.Error))
 }
-
-suspend fun MutableSharedFlow<Notification>.emitSuccess(message: String) {
-    emit(Notification(message, NotificationType.Success))
-}

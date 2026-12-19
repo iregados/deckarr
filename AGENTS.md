@@ -11,16 +11,6 @@ conflict and agree on an exception **before** writing code.
 Reading the required skills in `skills/` is **mandatory** before starting any task. Read this file
 first (all skills assume `AGENTS.md` has already been read), then read every skill that applies:
 
-- **`skills/caveman.md` (`caveman`) — mandatory on every task:** Enforces terse, answer-first chat
-  responses with no filler or ceremony while keeping code, paths, commands, errors, and negations
-  verbatim. Persisted files (code, comments, docs, commits, PRs) and safety/clarifying prompts still
-  use plain prose. Active for every task unless the user explicitly disables it.
-- **`skills/ponytail.md` (`ponytail`) — mandatory on every task:** Enforces minimalist senior-dev
-  engineering (`full` level by default): deliver the smallest complete diff that solves the task,
-  reuse existing codebase helpers and components first, avoid unrequested abstractions or features,
-  preserve full caller/test/error-handling completeness, and close each reply with 1–2 lines listing
-  anything skipped or unchecked and any risk. Active for every task unless the user explicitly
-  disables it.
 - **`skills/SKILL.md` (`deckarr-feature`) — mandatory when adding or changing features, UI, or API
   code:** Step-by-step workflow for implementing a Deckarr feature slice (screens, tabs,
   sub-features, dialogs, State/Event/ViewModel, Koin DI, Navigation 3 keys/entries, repositories,
