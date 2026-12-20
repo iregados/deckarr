@@ -8,6 +8,7 @@ import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesD
 fun EntryProviderScope<NavKey>.seriesDetailEntry(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
+    onSearchEpisodeSubtitlesClick: (seriesId: Long, episodeId: Long) -> Unit,
     onPersonClick: (Long) -> Unit,
     onPeopleListClick: (tmdbId: Long, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
@@ -17,6 +18,7 @@ fun EntryProviderScope<NavKey>.seriesDetailEntry(
             seriesKey = key,
             popMainBackStack = popMainBackStack,
             navigateMainTo = navigateMainTo,
+            onSearchEpisodeSubtitlesClick = onSearchEpisodeSubtitlesClick,
             onPersonClick = onPersonClick,
             onPeopleListClick = onPeopleListClick,
             onPosterClick = onPosterClick,

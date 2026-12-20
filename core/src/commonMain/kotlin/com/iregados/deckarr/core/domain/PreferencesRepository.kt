@@ -1,5 +1,6 @@
 package com.iregados.deckarr.core.domain
 
+import com.iregados.deckarr.core.domain.dto.BazarrSettings
 import com.iregados.deckarr.core.domain.dto.DownloadsSettings
 import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.domain.dto.SonarrSettings
@@ -17,6 +18,11 @@ interface PreferencesRepository {
         apiKey: String
     )
 
+    suspend fun setBazarrSettings(
+        connectionAddress: String,
+        apiKey: String
+    )
+
     suspend fun setDownloadsSettings(
         selectedClient: TorrentClientOption,
         connectionAddress: String,
@@ -27,6 +33,8 @@ interface PreferencesRepository {
     suspend fun clearRadarrSettings()
 
     suspend fun clearSonarrSettings()
+
+    suspend fun clearBazarrSettings()
 
     suspend fun clearDownloadsSettings()
 
@@ -43,6 +51,8 @@ interface PreferencesRepository {
     fun getRadarrSettings(): Flow<RadarrSettings>
 
     fun getSonarrSettings(): Flow<SonarrSettings>
+
+    fun getBazarrSettings(): Flow<BazarrSettings>
 
     fun getDownloadsSettings(): Flow<DownloadsSettings>
 

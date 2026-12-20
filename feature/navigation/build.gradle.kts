@@ -22,6 +22,7 @@ kotlin {
             implementation(projects.feature.search)
             implementation(projects.feature.series)
             implementation(projects.feature.settings)
+            implementation(projects.feature.subtitles)
         }
     }
 }

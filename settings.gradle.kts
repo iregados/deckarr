@@ -29,6 +29,7 @@ include(
     ":api:common",
     ":api:radarr",
     ":api:sonarr",
+    ":api:bazarr",
     ":api:transmission",
     ":api:qbittorrent",
     ":api:tmdb",
@@ -40,5 +41,6 @@ include(
     ":feature:navigation",
     ":feature:search",
     ":feature:settings",
+    ":feature:subtitles",
     ":feature:image_viewer",
 )

@@ -29,6 +29,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlined.Do_not_disturb_on
 import com.composables.icons.materialsymbols.outlinedfilled.Check_circle
 import com.iregados.deckarr.api.radarr.dto.Movie
+import com.iregados.deckarr.core.components.MediaSearchActionsRow
 import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.components.MonitoredToggleButton
 import com.iregados.deckarr.core.theme.successGreen
@@ -41,7 +42,11 @@ fun MovieLibraryCard(
     movie: Movie,
     qualityProfileName: String?,
     isUpdatingMonitored: Boolean,
+    isRadarrConfigured: Boolean,
+    isBazarrConfigured: Boolean,
     onToggleMonitored: () -> Unit,
+    onSearchReleaseClick: () -> Unit,
+    onSearchSubtitlesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -198,6 +203,14 @@ fun MovieLibraryCard(
                             )
                         }
                     }
+                }
+
+                if (isRadarrConfigured) {
+                    MediaSearchActionsRow(
+                        onSearchReleasesClick = onSearchReleaseClick,
+                        showSubtitlesButton = isBazarrConfigured && hasFile,
+                        onSearchSubtitlesClick = onSearchSubtitlesClick,
+                    )
                 }
 
                 movieFile?.let { file ->

@@ -57,6 +57,7 @@ fun MovieDetailScreen(
     ),
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
+    onSearchSubtitlesClick: (radarrId: Long) -> Unit,
     onPersonClick: (Long) -> Unit,
     onPeopleListClick: (tmdbId: Long, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
@@ -137,9 +138,6 @@ fun MovieDetailScreen(
                                 isRadarrConfigured = !uiState.radarrNeedsConfiguration,
                                 isAdding = uiState.isAdding,
                                 isRemoving = uiState.isRemoving,
-                                onSearchReleaseClick = {
-                                    movie.id?.let { navigateMainTo(SearchMovieReleaseKey(it)) }
-                                },
                                 onAddClick = { showAddNewMovieDialog = true },
                                 onRemoveClick = { showRemoveMovieDialog = true },
                             )
@@ -153,8 +151,16 @@ fun MovieDetailScreen(
                                 movie = movie,
                                 qualityProfileName = qualityProfileName,
                                 isUpdatingMonitored = uiState.isUpdatingMonitored,
+                                isRadarrConfigured = !uiState.radarrNeedsConfiguration,
+                                isBazarrConfigured = uiState.isBazarrConfigured,
                                 onToggleMonitored = {
                                     movieDetailViewModel.onEvent(MovieDetailEvent.ToggleMonitored)
+                                },
+                                onSearchReleaseClick = {
+                                    movie.id?.let { navigateMainTo(SearchMovieReleaseKey(it)) }
+                                },
+                                onSearchSubtitlesClick = {
+                                    movie.id?.let(onSearchSubtitlesClick)
                                 },
                             )
 

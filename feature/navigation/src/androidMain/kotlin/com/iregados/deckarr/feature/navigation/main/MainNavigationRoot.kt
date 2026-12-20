@@ -49,6 +49,9 @@ import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesLis
 import com.iregados.deckarr.feature.series.series_list.navigation.seriesListEntry
 import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
 import com.iregados.deckarr.feature.settings.navigation.settingsEntry
+import com.iregados.deckarr.feature.subtitles.navigation.keys.SearchSubtitlesKey
+import com.iregados.deckarr.feature.subtitles.navigation.keys.SearchSubtitlesParams
+import com.iregados.deckarr.feature.subtitles.navigation.searchSubtitlesEntry
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -119,6 +122,16 @@ fun MainNavigationRoot(
             seriesDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
+                onSearchEpisodeSubtitlesClick = { seriesId, episodeId ->
+                    navigator.navigate(
+                        SearchSubtitlesKey(
+                            SearchSubtitlesParams.Episode(
+                                seriesId = seriesId,
+                                episodeId = episodeId,
+                            )
+                        )
+                    )
+                },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
                 onPeopleListClick = { tmdbId, title ->
                     navigator.navigate(
@@ -142,6 +155,11 @@ fun MainNavigationRoot(
             movieDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
+                onSearchSubtitlesClick = { radarrId ->
+                    navigator.navigate(
+                        SearchSubtitlesKey(SearchSubtitlesParams.Movie(radarrId))
+                    )
+                },
                 onPersonClick = { personId -> navigator.navigate(PersonDetailKey(personId)) },
                 onPeopleListClick = { tmdbId, title ->
                     navigator.navigate(
@@ -213,6 +231,8 @@ fun MainNavigationRoot(
             searchMovieReleaseEntry(popMainBackStack = { navigator.goBack() })
 
             searchSeriesReleaseEntry(popMainBackStack = { navigator.goBack() })
+
+            searchSubtitlesEntry(popMainBackStack = { navigator.goBack() })
 
             moviesListEntry(
                 popMainBackStack = { navigator.goBack() },

@@ -9,6 +9,7 @@ import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 data class SeriesDetailState(
     val isLoading: Boolean = true,
     val sonarrNeedsConfiguration: Boolean = false,
+    val isBazarrConfigured: Boolean = false,
     val isLoadingSimilar: Boolean = false,
     val isLoadingCast: Boolean = false,
     val isAdding: Boolean = false,

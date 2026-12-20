@@ -3,6 +3,7 @@ package com.iregados.deckarr.feature.movies.movie_detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.core.domain.BazarrRepository
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.RadarrRepository
 import com.iregados.deckarr.core.domain.TmdbRepository
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 
 class MovieDetailViewModel(
     private val radarrRepository: RadarrRepository,
+    private val bazarrRepository: BazarrRepository,
     private val tmdbRepository: TmdbRepository,
     private val preferencesRepository: PreferencesRepository,
     private val tmdbId: Long
@@ -35,8 +37,17 @@ class MovieDetailViewModel(
 
     init {
         observeRadarrConfig()
+        observeBazarrConfig()
         loadSimilarMovies()
         loadCast()
+    }
+
+    private fun observeBazarrConfig() {
+        viewModelScope.launch {
+            bazarrRepository.isConfigured.collect { isConfigured ->
+                _uiState.update { it.copy(isBazarrConfigured = isConfigured) }
+            }
+        }
     }
 
     private fun observeRadarrConfig() {

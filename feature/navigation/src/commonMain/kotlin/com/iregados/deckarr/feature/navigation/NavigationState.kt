@@ -33,6 +33,7 @@ import com.iregados.deckarr.feature.series.series.navigation.keys.SeriesKey
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_list.navigation.keys.SeriesListKey
 import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
+import com.iregados.deckarr.feature.subtitles.navigation.keys.SearchSubtitlesKey
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
@@ -54,6 +55,7 @@ private val navSavedStateConfig = SavedStateConfiguration {
             subclass(DownloadsKey::class, DownloadsKey.serializer())
             subclass(SearchKey::class, SearchKey.serializer())
             subclass(SettingsKey::class, SettingsKey.serializer())
+            subclass(SearchSubtitlesKey::class, SearchSubtitlesKey.serializer())
         }
     }
 }

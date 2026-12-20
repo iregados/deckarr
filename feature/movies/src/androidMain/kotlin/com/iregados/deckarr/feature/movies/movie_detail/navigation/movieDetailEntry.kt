@@ -8,6 +8,7 @@ import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDet
 fun EntryProviderScope<NavKey>.movieDetailEntry(
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
+    onSearchSubtitlesClick: (radarrId: Long) -> Unit,
     onPersonClick: (Long) -> Unit,
     onPeopleListClick: (tmdbId: Long, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
@@ -17,6 +18,7 @@ fun EntryProviderScope<NavKey>.movieDetailEntry(
             tmdbId = key.tmdbId,
             popMainBackStack = popMainBackStack,
             navigateMainTo = navigateMainTo,
+            onSearchSubtitlesClick = onSearchSubtitlesClick,
             onPersonClick = onPersonClick,
             onPeopleListClick = onPeopleListClick,
             onPosterClick = onPosterClick,

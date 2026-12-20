@@ -1,5 +1,6 @@
 package com.iregados.deckarr.core.di
 
+import com.iregados.deckarr.api.bazarr.BazarrApi
 import com.iregados.deckarr.api.common.util.ConnectionAddress
 import com.iregados.deckarr.api.radarr.RadarrApi
 import com.iregados.deckarr.api.sonarr.SonarrApi
@@ -43,6 +44,24 @@ fun apiModule(tmdbAccessToken: String) = module {
         ) { settings ->
             val address = ConnectionAddress.parse(settings.connectionAddress)
             SonarrApi(
+                protocol = address.protocol,
+                host = address.host,
+                apiKey = settings.apiKey,
+                basePath = address.path,
+                parentScope = appScope,
+            )
+        }
+    }
+
+    single(KoinQualifiers.BazarrApiProvider) {
+        val preferencesRepository: PreferencesRepository = get()
+        val appScope: CoroutineScope = get(KoinQualifiers.AppScope)
+        ApiClientProvider(
+            settingsFlow = preferencesRepository.getBazarrSettings(),
+            scope = appScope,
+        ) { settings ->
+            val address = ConnectionAddress.parse(settings.connectionAddress)
+            BazarrApi(
                 protocol = address.protocol,
                 host = address.host,
                 apiKey = settings.apiKey,

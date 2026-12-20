@@ -1,5 +1,6 @@
 package com.iregados.deckarr.feature.settings
 
+import com.iregados.deckarr.core.domain.dto.BazarrSettings
 import com.iregados.deckarr.core.domain.dto.DownloadsSettings
 import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.domain.dto.SonarrSettings
@@ -13,6 +14,9 @@ data class SettingsState(
     ),
     val sonarr: ServiceConfigurationState<SonarrSettings> = ServiceConfigurationState(
         savedConfig = SonarrSettings(connectionAddress = "", apiKey = ""),
+    ),
+    val bazarr: ServiceConfigurationState<BazarrSettings> = ServiceConfigurationState(
+        savedConfig = BazarrSettings(connectionAddress = "", apiKey = ""),
     ),
     val downloads: ServiceConfigurationState<DownloadsSettings> = ServiceConfigurationState(
         savedConfig = DownloadsSettings(
@@ -30,6 +34,10 @@ data class SettingsState(
     internal fun withSonarr(
         transform: (ServiceConfigurationState<SonarrSettings>) -> ServiceConfigurationState<SonarrSettings>,
     ): SettingsState = copy(sonarr = transform(sonarr))
+
+    internal fun withBazarr(
+        transform: (ServiceConfigurationState<BazarrSettings>) -> ServiceConfigurationState<BazarrSettings>,
+    ): SettingsState = copy(bazarr = transform(bazarr))
 
     internal fun withDownloads(
         transform: (ServiceConfigurationState<DownloadsSettings>) -> ServiceConfigurationState<DownloadsSettings>,

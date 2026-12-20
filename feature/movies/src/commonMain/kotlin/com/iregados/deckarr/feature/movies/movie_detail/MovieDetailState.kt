@@ -8,6 +8,7 @@ import com.iregados.deckarr.api.tmdb.dto.TmdbCastMember
 data class MovieDetailState(
     val isLoading: Boolean = true,
     val radarrNeedsConfiguration: Boolean = false,
+    val isBazarrConfigured: Boolean = false,
     val isLoadingSimilar: Boolean = false,
     val isLoadingCast: Boolean = false,
     val isAdding: Boolean = false,

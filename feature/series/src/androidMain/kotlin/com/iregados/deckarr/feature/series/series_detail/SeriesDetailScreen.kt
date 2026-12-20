@@ -57,6 +57,7 @@ fun SeriesDetailScreen(
     ),
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
+    onSearchEpisodeSubtitlesClick: (seriesId: Long, episodeId: Long) -> Unit,
     onPersonClick: (Long) -> Unit,
     onPeopleListClick: (tmdbId: Long, title: String) -> Unit,
     onPosterClick: (imageUrl: String, contentDescription: String, aspectRatio: Float) -> Unit,
@@ -166,6 +167,8 @@ fun SeriesDetailScreen(
                                     episodes = episodes,
                                     seasons = series.seasons,
                                     navigateMainTo = navigateMainTo,
+                                    isBazarrConfigured = uiState.isBazarrConfigured,
+                                    onSearchEpisodeSubtitlesClick = onSearchEpisodeSubtitlesClick,
                                 )
                             }
 

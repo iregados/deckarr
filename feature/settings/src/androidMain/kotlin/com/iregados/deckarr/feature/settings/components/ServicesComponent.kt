@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iregados.deckarr.core.domain.dto.BazarrSettings
 import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.domain.dto.SonarrSettings
 import com.iregados.deckarr.feature.settings.SettingsEvent
@@ -32,6 +33,7 @@ import kotlinx.coroutines.launch
 private enum class ServiceSheet {
     Radarr,
     Sonarr,
+    Bazarr,
     Downloads,
 }
 
@@ -52,6 +54,7 @@ fun ServicesComponent(
         val event = when (sheet) {
             ServiceSheet.Radarr -> SettingsEvent.ResetRadarrStatus
             ServiceSheet.Sonarr -> SettingsEvent.ResetSonarrStatus
+            ServiceSheet.Bazarr -> SettingsEvent.ResetBazarrStatus
             ServiceSheet.Downloads -> SettingsEvent.ResetDownloadsStatus
         }
         settingsViewModel.onEvent(event)
@@ -141,6 +144,35 @@ fun ServicesComponent(
                         onDismiss = { dismissSheet(ServiceSheet.Sonarr) },
                     )
 
+                    ServiceSheet.Bazarr -> ArrServiceConfigurationComponent(
+                        title = "Bazarr Configuration",
+                        serviceName = "Bazarr",
+                        savedAddress = uiState.bazarr.savedConfig.connectionAddress,
+                        savedApiKey = uiState.bazarr.savedConfig.apiKey,
+                        testedAddress = uiState.bazarr.testedConfig?.connectionAddress,
+                        testedApiKey = uiState.bazarr.testedConfig?.apiKey,
+                        isTesting = uiState.bazarr.isTesting,
+                        isSaved = uiState.bazarr.isSaved,
+                        notificationFlow = settingsViewModel.notificationFlow,
+                        onTest = { address, apiKey ->
+                            settingsViewModel.onEvent(
+                                SettingsEvent.TestBazarrConnection(BazarrSettings(address, apiKey))
+                            )
+                        },
+                        onSave = { address, apiKey ->
+                            settingsViewModel.onEvent(
+                                SettingsEvent.SaveBazarrSettings(BazarrSettings(address, apiKey))
+                            )
+                        },
+                        onRemove = {
+                            settingsViewModel.onEvent(SettingsEvent.RemoveBazarrSettings)
+                        },
+                        onResetStatus = {
+                            settingsViewModel.onEvent(SettingsEvent.ResetBazarrStatus)
+                        },
+                        onDismiss = { dismissSheet(ServiceSheet.Bazarr) },
+                    )
+
                     ServiceSheet.Downloads -> DownloadsConfigurationComponent(
                         state = uiState.downloads,
                         notificationFlow = settingsViewModel.notificationFlow,
@@ -184,6 +216,10 @@ fun ServicesComponent(
             ServiceRow(
                 label = "Sonarr",
                 onClick = { openSheet(ServiceSheet.Sonarr) },
+            )
+            ServiceRow(
+                label = "Bazarr",
+                onClick = { openSheet(ServiceSheet.Bazarr) },
             )
             ServiceRow(
                 label = "Downloads",

@@ -34,8 +34,8 @@ Every `*Api` class MUST extend `BaseApi(logTag, parentScope)` in `:api:common`:
   `testConnection()` creates transient instances with `.use { ... }`. Use `BaseApi`'s lazy child
   `apiScope` (`SupervisorJob(parentScope?.coroutineContext?.get(Job)) + Dispatchers.IO`), which
   cancels automatically on `close()` and when `AppScope` is cancelled.
-- Stateless APIs (e.g., `RadarrApi`, `SonarrApi`, `TmdbApi`, `TransmissionApi`) never access
-  `apiScope`, so zero `CoroutineScope`/`SupervisorJob` is allocated.
+- Stateless APIs (e.g., `RadarrApi`, `SonarrApi`, `BazarrApi`, `TmdbApi`, `TransmissionApi`) never
+  access `apiScope`, so zero `CoroutineScope`/`SupervisorJob` is allocated.
 
 ## 3. Request execution, auth & concurrency
 
@@ -44,8 +44,10 @@ Every `*Api` class MUST extend `BaseApi(logTag, parentScope)` in `:api:common`:
   `CancellationException`, log errors, and map exceptions via `toApiError()`.
 - Configure `HttpClient` in `override fun createClient(): HttpClient` via `HttpClientFactory.create`.
 - **Auth patterns:**
-  - *Static headers* (`RadarrApi`, `SonarrApi`, `TmdbApi`): set in `defaultRequest` with
-    `expectSuccess = true`.
+  - *Static headers* (`RadarrApi`, `SonarrApi`, `BazarrApi`, `TmdbApi`): set in `defaultRequest`
+    with `expectSuccess = true`. `BazarrApi` sends `X-API-KEY` (unlike `X-Api-Key` on
+    Radarr/Sonarr), uses a longer request timeout (60s) for subtitle provider searches, and posts
+    subtitle downloads via `apiPostForm`.
   - *CSRF header retry on `409`* (`TransmissionApi`): store `@Volatile private var sessionId: String? = null`
     and retry inside `executeResult`.
   - *Cookie login retry on `403`* (`QBitTorrentApi`): install `HttpCookies`, `expectSuccess = false`,

@@ -6,5 +6,6 @@ object KoinQualifiers {
     val AppScope = named("AppScope")
     val RadarrApiProvider = named("RadarrApiProvider")
     val SonarrApiProvider = named("SonarrApiProvider")
+    val BazarrApiProvider = named("BazarrApiProvider")
     val TorrentClientProvider = named("TorrentClientProvider")
 }

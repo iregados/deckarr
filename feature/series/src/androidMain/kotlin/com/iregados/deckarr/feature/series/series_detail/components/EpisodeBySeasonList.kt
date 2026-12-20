@@ -22,7 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -45,6 +47,8 @@ fun EpisodeBySeasonList(
     seasons: List<Season> = emptyList(),
     navigateMainTo: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
+    isBazarrConfigured: Boolean = false,
+    onSearchEpisodeSubtitlesClick: (seriesId: Long, episodeId: Long) -> Unit = { _, _ -> },
 ) {
     if (episodes.isEmpty()) return
 
@@ -57,6 +61,7 @@ fun EpisodeBySeasonList(
         seasons.associateBy { it.seasonNumber }
     }
     val expandedSeasons = remember { mutableStateMapOf<Long, Boolean>() }
+    var expandedEpisodeId by remember { mutableStateOf<Long?>(null) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -102,7 +107,13 @@ fun EpisodeBySeasonList(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { expandedSeasons[seasonNumber] = !expanded }
+                            .clickable {
+                                val nextExpanded = !expanded
+                                expandedSeasons[seasonNumber] = nextExpanded
+                                if (!nextExpanded && seasonEpisodes.any { it.id == expandedEpisodeId }) {
+                                    expandedEpisodeId = null
+                                }
+                            }
                             .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -192,12 +203,24 @@ fun EpisodeBySeasonList(
                             seasonEpisodes.sortedBy { it.episodeNumber }.forEach { episode ->
                                 SeasonEpisodeRow(
                                     episode = episode,
+                                    expanded = expandedEpisodeId == episode.id,
+                                    onToggleExpanded = {
+                                        expandedEpisodeId = if (expandedEpisodeId == episode.id) {
+                                            null
+                                        } else {
+                                            episode.id
+                                        }
+                                    },
                                     onSearchClick = {
                                         navigateMainTo(
                                             SearchSeriesReleaseKey(
                                                 SearchSeriesReleaseParams.ByEpisode(episode.id)
                                             )
                                         )
+                                    },
+                                    showSubtitlesButton = isBazarrConfigured && episode.hasFile,
+                                    onSearchSubtitlesClick = {
+                                        onSearchEpisodeSubtitlesClick(episode.seriesId, episode.id)
                                     },
                                 )
                             }

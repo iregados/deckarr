@@ -8,7 +8,6 @@ import androidx.core.net.toUri
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Add
 import com.composables.icons.materialsymbols.outlinedfilled.Delete
-import com.composables.icons.materialsymbols.outlinedfilled.Search
 import com.iregados.deckarr.api.radarr.dto.Movie
 import com.iregados.deckarr.core.components.DeckarrButtonStyle
 import com.iregados.deckarr.core.components.ExpressiveActionButtonGroup
@@ -23,7 +22,6 @@ fun MovieDetailActionsRow(
     movie: Movie,
     isAdding: Boolean,
     isRemoving: Boolean,
-    onSearchReleaseClick: () -> Unit,
     onAddClick: () -> Unit,
     onRemoveClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -68,14 +66,6 @@ fun MovieDetailActionsRow(
 
         if (isRadarrConfigured) {
             if (movie.id != null) {
-                add(
-                    ExpressiveActionButtonItem(
-                        icon = MaterialSymbols.OutlinedFilled.Search,
-                        contentDescription = "Search releases",
-                        onClick = onSearchReleaseClick,
-                    )
-                )
-
                 add(
                     ExpressiveActionButtonItem(
                         icon = MaterialSymbols.OutlinedFilled.Delete,

@@ -11,6 +11,7 @@ import com.iregados.deckarr.feature.person.di.personModule
 import com.iregados.deckarr.feature.search.di.searchModule
 import com.iregados.deckarr.feature.series.di.seriesModule
 import com.iregados.deckarr.feature.settings.di.settingsModule
+import com.iregados.deckarr.feature.subtitles.di.subtitlesModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
@@ -35,7 +36,8 @@ class MainApplication : Application() {
                 personModule,
                 searchModule,
                 seriesModule,
-                settingsModule
+                settingsModule,
+                subtitlesModule
             )
         }
     }

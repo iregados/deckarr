@@ -6,10 +6,13 @@ import co.touchlab.kermit.loggerConfigInit
 import co.touchlab.kermit.platformLogWriter
 import com.iregados.deckarr.core.data.dao.DataStoreDao
 import com.iregados.deckarr.core.domain.PreferencesRepository
+import com.iregados.deckarr.core.domain.dto.BazarrSettings
 import com.iregados.deckarr.core.domain.dto.DownloadsSettings
 import com.iregados.deckarr.core.domain.dto.RadarrSettings
 import com.iregados.deckarr.core.domain.dto.SonarrSettings
 import com.iregados.deckarr.core.domain.util.APP_THEME
+import com.iregados.deckarr.core.domain.util.BAZARR_API_KEY
+import com.iregados.deckarr.core.domain.util.BAZARR_CONNECTION_ADDRESS
 import com.iregados.deckarr.core.domain.util.DOWNLOADS_CONNECTION_ADDRESS
 import com.iregados.deckarr.core.domain.util.DOWNLOADS_PASSWORD
 import com.iregados.deckarr.core.domain.util.DOWNLOADS_SELECTED_CLIENT
@@ -64,6 +67,18 @@ class PreferencesRepositoryImpl(
         )
     }
 
+    override suspend fun setBazarrSettings(
+        connectionAddress: String,
+        apiKey: String
+    ) {
+        dataStoreDao.saveStrings(
+            mapOf(
+                BAZARR_CONNECTION_ADDRESS to connectionAddress,
+                BAZARR_API_KEY to apiKey,
+            )
+        )
+    }
+
     override suspend fun setDownloadsSettings(
         selectedClient: TorrentClientOption,
         connectionAddress: String,
@@ -99,6 +114,15 @@ class PreferencesRepositoryImpl(
                 SONARR_ROOT_FOLDER_PATH,
             ),
             longKeys = listOf(SONARR_QUALITY_PROFILE_ID),
+        )
+    }
+
+    override suspend fun clearBazarrSettings() {
+        dataStoreDao.removeKeys(
+            stringKeys = listOf(
+                BAZARR_CONNECTION_ADDRESS,
+                BAZARR_API_KEY,
+            ),
         )
     }
 
@@ -163,6 +187,18 @@ class PreferencesRepositoryImpl(
             SonarrSettings(
                 connectionAddress = values[SONARR_CONNECTION_ADDRESS] ?: "",
                 apiKey = values[SONARR_API_KEY] ?: "",
+            )
+        }.distinctUntilChanged()
+    }
+
+    override fun getBazarrSettings(): Flow<BazarrSettings> {
+        return dataStoreDao.getStrings(
+            BAZARR_CONNECTION_ADDRESS,
+            BAZARR_API_KEY,
+        ).map { values ->
+            BazarrSettings(
+                connectionAddress = values[BAZARR_CONNECTION_ADDRESS] ?: "",
+                apiKey = values[BAZARR_API_KEY] ?: "",
             )
         }.distinctUntilChanged()
     }

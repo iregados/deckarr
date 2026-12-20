@@ -32,7 +32,7 @@ first (all skills assume `AGENTS.md` has already been read), then read every ski
 ## Project overview
 
 Deckarr is a Compose Multiplatform app (Android + desktop JVM) for managing media servers and
-torrent clients: Radarr (movies), Sonarr (series), qBittorrent and Transmission.
+torrent clients: Radarr (movies), Sonarr (series), Bazarr (subtitles), qBittorrent and Transmission.
 
 Stack: Kotlin, Compose Material 3, Navigation 3 (`NavKey`), Koin DI, Ktor client, Kotlinx
 Serialization, Coil 3, Jetpack DataStore.
@@ -44,12 +44,13 @@ Multi-module Gradle layout (shared convention plugins in `build-logic/`):
   implementations), `domain` (repository interfaces, DTOs, util), `components` (shared composables),
   `di` (`apiModule`, `repositoryModule`), `util` (extensions, `Notification`)
 - `:feature:*` (`com.iregados.deckarr.feature.<name>`) — `:feature:movies`,
-  `:feature:series`, `:feature:search`, `:feature:downloads`, `:feature:settings`,
-  `:feature:navigation`; sub-features nest deeper (e.g. `feature.movies.movie_detail`)
+  `:feature:series`, `:feature:subtitles`, `:feature:search`, `:feature:downloads`,
+  `:feature:settings`, `:feature:navigation`; sub-features nest deeper
+  (e.g. `feature.movies.movie_detail`)
 - `:api:*` (`com.iregados.deckarr.api.<name>`) — standalone API layer, app-agnostic:
     - `:api:common` — shared interfaces (`TorrentClientApi`, `TorrentClientConfig`, ...),
       `ApiResult`, `ApiError`, common DTOs, `HttpClientFactory`
-    - `:api:radarr`, `:api:sonarr`, `:api:qbittorrent`, `:api:transmission`
+    - `:api:radarr`, `:api:sonarr`, `:api:bazarr`, `:api:qbittorrent`, `:api:transmission`
 
 ---
 

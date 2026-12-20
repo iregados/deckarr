@@ -14,14 +14,15 @@ series, and downloads.
 - Discover recommended, trending, and popular titles, cast, similar titles, and person details (**TMDB**)
 - Search and add movies and series
 - Manage torrent downloads (**qBittorrent** and **Transmission**)
+- Search and download movie and episode subtitles (**Bazarr**)
 - Material 3 UI with light and dark themes
 
 ## Project Structure
 
 - `:androidApp` — Android application entry point
 - `:core` — Shared theme, repositories, DataStore preferences, DI, and reusable UI components
-- `:api:*` — Standalone API clients (`common`, `radarr`, `sonarr`, `qbittorrent`, `transmission`, `tmdb`)
-- `:feature:*` — Feature modules (`movies`, `series`, `person`, `search`, `downloads`, `settings`, `navigation`)
+- `:api:*` — Standalone API clients (`common`, `radarr`, `sonarr`, `bazarr`, `qbittorrent`, `transmission`, `tmdb`)
+- `:feature:*` — Feature modules (`movies`, `series`, `subtitles`, `person`, `search`, `downloads`, `settings`, `navigation`)
 - `build-logic` — Shared Gradle convention plugins
 
 ## Getting Started

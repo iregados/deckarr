@@ -3,6 +3,7 @@ package com.iregados.deckarr.feature.series.series_detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iregados.deckarr.api.common.ApiResult
+import com.iregados.deckarr.core.domain.BazarrRepository
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.SonarrRepository
 import com.iregados.deckarr.core.domain.TmdbRepository
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 
 class SeriesDetailViewModel(
     private val sonarrRepository: SonarrRepository,
+    private val bazarrRepository: BazarrRepository,
     private val tmdbRepository: TmdbRepository,
     private val preferencesRepository: PreferencesRepository,
     private val seriesKey: SeriesDetailKey
@@ -38,6 +40,15 @@ class SeriesDetailViewModel(
 
     init {
         observeSonarrConfig()
+        observeBazarrConfig()
+    }
+
+    private fun observeBazarrConfig() {
+        viewModelScope.launch {
+            bazarrRepository.isConfigured.collect { isConfigured ->
+                _uiState.update { it.copy(isBazarrConfigured = isConfigured) }
+            }
+        }
     }
 
     private fun observeSonarrConfig() {

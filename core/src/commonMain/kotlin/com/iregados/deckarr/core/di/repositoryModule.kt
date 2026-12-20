@@ -1,12 +1,14 @@
 package com.iregados.deckarr.core.di
 
 import com.iregados.deckarr.core.data.dao.DataStoreDao
+import com.iregados.deckarr.core.data.repository.BazarrRepositoryImpl
 import com.iregados.deckarr.core.data.repository.DownloadsRepositoryImpl
 import com.iregados.deckarr.core.data.repository.PreferencesRepositoryImpl
 import com.iregados.deckarr.core.data.repository.RadarrRepositoryImpl
 import com.iregados.deckarr.core.data.repository.SonarrRepositoryImpl
 import com.iregados.deckarr.core.data.repository.TmdbRepositoryImpl
 import com.iregados.deckarr.core.data.repository.TorrentClientFactoryImpl
+import com.iregados.deckarr.core.domain.BazarrRepository
 import com.iregados.deckarr.core.domain.DownloadsRepository
 import com.iregados.deckarr.core.domain.PreferencesRepository
 import com.iregados.deckarr.core.domain.RadarrRepository
@@ -38,6 +40,11 @@ val repositoryModule = module {
         SonarrRepositoryImpl(
             get(KoinQualifiers.SonarrApiProvider),
             get(KoinQualifiers.AppScope)
+        )
+    }
+    single<BazarrRepository> {
+        BazarrRepositoryImpl(
+            get(KoinQualifiers.BazarrApiProvider),
         )
     }
     single<TmdbRepository> {
