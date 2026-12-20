@@ -37,6 +37,7 @@ include(
     ":feature:library",
     ":feature:movies",
     ":feature:person",
+    ":feature:releases",
     ":feature:series",
     ":feature:navigation",
     ":feature:search",

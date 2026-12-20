@@ -7,6 +7,7 @@ import com.iregados.deckarr.api.sonarr.dto.SonarrApiConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -29,11 +30,7 @@ class SonarrApi(
     val config = SonarrApiConfig(protocol, host, apiKey)
 
     override fun createClient(): HttpClient {
-        return HttpClientFactory.create(
-            requestTimeoutMillis = 60_000,
-            connectTimeoutMillis = 30_000,
-            socketTimeoutMillis = 60_000
-        ) {
+        return HttpClientFactory.create {
             defaultRequest {
                 url {
                     this.protocol = config.protocol
@@ -45,8 +42,12 @@ class SonarrApi(
         }
     }
 
-    internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
-        execute("apiGet", path) { httpClient -> httpClient.get("$basePath$path").body() }
+    internal suspend inline fun <reified T> apiGet(
+        path: String,
+        crossinline block: HttpRequestBuilder.() -> Unit = {},
+    ): ApiResult<T> = execute("apiGet", path) { httpClient ->
+        httpClient.get("$basePath$path", block).body()
+    }
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
         execute("apiDelete", path) { httpClient ->

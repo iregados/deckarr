@@ -8,6 +8,7 @@ import com.iregados.deckarr.feature.library.di.libraryModule
 import com.iregados.deckarr.feature.movies.di.moviesModule
 import com.iregados.deckarr.feature.navigation.di.navigationModule
 import com.iregados.deckarr.feature.person.di.personModule
+import com.iregados.deckarr.feature.releases.di.releasesModule
 import com.iregados.deckarr.feature.search.di.searchModule
 import com.iregados.deckarr.feature.series.di.seriesModule
 import com.iregados.deckarr.feature.settings.di.settingsModule
@@ -34,6 +35,7 @@ class MainApplication : Application() {
                 moviesModule,
                 navigationModule,
                 personModule,
+                releasesModule,
                 searchModule,
                 seriesModule,
                 settingsModule,

@@ -26,7 +26,6 @@ import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDet
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.movieDetailEntry
 import com.iregados.deckarr.feature.movies.movies.navigation.moviesEntry
 import com.iregados.deckarr.feature.movies.movies_list.navigation.moviesListEntry
-import com.iregados.deckarr.feature.movies.search_movie_release.navigation.searchMovieReleaseEntry
 import com.iregados.deckarr.feature.navigation.BottomNavTab
 import com.iregados.deckarr.feature.navigation.MainShellViewModel
 import com.iregados.deckarr.feature.navigation.shell.rememberMainShellNavigationSceneDecoratorStrategy
@@ -39,8 +38,10 @@ import com.iregados.deckarr.feature.person.navigation.keys.PersonListKey
 import com.iregados.deckarr.feature.person.navigation.keys.PersonListSource
 import com.iregados.deckarr.feature.person.navigation.personDetailEntry
 import com.iregados.deckarr.feature.person.navigation.personListEntry
+import com.iregados.deckarr.feature.releases.navigation.keys.SearchReleaseKey
+import com.iregados.deckarr.feature.releases.navigation.keys.SearchReleaseParams
+import com.iregados.deckarr.feature.releases.navigation.searchReleaseEntry
 import com.iregados.deckarr.feature.search.navigation.searchEntry
-import com.iregados.deckarr.feature.series.search_series_release.navigation.searchSeriesReleaseEntry
 import com.iregados.deckarr.feature.series.series.navigation.seriesEntry
 import com.iregados.deckarr.feature.series.series_detail.navigation.keys.SeriesDetailKey
 import com.iregados.deckarr.feature.series.series_detail.navigation.seriesDetailEntry
@@ -122,6 +123,21 @@ fun MainNavigationRoot(
             seriesDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
+                onSearchSeasonReleasesClick = { seriesId, seasonNumber ->
+                    navigator.navigate(
+                        SearchReleaseKey(
+                            SearchReleaseParams.Season(
+                                seriesId = seriesId,
+                                seasonNumber = seasonNumber,
+                            )
+                        )
+                    )
+                },
+                onSearchEpisodeReleasesClick = { episodeId ->
+                    navigator.navigate(
+                        SearchReleaseKey(SearchReleaseParams.Episode(episodeId))
+                    )
+                },
                 onSearchEpisodeSubtitlesClick = { seriesId, episodeId ->
                     navigator.navigate(
                         SearchSubtitlesKey(
@@ -155,6 +171,9 @@ fun MainNavigationRoot(
             movieDetailEntry(
                 popMainBackStack = { navigator.goBack() },
                 navigateMainTo = { navigator.navigate(it) },
+                onSearchReleasesClick = { movieId ->
+                    navigator.navigate(SearchReleaseKey(SearchReleaseParams.Movie(movieId)))
+                },
                 onSearchSubtitlesClick = { radarrId ->
                     navigator.navigate(
                         SearchSubtitlesKey(SearchSubtitlesParams.Movie(radarrId))
@@ -228,9 +247,7 @@ fun MainNavigationRoot(
                 navigateMainTo = { navigator.navigate(it) },
             )
 
-            searchMovieReleaseEntry(popMainBackStack = { navigator.goBack() })
-
-            searchSeriesReleaseEntry(popMainBackStack = { navigator.goBack() })
+            searchReleaseEntry(popMainBackStack = { navigator.goBack() })
 
             searchSubtitlesEntry(popMainBackStack = { navigator.goBack() })
 

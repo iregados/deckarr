@@ -8,6 +8,7 @@ import com.iregados.deckarr.api.radarr.dto.RadarrImage
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -60,8 +61,12 @@ class RadarrApi(
         }
     }
 
-    internal suspend inline fun <reified T> apiGet(path: String): ApiResult<T> =
-        execute("apiGet", path) { httpClient -> httpClient.get("$basePath$path").body() }
+    internal suspend inline fun <reified T> apiGet(
+        path: String,
+        crossinline block: HttpRequestBuilder.() -> Unit = {},
+    ): ApiResult<T> = execute("apiGet", path) { httpClient ->
+        httpClient.get("$basePath$path", block).body()
+    }
 
     internal suspend inline fun apiDelete(path: String): ApiResult<Boolean> =
         execute("apiDelete", path) { httpClient ->

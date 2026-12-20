@@ -19,6 +19,7 @@ kotlin {
             implementation(projects.feature.library)
             implementation(projects.feature.movies)
             implementation(projects.feature.person)
+            implementation(projects.feature.releases)
             implementation(projects.feature.search)
             implementation(projects.feature.series)
             implementation(projects.feature.settings)

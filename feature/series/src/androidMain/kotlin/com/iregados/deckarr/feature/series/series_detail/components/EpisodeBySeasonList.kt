@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.outlinedfilled.Expand_more
 import com.composables.icons.materialsymbols.outlinedfilled.Search
@@ -38,14 +37,13 @@ import com.iregados.deckarr.api.sonarr.dto.Season
 import com.iregados.deckarr.core.components.MediaSpecPill
 import com.iregados.deckarr.core.theme.successGreen
 import com.iregados.deckarr.core.util.extension.toFormatedSize
-import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseKey
-import com.iregados.deckarr.feature.series.search_series_release.navigation.keys.SearchSeriesReleaseParams
 
 @Composable
 fun EpisodeBySeasonList(
     episodes: List<Episode>,
     seasons: List<Season> = emptyList(),
-    navigateMainTo: (NavKey) -> Unit,
+    onSearchSeasonReleasesClick: (seriesId: Long, seasonNumber: Long) -> Unit,
+    onSearchEpisodeReleasesClick: (episodeId: Long) -> Unit,
     modifier: Modifier = Modifier,
     isBazarrConfigured: Boolean = false,
     onSearchEpisodeSubtitlesClick: (seriesId: Long, episodeId: Long) -> Unit = { _, _ -> },
@@ -161,14 +159,7 @@ fun EpisodeBySeasonList(
                             IconButton(
                                 onClick = {
                                     seasonEpisodes.firstOrNull()?.seriesId?.let { seriesId ->
-                                        navigateMainTo(
-                                            SearchSeriesReleaseKey(
-                                                SearchSeriesReleaseParams.BySeriesAndSeason(
-                                                    seriesId = seriesId,
-                                                    seasonNumber = seasonNumber,
-                                                )
-                                            )
-                                        )
+                                        onSearchSeasonReleasesClick(seriesId, seasonNumber)
                                     }
                                 },
                             ) {
@@ -212,11 +203,7 @@ fun EpisodeBySeasonList(
                                         }
                                     },
                                     onSearchClick = {
-                                        navigateMainTo(
-                                            SearchSeriesReleaseKey(
-                                                SearchSeriesReleaseParams.ByEpisode(episode.id)
-                                            )
-                                        )
+                                        onSearchEpisodeReleasesClick(episode.id)
                                     },
                                     showSubtitlesButton = isBazarrConfigured && episode.hasFile,
                                     onSearchSubtitlesClick = {

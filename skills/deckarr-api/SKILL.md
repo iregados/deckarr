@@ -46,7 +46,7 @@ Every `*Api` class MUST extend `BaseApi(logTag, parentScope)` in `:api:common`:
 - **Auth patterns:**
   - *Static headers* (`RadarrApi`, `SonarrApi`, `BazarrApi`, `TmdbApi`): set in `defaultRequest`
     with `expectSuccess = true`. `BazarrApi` sends `X-API-KEY` (unlike `X-Api-Key` on
-    Radarr/Sonarr), uses a longer request timeout (60s) for subtitle provider searches, and posts
+    Radarr/Sonarr), uses `withSearchTimeout()` (infinite request/socket timeout, 10s connect timeout) for subtitle provider searches, and posts
     subtitle downloads via `apiPostForm`.
   - *CSRF header retry on `409`* (`TransmissionApi`): store `@Volatile private var sessionId: String? = null`
     and retry inside `executeResult`.

@@ -45,7 +45,6 @@ import com.iregados.deckarr.feature.movies.movie_detail.components.MovieReleaseD
 import com.iregados.deckarr.feature.movies.movie_detail.navigation.keys.MovieDetailKey
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListKey
 import com.iregados.deckarr.feature.movies.movies_list.navigation.keys.MoviesListSource
-import com.iregados.deckarr.feature.movies.search_movie_release.navigation.keys.SearchMovieReleaseKey
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -57,6 +56,7 @@ fun MovieDetailScreen(
     ),
     popMainBackStack: () -> Unit,
     navigateMainTo: (NavKey) -> Unit,
+    onSearchReleasesClick: (movieId: Long) -> Unit,
     onSearchSubtitlesClick: (radarrId: Long) -> Unit,
     onPersonClick: (Long) -> Unit,
     onPeopleListClick: (tmdbId: Long, title: String) -> Unit,
@@ -157,7 +157,7 @@ fun MovieDetailScreen(
                                     movieDetailViewModel.onEvent(MovieDetailEvent.ToggleMonitored)
                                 },
                                 onSearchReleaseClick = {
-                                    movie.id?.let { navigateMainTo(SearchMovieReleaseKey(it)) }
+                                    movie.id?.let(onSearchReleasesClick)
                                 },
                                 onSearchSubtitlesClick = {
                                     movie.id?.let(onSearchSubtitlesClick)

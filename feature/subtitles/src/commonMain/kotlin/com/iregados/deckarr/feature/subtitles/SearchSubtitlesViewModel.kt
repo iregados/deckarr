@@ -8,6 +8,7 @@ import com.iregados.deckarr.core.domain.BazarrRepository
 import com.iregados.deckarr.core.util.dto.Notification
 import com.iregados.deckarr.core.util.extension.emitError
 import com.iregados.deckarr.feature.subtitles.navigation.keys.SearchSubtitlesParams
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -27,6 +28,7 @@ class SearchSubtitlesViewModel(
     val notificationFlow = _notificationFlow.asSharedFlow()
 
     private var subtitlesByKey: Map<String, BazarrSubtitle> = emptyMap()
+    private var loadJob: Job? = null
 
     init {
         loadData()
@@ -36,12 +38,20 @@ class SearchSubtitlesViewModel(
         when (event) {
             is SearchSubtitlesEvent.DownloadSubtitle -> downloadSubtitle(event.subtitleKey)
             is SearchSubtitlesEvent.SelectSort -> selectSort(event.option)
+            SearchSubtitlesEvent.Retry -> loadData()
         }
     }
 
     private fun loadData() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    downloadStates = emptyMap(),
+                )
+            }
 
             val result = when (params) {
                 is SearchSubtitlesParams.Movie ->
@@ -62,6 +72,7 @@ class SearchSubtitlesViewModel(
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
+                            errorMessage = null,
                             subtitles = entries.map { it.first }.sortSubtitles(state.sort),
                         )
                     }
@@ -74,6 +85,7 @@ class SearchSubtitlesViewModel(
                         it.copy(
                             isLoading = false,
                             subtitles = null,
+                            errorMessage = result.message,
                         )
                     }
                 }

@@ -31,11 +31,7 @@ class BazarrApi(
 ) {
     val config = BazarrApiConfig(protocol, host, apiKey)
 
-    override fun createClient(): HttpClient = HttpClientFactory.create(
-        requestTimeoutMillis = 60_000,
-        connectTimeoutMillis = 30_000,
-        socketTimeoutMillis = 60_000,
-    ) {
+    override fun createClient(): HttpClient = HttpClientFactory.create {
         defaultRequest {
             url {
                 this.protocol = config.protocol
