@@ -13,10 +13,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -26,8 +31,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.iregados.deckarr.core.components.SmartSnackBar
+import com.iregados.deckarr.core.util.LocalAmbientImageUpdater
 import com.iregados.deckarr.core.util.LocalNavigationBarInset
 import com.iregados.deckarr.core.util.dto.Notification
+import com.iregados.deckarr.core.util.rememberDominantColor
 import com.iregados.deckarr.feature.navigation.BottomNavTab
 import com.iregados.deckarr.feature.navigation.DownloadsSpeedSummary
 import com.iregados.deckarr.feature.navigation.shell.components.FloatingNavigationBar
@@ -38,6 +45,10 @@ import com.iregados.deckarr.feature.settings.navigation.keys.SettingsKey
 import kotlinx.coroutines.flow.SharedFlow
 
 private val ScrimTopFeather = 28.dp
+private val AmbientBackdropHeight = 380.dp
+private val AmbientScrollFadeDistance = 280.dp
+private const val DarkAmbientBackdropMix = 0.42f
+private const val LightAmbientBackdropMix = 0.28f
 
 @Composable
 fun MainShellNavigationRoot(
@@ -57,9 +68,27 @@ fun MainShellNavigationRoot(
     }
     val pullToRefreshState = rememberPullToRefreshState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    var ambientImageUrl by rememberSaveable(activeTab) { mutableStateOf<String?>(null) }
+    val setAmbientImageUrl = remember(activeTab) { { url: String? -> ambientImageUrl = url } }
+    val ambientColor by rememberDominantColor(ambientImageUrl)
+    val surface = MaterialTheme.colorScheme.surface
+    val animatedBackdropTopColor = animateAmbientTint(
+        baseColor = surface,
+        ambientColor = ambientColor,
+        darkMix = DarkAmbientBackdropMix,
+        lightMix = LightAmbientBackdropMix,
+        label = "ShellAmbientBackdropColor",
+    )
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .ambientBackdrop(
+                baseColor = surface,
+                topColor = { animatedBackdropTopColor.value },
+                scrollOffset = { -scrollBehavior.state.contentOffset },
+            ),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             if (showSnackbar) {
@@ -83,6 +112,7 @@ fun MainShellNavigationRoot(
                     onNavigate(SearchKey(initialSearchType = initialSearchType))
                 },
                 onSettingsClick = { onNavigate(SettingsKey) },
+                ambientColor = ambientColor,
             )
         }
     ) { paddingValues ->
@@ -91,7 +121,10 @@ fun MainShellNavigationRoot(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            CompositionLocalProvider(LocalNavigationBarInset provides floatingBarHeight) {
+            CompositionLocalProvider(
+                LocalNavigationBarInset provides floatingBarHeight,
+                LocalAmbientImageUpdater provides setAmbientImageUrl,
+            ) {
                 PullToRefreshBox(
                     modifier = Modifier.fillMaxSize(),
                     isRefreshing = isRefreshing,
@@ -119,7 +152,7 @@ fun MainShellNavigationRoot(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .navigationBarScrim(MaterialTheme.colorScheme.surface)
+                    .navigationBarScrim(surface)
                     .padding(top = ScrimTopFeather),
                 contentAlignment = Alignment.BottomCenter,
             ) {
@@ -149,4 +182,33 @@ private fun Modifier.navigationBarScrim(color: Color): Modifier = drawWithCache 
     onDrawBehind {
         drawRect(brush = brush)
     }
+}
+
+private fun Modifier.ambientBackdrop(
+    baseColor: Color,
+    topColor: () -> Color,
+    scrollOffset: () -> Float,
+): Modifier = drawBehind {
+    drawRect(color = baseColor)
+    val tint = topColor()
+    if (tint == baseColor) return@drawBehind
+
+    val scrollAlpha = (1f - scrollOffset().coerceAtLeast(0f) / AmbientScrollFadeDistance.toPx())
+        .coerceIn(0f, 1f)
+    if (scrollAlpha <= 0f) return@drawBehind
+
+    val heightPx = AmbientBackdropHeight.toPx().coerceAtMost(size.height)
+    drawRect(
+        brush = Brush.verticalGradient(
+            0.00f to tint,
+            0.20f to tint.copy(alpha = 0.88f),
+            0.45f to tint.copy(alpha = 0.52f),
+            0.72f to tint.copy(alpha = 0.18f),
+            1.00f to tint.copy(alpha = 0f),
+            startY = 0f,
+            endY = heightPx,
+        ),
+        size = size.copy(height = heightPx),
+        alpha = scrollAlpha,
+    )
 }

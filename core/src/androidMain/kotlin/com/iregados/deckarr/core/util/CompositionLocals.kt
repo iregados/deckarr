@@ -8,3 +8,5 @@ import androidx.compose.ui.unit.dp
 val LocalNavigationBarInset = staticCompositionLocalOf<Dp> { 0.dp }
 
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+val LocalAmbientImageUpdater = staticCompositionLocalOf<((String?) -> Unit)?> { null }

@@ -1,14 +1,7 @@
 package com.iregados.deckarr.feature.navigation.shell.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,28 +28,29 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_down
-import com.composables.icons.materialsymbols.outlinedfilled.Keyboard_arrow_up
 import com.composables.icons.materialsymbols.outlinedfilled.Search
 import com.composables.icons.materialsymbols.outlinedfilled.Settings
 import com.iregados.deckarr.core.util.extension.sharedSearchBarBounds
-import com.iregados.deckarr.core.util.extension.toFormatedSpeed
 import com.iregados.deckarr.feature.navigation.BottomNavTab
 import com.iregados.deckarr.feature.navigation.DownloadsSpeedSummary
+import com.iregados.deckarr.feature.navigation.shell.animateAmbientTint
 import com.iregados.deckarr.feature.search.SearchType
 import kotlin.math.roundToInt
 
 private val BarRowHeight = 56.dp
 private val BarVerticalPadding = 8.dp
 private val BarTotalHeight = BarRowHeight + BarVerticalPadding * 2
-private const val ScrolledOverlapThreshold = 0.01f
+private val ScrolledFadeDistance = 96.dp
 private const val CollapseFadeMultiplier = 1.4f
+private const val DarkTopBarTintMix = 0.22f
+private const val LightTopBarTintMix = 0.16f
+private const val DarkPillTintMix = 0.08f
+private const val LightPillTintMix = 0.04f
 
 @Composable
 fun HomeTopBar(
@@ -67,6 +60,7 @@ fun HomeTopBar(
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    ambientColor: Color? = null,
 ) {
     val density = LocalDensity.current
     val heightOffsetLimit = remember(density) {
@@ -78,23 +72,36 @@ fun HomeTopBar(
         }
     }
 
-    val isScrolled by remember(scrollBehavior) {
-        derivedStateOf { scrollBehavior.state.overlappedFraction > ScrolledOverlapThreshold }
+    val scrolledContainerColor = animateAmbientTint(
+        baseColor = MaterialTheme.colorScheme.surfaceContainer,
+        ambientColor = ambientColor,
+        darkMix = DarkTopBarTintMix,
+        lightMix = LightTopBarTintMix,
+        label = "HomeTopBarScrolledContainerColor",
+    )
+    val pillBaseColor = if (ambientColor != null) {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
     }
-    val containerColor = animateColorAsState(
-        targetValue = if (isScrolled) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "HomeTopBarContainerColor",
+    val pillContainerColor by animateAmbientTint(
+        baseColor = pillBaseColor,
+        ambientColor = ambientColor,
+        darkMix = DarkPillTintMix,
+        lightMix = LightPillTintMix,
+        label = "HomeTopBarPillContainerColor",
     )
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind { drawRect(containerColor.value) }
+            .drawBehind {
+                val alpha = (-scrollBehavior.state.contentOffset / ScrolledFadeDistance.toPx())
+                    .coerceIn(0f, 1f)
+                if (alpha > 0f) {
+                    drawRect(scrolledContainerColor.value.copy(alpha = alpha))
+                }
+            }
             .statusBarsPadding(),
     ) {
         Row(
@@ -122,6 +129,7 @@ fun HomeTopBar(
                 BottomNavTab.MOVIES -> HomeSearchPill(
                     placeholder = "Search movies",
                     sharedKey = SearchType.Movies.name,
+                    containerColor = pillContainerColor,
                     onClick = onSearchClick,
                     modifier = Modifier.weight(1f),
                 )
@@ -129,6 +137,7 @@ fun HomeTopBar(
                 BottomNavTab.SERIES -> HomeSearchPill(
                     placeholder = "Search series",
                     sharedKey = SearchType.Series.name,
+                    containerColor = pillContainerColor,
                     onClick = onSearchClick,
                     modifier = Modifier.weight(1f),
                 )
@@ -143,8 +152,8 @@ fun HomeTopBar(
                 onClick = onSettingsClick,
                 modifier = Modifier.size(BarRowHeight),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    containerColor = pillContainerColor,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
             ) {
                 Icon(
@@ -160,6 +169,7 @@ fun HomeTopBar(
 private fun HomeSearchPill(
     placeholder: String,
     sharedKey: String,
+    containerColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -169,7 +179,8 @@ private fun HomeSearchPill(
             .height(BarRowHeight)
             .clip(CircleShape)
             .sharedSearchBarBounds(sharedKey),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = CircleShape,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
         Row(
@@ -184,6 +195,7 @@ private fun HomeSearchPill(
             Icon(
                 imageVector = MaterialSymbols.OutlinedFilled.Search,
                 contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
             )
 
             Text(
@@ -194,77 +206,5 @@ private fun HomeSearchPill(
                 modifier = Modifier.weight(1f),
             )
         }
-    }
-}
-
-@Composable
-private fun DownloadsTopBarTitle(
-    speedSummary: DownloadsSpeedSummary,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(start = 4.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = BottomNavTab.DOWNLOADS.label,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-
-        AnimatedVisibility(
-            visible = speedSummary.isVisible,
-            enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                expandVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
-            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
-                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SpeedStat(
-                    icon = MaterialSymbols.OutlinedFilled.Keyboard_arrow_down,
-                    contentDescription = "Download",
-                    speed = speedSummary.totalDownloadSpeed,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-
-                SpeedStat(
-                    icon = MaterialSymbols.OutlinedFilled.Keyboard_arrow_up,
-                    contentDescription = "Upload",
-                    speed = speedSummary.totalUploadSpeed,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SpeedStat(
-    icon: ImageVector,
-    contentDescription: String,
-    speed: Int,
-    color: Color,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(16.dp),
-            tint = color,
-        )
-        Text(
-            text = speed.toFormatedSpeed(),
-            style = MaterialTheme.typography.labelMedium,
-            color = color,
-            maxLines = 1,
-        )
     }
 }

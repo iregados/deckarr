@@ -25,9 +25,11 @@ import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.iregados.deckarr.core.theme.onScrim
+import com.iregados.deckarr.core.util.LocalAmbientImageUpdater
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val CarouselHeight = 210.dp
 private val PeekingSkeletonWidth = 48.dp
@@ -63,17 +67,35 @@ fun <T> TrendingMediaCarousel(
     onItemClick: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (isLoading && items.isEmpty()) {
-        TrendingMediaCarouselSkeleton(
-            carouselHeight = CarouselHeight,
-            modifier = modifier,
-        )
+    val setAmbientImageUrl = LocalAmbientImageUpdater.current
+
+    if (items.isEmpty()) {
+        if (setAmbientImageUrl != null) {
+            LaunchedEffect(setAmbientImageUrl) { setAmbientImageUrl(null) }
+        }
+        if (isLoading) {
+            TrendingMediaCarouselSkeleton(
+                carouselHeight = CarouselHeight,
+                modifier = modifier,
+            )
+        }
         return
     }
 
-    if (items.isEmpty()) return
-
     val carouselState = rememberCarouselState { items.size }
+    if (setAmbientImageUrl != null) {
+        val currentItems by rememberUpdatedState(items)
+        val currentItemImageUrl by rememberUpdatedState(itemImageUrl)
+        LaunchedEffect(carouselState, setAmbientImageUrl) {
+            snapshotFlow {
+                currentItems.getOrNull(carouselState.currentItem)
+                    ?.let(currentItemImageUrl)
+                    ?.takeIf { it.isNotBlank() }
+            }
+                .distinctUntilChanged()
+                .collect(setAmbientImageUrl)
+        }
+    }
     val scrimColor = MaterialTheme.colorScheme.scrim
     val scrimBrush = remember(scrimColor) {
         Brush.verticalGradient(
